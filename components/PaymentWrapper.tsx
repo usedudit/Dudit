@@ -349,34 +349,42 @@ export function PaymentWrapper({
     }, [step, pixKey, amount, sellerName, pixKeyType])
 
     useEffect(() => {
-        if (brickInitializedRef.current) return
         if (!open || !sdkLoaded || step !== "brick") return
+        if (brickInitializedRef.current) return
 
+        let cancelled = false
         brickInitializedRef.current = true
-        initializePaymentBrick()
+        void initializePaymentBrick(() => cancelled)
 
         return () => {
+            cancelled = true
             if (brickIdRef.current) {
                 try {
                     brickIdRef.current.unmount()
                 } catch { }
-
                 brickIdRef.current = null
-                setBrickReady(false)
-                brickInitializedRef.current = false
             }
+            setBrickReady(false)
+            brickInitializedRef.current = false
         }
     }, [open, sdkLoaded, step])
 
-    const initializePaymentBrick = async () => {
+    const initializePaymentBrick = async (isCancelled: () => boolean = () => false) => {
         if (typeof window === "undefined" || !(window as any).MercadoPago) {
+            brickInitializedRef.current = false
             setBrickError("Erro ao carregar Mercado Pago.")
             return
         }
         try {
+            setBrickError(null)
             if (!mpPublicKey) {
+                brickInitializedRef.current = false
                 setBrickError("Chave pública do Mercado Pago não configurada")
                 return
+            }
+            if (brickIdRef.current) {
+                try { brickIdRef.current.unmount() } catch { }
+                brickIdRef.current = null
             }
             const mp = new (window as any).MercadoPago(mpPublicKey, {
                 locale: "pt-BR",
@@ -386,8 +394,23 @@ export function PaymentWrapper({
             mpInstanceRef.current = mp
             bricksBuilderRef.current = bricksBuilder
 
-            const container = document.getElementById("paymentBrick_modal_container")
-            if (!container) return
+            // Wait for AnimatePresence mode="wait" to finish exiting the previous
+            // step (e.g. payment_failed -> brick) before looking up the container.
+            let container: HTMLElement | null = null
+            const containerDeadline = Date.now() + 3000
+            while (Date.now() < containerDeadline) {
+                if (isCancelled()) {
+                    brickInitializedRef.current = false
+                    return
+                }
+                container = document.getElementById("paymentBrick_modal_container")
+                if (container) break
+                await new Promise((resolve) => setTimeout(resolve, 40))
+            }
+            if (!container || isCancelled()) {
+                brickInitializedRef.current = false
+                return
+            }
 
             let preferenceData: any
             try {
@@ -413,9 +436,25 @@ export function PaymentWrapper({
                     },
                 })
             } catch (err: any) {
-                setBrickError(err?.message || "Erro ao preparar pagamento")
+                if (!isCancelled()) {
+                    brickInitializedRef.current = false
+                    setBrickError(err?.message || "Erro ao preparar pagamento")
+                }
                 return
             }
+
+            if (isCancelled()) {
+                brickInitializedRef.current = false
+                return
+            }
+
+            // Re-verify container is still mounted and clean before mounting Brick
+            const liveContainer = document.getElementById("paymentBrick_modal_container")
+            if (!liveContainer) {
+                brickInitializedRef.current = false
+                return
+            }
+            liveContainer.innerHTML = ""
 
             preferenceDataRef.current = preferenceData
 
@@ -443,12 +482,6 @@ export function PaymentWrapper({
                     },
                 },
                 customization: {
-                    ...(payDepositOnly ? {
-                        paymentMethods: {
-                            minInstallments: 1,
-                            maxInstallments: 1,
-                        },
-                    } : {}),
                     visual: {
                         style: {
                             theme: "flat",
@@ -530,6 +563,10 @@ export function PaymentWrapper({
                         debitCard: hasSubscriptionItem || mpAcceptedPaymentMethods?.debit_card === false ? [] : "all",
                         mercadoPago: hasSubscriptionItem || payDepositOnly || mpAcceptedPaymentMethods?.mercado_pago_wallet === false ? [] : "all",
                         atm: hasSubscriptionItem || payDepositOnly || mpAcceptedPaymentMethods?.boleto === false ? [] : "all",
+                        ...((hasSubscriptionItem || payDepositOnly) ? {
+                            minInstallments: 1,
+                            maxInstallments: 1,
+                        } : {}),
                     },
                 },
                 callbacks: {
@@ -538,8 +575,14 @@ export function PaymentWrapper({
                     onError: (error: any) => setBrickError(error.message || "Erro ao processar pagamento"),
                 },
             })
+            if (isCancelled()) {
+                try { brickController.unmount() } catch { }
+                brickInitializedRef.current = false
+                return
+            }
             brickIdRef.current = brickController
         } catch (err: any) {
+            brickInitializedRef.current = false
             setBrickError(err.message || "Erro ao inicializar Payment Brick")
         }
     }
@@ -560,6 +603,9 @@ export function PaymentWrapper({
             const payloadFormData = {
                 ...resolvedFormData,
                 payment_method_id: resolvedFormData?.payment_method_id || (isWalletPurchase ? "wallet_purchase" : undefined),
+                ...((hasSubscriptionItem || payDepositOnly) && (resolvedFormData?.token || resolvedFormData?.installments != null)
+                    ? { installments: 1 }
+                    : {}),
             }
 
             const deviceId = (window as any).MP_DEVICE_SESSION_ID || null
@@ -735,6 +781,7 @@ export function PaymentWrapper({
     const handleRetryCard = () => {
         // Re-inicializa o Brick para tentar outro cartão
         setPaymentFailedStatusDetail(null)
+        setBrickError(null)
         setBrickReady(false)
         brickInitializedRef.current = false
         if (brickIdRef.current) {
@@ -1566,7 +1613,7 @@ export function PaymentWrapper({
                                 </Button>
                                 <Separator />
                                 <Button
-                                    variant="outline"
+                                    variant="link"
                                     onClick={handleCancelRecovery}
                                     className="w-full h-12"
                                 >

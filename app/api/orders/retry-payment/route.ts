@@ -9,6 +9,10 @@ import { captureError } from "@/lib/monitoring/sentry"
 import { checkRateLimitForAPI } from "@/lib/security/require-rate-limit"
 import { RateLimitCategory } from "@/lib/rate-limiter"
 import { getExpectedMpChargeAmount, getOrderPaidAmount } from "@/lib/payments/order-financial-state"
+import {
+  findMercadoPagoIntegration,
+  mapToMpPartnerFields,
+} from "@/lib/services/payments/mercadopago-integration"
 
 export async function POST(request: NextRequest) {
   try {
@@ -116,6 +120,19 @@ export async function POST(request: NextRequest) {
     if (order.situation !== "pending" && order.situation !== "partially_paid" && order.situation !== "payment_failed") {
       return NextResponse.json(
         { error: "Este pedido não está com pagamento pendente" },
+        { status: 400 },
+      )
+    }
+
+    // Assinaturas recorrentes só aceitam cartão de crédito (nunca gerar Pix/Boleto via retry-payment)
+    const hasSubscriptionItem =
+      Boolean((order as any).recurring_subscription_id) ||
+      (order.order_items || []).some(
+        (item: any) => item.line_type === "subscription" || Boolean(item.recurring_plan_id),
+      )
+    if (hasSubscriptionItem) {
+      return NextResponse.json(
+        { error: "Assinaturas aceitam apenas pagamento com cartão de crédito." },
         { status: 400 },
       )
     }
@@ -265,6 +282,17 @@ export async function POST(request: NextRequest) {
 
     // Se não tem pagamento ou o anterior não está pendente/válido, cria um novo Pix
     if (!paymentData) {
+      const partnerIntegration = await findMercadoPagoIntegration(adminClient, order.partner_id)
+      const accepted =
+        mapToMpPartnerFields(partnerIntegration).mp_accepted_payment_methods ||
+        ({} as Record<string, boolean>)
+      if (accepted.pix === false) {
+        return NextResponse.json(
+          { error: "O vendedor não aceita pagamento via Pix pelo Mercado Pago." },
+          { status: 400 },
+        )
+      }
+
       const isExchange = order.order_source === "Troca" || !!order.exchange_return_request_id
       const description = isExchange
         ? `Diferença de troca - Pedido #${order.order_number || order.id.slice(0, 8)}`

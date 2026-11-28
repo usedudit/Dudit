@@ -509,7 +509,6 @@ const CreateStockMovement: FC<CreateStockMovementProps> = ({ partnerId, onBack, 
                                             onClick={handleSave}
                                             disabled={isSaving}
                                             leftIcon={<SaveIcon size={18} />}
-                                            className={type === 'in' ? 'bg-brand-green hover:bg-brand-green/90 text-white' : type === 'out' ? 'bg-brand-red hover:bg-brand-red/90 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white'}
                                         >
                                             {isSaving ? "Salvando..." : "Salvar"}
                                         </Button>

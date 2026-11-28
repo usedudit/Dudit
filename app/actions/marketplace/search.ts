@@ -199,6 +199,20 @@ const cityCoordsInflight = new Map<string, Promise<{ lat: number; lng: number } 
 const normalizePlaceValue = (value: string | null | undefined) =>
     (value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim()
 
+function pickBestAddress(primary?: any, fallback?: any): any | null {
+    const toList = (val: any): any[] => (Array.isArray(val) ? val.filter(Boolean) : val ? [val] : [])
+    const pick = (list: any[]): any | null => {
+        if (list.length === 0) return null
+        return (
+            list.find((a) => a.is_default && (a.city || a.state)) ||
+            list.find((a) => (a.city || a.state) && a.latitude != null && a.longitude != null) ||
+            list.find((a) => a.city || a.state) ||
+            list[0]
+        )
+    }
+    return pick(toList(primary)) || pick(toList(fallback))
+}
+
 function itemDistanceKm(item: any): number {
     const distance = item?.partners?.distance_km ?? item?.distance_km
     return typeof distance === "number" && Number.isFinite(distance) ? distance : Infinity
@@ -1141,29 +1155,37 @@ async function searchMarketplaceByCity(
     // Use case-insensitive state matching since DB may store lowercase (sp) vs uppercase (SP)
     const dbState = (resolved?.state || state).toLowerCase()
 
-    if (query.trim()) {
-        let partnersQuery = supabase
-            .from("stores")
-            .select("id, partner_id, showcase_suspended_at, showcase_suspended_until, partners!inner(showcase_suspended_at, showcase_suspended_until), addresses!store_id!inner(city, state, neighborhood, latitude, longitude)")
-            .eq("is_active", true)
-            .ilike("addresses.state", dbState)
+    const targetCityNorm = normalizePlaceValue(dbCity || targetCitySlug.replace(/-/g, " "))
+    const targetStateNorm = normalizePlaceValue(dbState)
+    const isStateOnlySearch = cidadeSlug.startsWith("estado-")
 
-        if (cidadeSlug.startsWith("estado-")) {
-            // Rota de estado: não filtra por cidade
-        } else if (dbCity) {
-            partnersQuery = partnersQuery.eq("addresses.city", dbCity)
-        } else {
-            partnersQuery = partnersQuery.ilike("addresses.city", targetCitySlug.replace(/-/g, ' '))
+    const matchesTargetLocation = (addr: any): boolean => {
+        if (!addr) return false
+        const addrState = normalizePlaceValue(addr.state)
+        if (targetStateNorm && addrState && addrState !== targetStateNorm) return false
+        if (isStateOnlySearch) {
+            return Boolean(targetStateNorm && addrState === targetStateNorm)
         }
+        const addrCity = normalizePlaceValue(addr.city)
+        if (!addrCity) return false
+        return addrCity === targetCityNorm || normalizeSlug(addr.city) === targetCitySlug
+    }
 
-        const partnersRes = await partnersQuery
+    if (query.trim()) {
+        const partnersRes = await supabase
+            .from("stores")
+            .select("id, partner_id, showcase_suspended_at, showcase_suspended_until, partners!inner(showcase_suspended_at, showcase_suspended_until, addresses!partner_id!left(city, state, neighborhood, latitude, longitude, is_default)), addresses!store_id!left(city, state, neighborhood, latitude, longitude, is_default)")
+            .eq("is_active", true)
+
         if (partnersRes.error) {
             console.error("[searchMarketplaceByCity] Partner fetch error:", partnersRes.error)
         }
         const { isShowcaseAdminSuspended } = await import("@/lib/commerce/store-showcase")
         const allPartners = (partnersRes.data || []).filter((s: any) => {
             const p = Array.isArray(s.partners) ? s.partners[0] : s.partners
-            return !isShowcaseAdminSuspended(s) && !isShowcaseAdminSuspended(p)
+            if (isShowcaseAdminSuspended(s) || isShowcaseAdminSuspended(p)) return false
+            const addr = pickBestAddress(s.addresses, p?.addresses)
+            return matchesTargetLocation(addr)
         })
         let scopedStores = allPartners
 
@@ -1173,15 +1195,16 @@ async function searchMarketplaceByCity(
             centerCoords = { lat: limits.latitude, lng: limits.longitude }
         }
         // Só resolve coordenadas da cidade quando o filtro de raio realmente vai usá-las.
-        if (!centerCoords && limits.radius && !cidadeSlug.startsWith("estado-")) {
+        if (!centerCoords && limits.radius && !isStateOnlySearch) {
             centerCoords = await resolveCityCoordsFromSlug(cidadeSlug)
         }
 
         if (centerCoords && limits.radius && scopedStores.length > 0) {
-            scopedStores = scopedStores.filter((p: any) => {
-                const addr = Array.isArray(p.addresses) ? p.addresses[0] : p.addresses
-                if (addr?.latitude !== null && addr?.longitude !== null) {
-                    const dist = calculateDistance(centerCoords!, { lat: addr.latitude, lng: addr.longitude })
+            scopedStores = scopedStores.filter((s: any) => {
+                const p = Array.isArray(s.partners) ? s.partners[0] : s.partners
+                const addr = pickBestAddress(s.addresses, p?.addresses)
+                if (addr?.latitude != null && addr?.longitude != null && Number.isFinite(Number(addr.latitude)) && Number.isFinite(Number(addr.longitude))) {
+                    const dist = calculateDistance(centerCoords!, { lat: Number(addr.latitude), lng: Number(addr.longitude) })
                     return dist <= limits.radius!
                 }
                 return true
@@ -1225,22 +1248,14 @@ async function searchMarketplaceByCity(
         .select(`
             id, short_id, partner_id, name, slug, description, logo_url, banner_url,
             rating, created_at, is_showcase_active, showcase_suspended_at, showcase_suspended_until, marketplace_reputation,
-            addresses!store_id!inner(city, state, neighborhood, latitude, longitude),
+            addresses!store_id!left(city, state, neighborhood, latitude, longitude, is_default),
             partners!inner(
                 id, is_active, showcase_suspended_at, showcase_suspended_until, category_id,
+                addresses!partner_id!left(city, state, neighborhood, latitude, longitude, is_default),
                 category:marketplace_partner_categories!category_id(name, slug, parent:marketplace_partner_categories!parent_id(name))
             )
         `)
         .eq("is_active", true)
-        .ilike("addresses.state", dbState)
-
-    if (cidadeSlug.startsWith("estado-")) {
-        // Rota de estado
-    } else if (dbCity) {
-        partnerDetailsQuery = partnerDetailsQuery.eq("addresses.city", dbCity)
-    } else {
-        partnerDetailsQuery = partnerDetailsQuery.ilike("addresses.city", targetCitySlug.replace(/-/g, ' '))
-    }
 
     if (limits.cursor) {
         partnerDetailsQuery = partnerDetailsQuery.lt("created_at", new Date(limits.cursor).toISOString())
@@ -1254,7 +1269,9 @@ async function searchMarketplaceByCity(
     const { isShowcaseAdminSuspended } = await import("@/lib/commerce/store-showcase")
     const allPartners = (partnerDetailsRes.data || []).filter((s: any) => {
         const p = Array.isArray(s.partners) ? s.partners[0] : s.partners
-        return !isShowcaseAdminSuspended(s) && !isShowcaseAdminSuspended(p)
+        if (isShowcaseAdminSuspended(s) || isShowcaseAdminSuspended(p)) return false
+        const addr = pickBestAddress(s.addresses, p?.addresses)
+        return matchesTargetLocation(addr)
     })
     let partnerIds = [...new Set(allPartners.map((s: any) => s.partner_id))]
 
@@ -1263,15 +1280,16 @@ async function searchMarketplaceByCity(
     if (!centerCoords && limits.latitude && limits.longitude) {
         centerCoords = { lat: limits.latitude, lng: limits.longitude }
     }
-    if (!centerCoords && !cidadeSlug.startsWith("estado-")) {
+    if (!centerCoords && !isStateOnlySearch) {
         centerCoords = await resolveCityCoordsFromSlug(cidadeSlug)
     }
 
     if (centerCoords && limits.radius && partnerIds.length > 0) {
-        const partnersInRadius = allPartners.filter((p: any) => {
-            const addr = Array.isArray(p.addresses) ? p.addresses[0] : p.addresses
-            if (addr?.latitude !== null && addr?.longitude !== null) {
-                const dist = calculateDistance(centerCoords!, { lat: addr.latitude, lng: addr.longitude })
+        const partnersInRadius = allPartners.filter((s: any) => {
+            const p = Array.isArray(s.partners) ? s.partners[0] : s.partners
+            const addr = pickBestAddress(s.addresses, p?.addresses)
+            if (addr?.latitude != null && addr?.longitude != null && Number.isFinite(Number(addr.latitude)) && Number.isFinite(Number(addr.longitude))) {
+                const dist = calculateDistance(centerCoords!, { lat: Number(addr.latitude), lng: Number(addr.longitude) })
                 return dist <= limits.radius!
             }
             return true
@@ -1288,6 +1306,8 @@ async function searchMarketplaceByCity(
         filteredPartners = []
     }
 
+    const browseFetchLimit = Math.max(limitCount, 60)
+
     if (partnerIds.length > 0) {
         const promises = []
         if (type === 'tudo' || type === 'produtos') {
@@ -1300,17 +1320,18 @@ async function searchMarketplaceByCity(
                     category_id, category:product_categories!category_id(name), created_at,
                     marketplace_category_id, marketplace_category:marketplace_product_categories!marketplace_category_id(name, parent:marketplace_product_categories!parent_id(name)),
                     subcategory_id, subcategory:product_categories!subcategory_id(name),
-                    partners!inner(id, is_showcase_active),
-                    stores!left(id, short_id, name, slug, logo_url, banner_url, marketplace_reputation, addresses!store_id!left(city, state, neighborhood, latitude, longitude), delivery_settings!store_id!left(base_fee, included_km, extra_km_price, max_delivery_km, is_delivery_enabled, delivery_payer)),
+                    partners!inner(id, is_showcase_active, addresses!partner_id!left(city, state, neighborhood, latitude, longitude, is_default)),
+                    stores!left(id, short_id, name, slug, logo_url, banner_url, marketplace_reputation, addresses!store_id!left(city, state, neighborhood, latitude, longitude, is_default), delivery_settings!store_id!left(base_fee, included_km, extra_km_price, max_delivery_km, is_delivery_enabled, delivery_payer)),
                     product_variants(variant_options, price_adjustment, is_active),
                     show_price_in_store
                 `)
-                .eq("status", "ativo")
+                .in("status", ["ativo", "active"])
+                .is("deleted_at", null)
                 .eq("show_in_marketplace", true)
                 .in("partner_id", partnerIds)
                 .order("marketplace_score", { ascending: false, nullsFirst: false })
                 .order("created_at", { ascending: false })
-                .limit(type === 'produtos' || type === 'tudo' ? limitCount : 0)
+                .limit(type === 'produtos' || type === 'tudo' ? browseFetchLimit : 0)
 
             if (limits.cursor) {
                 pq = pq.lt("created_at", new Date(limits.cursor).toISOString())
@@ -1324,8 +1345,8 @@ async function searchMarketplaceByCity(
                     id, short_id, status, moderation_status, moderation_reason, name, price, promotional_price, images, video_thumbnail, rating, category_id, duration_minutes, billing_unit, price_type, created_at,
                     marketplace_score, views_count, bookings_last_30_days, favorites_count,
                     marketplace_category_id, marketplace_category:marketplace_service_categories!marketplace_category_id(name, parent:marketplace_service_categories!parent_id(name)),
-                    partners!inner(id),
-                    stores!left(id, short_id, name, slug, logo_url, banner_url, marketplace_reputation, addresses!store_id!left(city, state, neighborhood, latitude, longitude), delivery_settings!store_id!left(base_fee, included_km, extra_km_price, max_delivery_km, is_delivery_enabled, delivery_payer)),
+                    partners!inner(id, addresses!partner_id!left(city, state, neighborhood, latitude, longitude, is_default)),
+                    stores!left(id, short_id, name, slug, logo_url, banner_url, marketplace_reputation, addresses!store_id!left(city, state, neighborhood, latitude, longitude, is_default), delivery_settings!store_id!left(base_fee, included_km, extra_km_price, max_delivery_km, is_delivery_enabled, delivery_payer)),
                     show_price_in_store
                 `)
                 .in("status", ["ativo", "active"])
@@ -1334,7 +1355,7 @@ async function searchMarketplaceByCity(
                 .in("partner_id", partnerIds)
                 .order("marketplace_score", { ascending: false, nullsFirst: false })
                 .order("created_at", { ascending: false })
-                .limit(type === 'servicos' || type === 'tudo' ? limitCount : 0)
+                .limit(type === 'servicos' || type === 'tudo' ? browseFetchLimit : 0)
 
             if (limits.cursor) {
                 sq = sq.lt("created_at", new Date(limits.cursor).toISOString())
@@ -1347,8 +1368,8 @@ async function searchMarketplaceByCity(
                 .select(`
                     id, short_id, name, description, status, moderation_status, moderation_reason, images, show_in_marketplace, partner_id, frequency_type, frequency_interval, created_at,
                     marketplace_score, views_count, favorites_count,
-                    partners!inner(id, is_showcase_active),
-                    stores!left(id, short_id, name, logo_url, banner_url, marketplace_reputation, addresses!store_id!left(city, state, neighborhood, latitude, longitude)),
+                    partners!inner(id, is_showcase_active, addresses!partner_id!left(city, state, neighborhood, latitude, longitude, is_default)),
+                    stores!left(id, short_id, name, logo_url, banner_url, marketplace_reputation, addresses!store_id!left(city, state, neighborhood, latitude, longitude, is_default)),
                     recurring_plan_items(
                         id, item_type, product_id, variant_id, service_id, quantity, unit_price,
                         products:product_id(id, name, price, images, video_thumbnail),
@@ -1361,7 +1382,7 @@ async function searchMarketplaceByCity(
                 .in("partner_id", partnerIds)
                 .order("marketplace_score", { ascending: false, nullsFirst: false })
                 .order("created_at", { ascending: false })
-                .limit(type === 'planos' || type === 'tudo' ? limitCount : 0)
+                .limit(type === 'planos' || type === 'tudo' ? browseFetchLimit : 0)
 
 
             if (limits.cursor) {
@@ -1392,12 +1413,13 @@ async function searchMarketplaceByCity(
     const normalizedPartners = filteredPartners.map((item: any) => {
         const storeName = item.name || "Vendedor"
         const storeImage = item.logo_url
-        const addr = Array.isArray(item.addresses) ? item.addresses[0] : item.addresses
+        const rawPartner = Array.isArray(item.partners) ? item.partners[0] : item.partners
+        const addr = pickBestAddress(item.addresses, rawPartner?.addresses)
         const rawDelivery = Array.isArray(item.delivery_settings) ? item.delivery_settings[0] : item.delivery_settings
         const storeCity = addr?.city || null
         const storeState = addr?.state || null
-        const storeLat = addr?.latitude || null
-        const storeLng = addr?.longitude || null
+        const storeLat = addr?.latitude ?? null
+        const storeLng = addr?.longitude ?? null
         const storeId = item.id
         const categoryName = item.partners?.category?.parent?.name || item.partners?.category?.name || 'Loja Parceira'
         const rep = Number(item.marketplace_reputation ?? item.partners?.marketplace_reputation ?? 0)
@@ -1446,12 +1468,12 @@ async function searchMarketplaceByCity(
         const storeId = rawStore?.id || rawPartner?.id
         const storeName = rawStore?.name || "Vendedor"
         const storeImage = rawStore?.logo_url
-        const storeAddr = Array.isArray(rawStore?.addresses) ? rawStore.addresses[0] : rawStore?.addresses
+        const storeAddr = pickBestAddress(rawStore?.addresses, rawPartner?.addresses)
         const rawDelivery = Array.isArray(rawStore?.delivery_settings) ? rawStore.delivery_settings[0] : rawStore?.delivery_settings
         const storeCity = storeAddr?.city || null
         const storeState = storeAddr?.state || null
-        const storeLat = storeAddr?.latitude || null
-        const storeLng = storeAddr?.longitude || null
+        const storeLat = storeAddr?.latitude ?? null
+        const storeLng = storeAddr?.longitude ?? null
         const rep = Number(rawStore?.marketplace_reputation ?? rawPartner?.marketplace_reputation ?? 0)
         const partner = rawPartner || rawStore ? {
             ...rawPartner,
@@ -1494,12 +1516,12 @@ async function searchMarketplaceByCity(
         const storeId = rawStore?.id || rawPartner?.id
         const storeName = rawStore?.name || "Vendedor"
         const storeImage = rawStore?.logo_url
-        const storeAddr = Array.isArray(rawStore?.addresses) ? rawStore.addresses[0] : rawStore?.addresses
+        const storeAddr = pickBestAddress(rawStore?.addresses, rawPartner?.addresses)
         const rawDelivery = Array.isArray(rawStore?.delivery_settings) ? rawStore.delivery_settings[0] : rawStore?.delivery_settings
         const storeCity = storeAddr?.city || null
         const storeState = storeAddr?.state || null
-        const storeLat = storeAddr?.latitude || null
-        const storeLng = storeAddr?.longitude || null
+        const storeLat = storeAddr?.latitude ?? null
+        const storeLng = storeAddr?.longitude ?? null
         const rep = Number(rawStore?.marketplace_reputation ?? rawPartner?.marketplace_reputation ?? 0)
         const partner = rawPartner || rawStore ? {
             ...rawPartner,

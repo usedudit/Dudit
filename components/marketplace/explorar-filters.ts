@@ -279,10 +279,31 @@ export function getItemDistanceKm(item: any, userCoords?: { lat: number; lng: nu
     return null
 }
 
-export function matchesDistanceFilter(item: any, maxDistanceKm: number | null, userCoords?: { lat: number; lng: number } | null): boolean {
+export function matchesDistanceFilter(
+    item: any,
+    maxDistanceKm: number | null,
+    userCoords?: { lat: number; lng: number } | null,
+    options?: { allowUnknownInSameCity?: boolean; city?: string | null },
+): boolean {
     if (!maxDistanceKm) return true
     const distance = getItemDistanceKm(item, userCoords)
-    if (distance === null) return false
+    if (distance === null) {
+        if (!options?.allowUnknownInSameCity) return false
+        const partner = Array.isArray(item?.partners) ? item.partners[0] : item?.partners
+        const itemCity = (partner?.city ?? item?.city ?? "")
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .trim()
+        const targetCity = (options.city ?? "")
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .trim()
+        // Se o item veio da listagem local da cidade e não tem lat/lng geocodificados, não descarta
+        if (!itemCity || !targetCity) return true
+        return itemCity === targetCity
+    }
     return distance <= maxDistanceKm
 }
 

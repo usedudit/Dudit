@@ -480,7 +480,7 @@ export function ExplorarFiltersBottomSheet({
                                     }`}
                                 style={{
                                     background: draftMaxDistance
-                                        ? `linear-gradient(to right, #22c55e 0%, #22c55e ${((draftMaxDistance - 1) / 19) * 100}%, var(--dark-border, #e5e7eb) ${((draftMaxDistance - 1) / 19) * 100}%, var(--dark-border, #e5e7eb) 100%)`
+                                        ? `linear-gradient(to right, #79c325 0%, #79c325 ${((draftMaxDistance - 1) / 19) * 100}%, var(--dark-border, #e5e7eb) ${((draftMaxDistance - 1) / 19) * 100}%, var(--dark-border, #e5e7eb) 100%)`
                                         : undefined,
                                 }}
                             />

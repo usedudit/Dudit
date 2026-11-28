@@ -792,20 +792,28 @@ async function handler(request: NextRequest) {
     // Filter payment methods based on partner's MP accepted payment methods
     const partnerIntegration = await findMercadoPagoIntegration(adminClient, partnerId)
     const acceptedMethods = mapToMpPartnerFields(partnerIntegration).mp_accepted_payment_methods || {}
+    const hasSubscriptionLines =
+      Boolean(hasOnlySubscriptionLines) ||
+      Boolean(resolvedCartResult?.lines?.some((l: any) => l.itemType === "subscription")) ||
+      Boolean(items.some((i: any) => i.itemType === "subscription")) ||
+      Boolean((existingOrder as any)?.recurring_subscription_id)
+
     const excludedPaymentTypes: Array<{ id: string }> = []
-    if (acceptedMethods.pix === false) excludedPaymentTypes.push({ id: "pix" })
-    if (acceptedMethods.credit_card === false) excludedPaymentTypes.push({ id: "credit_card" })
-    if (acceptedMethods.debit_card === false) excludedPaymentTypes.push({ id: "debit_card" })
-    if (acceptedMethods.boleto === false || body.payDepositOnly) excludedPaymentTypes.push({ id: "ticket" })
+    if (acceptedMethods.pix === false || hasSubscriptionLines) excludedPaymentTypes.push({ id: "pix" })
+    if (acceptedMethods.credit_card === false && !hasSubscriptionLines) excludedPaymentTypes.push({ id: "credit_card" })
+    if (acceptedMethods.debit_card === false || hasSubscriptionLines) excludedPaymentTypes.push({ id: "debit_card" })
+    if (acceptedMethods.boleto === false || body.payDepositOnly || hasSubscriptionLines) excludedPaymentTypes.push({ id: "ticket" })
     // NOTE: Do NOT exclude "account_money" based on payDepositOnly here — the Mercado Pago API
     // rejects it with "account_money cannot be excluded". The sinal (deposit) use-case is
     // already blocked downstream: the frontend Brick hides the mercadoPago option when
     // payDepositOnly is true, and process-payment/process-erp-payment reject any
     // account_money payment_method_id for deposit charges.
     if (acceptedMethods.mercado_pago_wallet === false) excludedPaymentTypes.push({ id: "account_money" })
-    if (excludedPaymentTypes.length > 0) {
+    const restrictToSingleInstallment = hasSubscriptionLines || Boolean(body.payDepositOnly)
+    if (excludedPaymentTypes.length > 0 || restrictToSingleInstallment) {
       preferencePayload.payment_methods = {
-        excluded_payment_types: excludedPaymentTypes,
+        ...(excludedPaymentTypes.length > 0 ? { excluded_payment_types: excludedPaymentTypes } : {}),
+        ...(restrictToSingleInstallment ? { installments: 1, default_installments: 1 } : {}),
       }
     }
 

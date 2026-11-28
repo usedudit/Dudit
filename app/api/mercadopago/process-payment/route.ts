@@ -1235,8 +1235,17 @@ async function handler(request: NextRequest) {
     if (paymentFormData.token) {
       mpPaymentRequest.token = paymentFormData.token
     }
-    // Para sinal, forçar 1 parcela no cartão de crédito (pagamento à vista do sinal)
-    if (payDepositOnly && paymentFormData.payment_method_id !== "pix" && paymentFormData.payment_method_id !== "bolbradesco") {
+    // Para sinal ou assinatura, forçar 1 parcela no cartão de crédito (sem parcelamento)
+    const hasSubscriptionItem =
+      Boolean((existingOrder as any)?.recurring_subscription_id) ||
+      (Array.isArray(orderItemsForInsert) &&
+        orderItemsForInsert.some(
+          (row: any) => row.line_type === "subscription" || Boolean(row.recurring_plan_id),
+        )) ||
+      validatedItems.some((item: any) => item.line_type === "subscription") ||
+      (Array.isArray(items) && items.some((item: any) => item.itemType === "subscription"))
+
+    if ((payDepositOnly || hasSubscriptionItem) && paymentFormData.payment_method_id !== "pix" && paymentFormData.payment_method_id !== "bolbradesco") {
       mpPaymentRequest.installments = 1
     } else if (paymentFormData.installments) {
       mpPaymentRequest.installments = paymentFormData.installments
@@ -1420,6 +1429,26 @@ async function handler(request: NextRequest) {
     const paymentExpiresAt = paymentStatus === "approved"
       ? null
       : computePaymentExpiresAt(paymentFormData.payment_method_id ?? paymentMethodDisplayName).toISOString()
+
+    // Assinaturas: não criar pedido em `orders` quando o pagamento com cartão for recusado.
+    // O cliente permanece na tela de recusa para tentar outro cartão, sem gerar um pedido
+    // `payment_failed` em /pedidos nem permitir fallback para Pix/Boleto.
+    if (hasSubscriptionItem && !existingOrder && paymentStatus === "rejected") {
+      return NextResponse.json({
+        success: true,
+        orderId: null,
+        orderNumber: null,
+        paymentStatus: "rejected",
+        status: "rejected",
+        paymentMethod: paymentFormData?.payment_method_id || "mercadopago",
+        isWalletPurchase: false,
+        initPoint: null,
+        statusDetail: mpPaymentResponse?.status_detail ?? null,
+        pixData: null,
+        boletoData: null,
+        mpPaymentId: mpPaymentId ? String(mpPaymentId) : null,
+      })
+    }
 
     // CRIAR ORDER NO BANCO
     if (isDev) console.log("Creating order with data:", {

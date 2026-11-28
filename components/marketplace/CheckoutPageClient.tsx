@@ -2207,6 +2207,7 @@ export function CheckoutPageClient() {
         </Tooltip>
     ) : null
     const shouldShowInstallments = paymentOption === "traditional"
+        && !requirements?.hasSubscriptionLines
         && selectedStorefrontMethod?.type === "credit_card"
         && (Number(paymentPreview?.maxInstallments || selectedStorefrontMethod?.maxInstallments || 1) > 1)
     const hasUnavailableService = Object.values(serviceAvailability).some((s) => s.checked && !s.available)

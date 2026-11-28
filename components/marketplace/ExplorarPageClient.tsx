@@ -1020,9 +1020,20 @@ export function ExplorarPageClient({
             filtered = filtered.filter((p) => matchesDeliveryFilter(p, deliveryFilter))
         }
 
-        // Raio de distância
+        // Raio de distância (mantém vendedores da mesma cidade mesmo sem lat/lng geocodificados)
         if (maxDistanceKm) {
-            filtered = filtered.filter((p) => matchesDistanceFilter(p, maxDistanceKm, userCoords))
+            const isSpecificCityScope = Boolean(
+                selectedCitySlug &&
+                selectedCitySlug !== "brasil" &&
+                !selectedCitySlug.startsWith("estado-")
+            )
+            const targetCityName = resolvedCityName ? resolvedCityName.split(" - ")[0] : null
+            filtered = filtered.filter((p) =>
+                matchesDistanceFilter(p, maxDistanceKm, userCoords, {
+                    allowUnknownInSameCity: isSpecificCityScope,
+                    city: targetCityName,
+                })
+            )
         }
 
         // Vitrine online ativa
@@ -1063,10 +1074,23 @@ export function ExplorarPageClient({
             // Relevância padrão: sempre segue o ranqueamento unificado do marketplace
             // (marketplace_score + popularidade + frescor + avaliação + reputação + relevância textual)
             // com diversidade de vendedores em todas as seções (locais, vitrines e anéis distantes).
-            return rankMarketplaceItems(filtered)
+            const ranked = rankMarketplaceItems(filtered)
+            if (maxDistanceKm && userCoords) {
+                const band = (d: number | null): number => {
+                    if (d === null) return 3
+                    if (d <= 2) return 0
+                    if (d <= 10) return 1
+                    return 2
+                }
+                return ranked
+                    .map((item, idx) => ({ item, idx, b: band(getItemDistanceKm(item, userCoords)) }))
+                    .sort((a, b) => (a.b !== b.b ? a.b - b.b : a.idx - b.idx))
+                    .map((e) => e.item)
+            }
+            return ranked
         }
         return filtered
-    }, [selectedCategories, minPrice, maxPrice, promoOn, selectedCondition, onlyShipping, minRating, deliveryFilter, maxDistanceKm, showcaseOnly, sortBy, selectedSection, isUncategorized, userCoords, filterConfig])
+    }, [selectedCategories, minPrice, maxPrice, promoOn, selectedCondition, onlyShipping, minRating, deliveryFilter, maxDistanceKm, showcaseOnly, sortBy, selectedSection, isUncategorized, userCoords, filterConfig, selectedCitySlug, resolvedCityName])
 
     const vitrinesDestaque = useMemo(() => {
         if (rawVitrinesDestaque.length === 0 || hasProductOnlyFilterInTudo) return []

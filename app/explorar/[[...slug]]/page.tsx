@@ -580,23 +580,33 @@ export default async function ExplorarPage({
 
     let resolvedCityName: string | null = resolvedCity ? `${resolvedCity.city} - ${resolvedCity.state}` : null
 
-    // Coordenadas de referência: perfil do usuário tem prioridade, depois coordenadas da cidade da rota
+    const cookieStoreForCoords = await cookies()
+    const rawCookieCoords = cookieStoreForCoords.get("dudit_coords")?.value
+    let cookieCoords: { lat: number; lng: number } | null = null
+    if (rawCookieCoords) {
+        const [latStr, lngStr] = decodeURIComponent(rawCookieCoords).split(",")
+        const lat = Number(latStr)
+        const lng = Number(lngStr)
+        if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+            cookieCoords = { lat, lng }
+        }
+    }
+
+    // Coordenadas de referência: perfil do usuário tem prioridade, depois GPS (dudit_coords), depois centro da cidade
     const refCoords = (userProfile?.latitude && userProfile?.longitude)
         ? { lat: userProfile.latitude, lng: userProfile.longitude }
-        : cityCoordsResolved
+        : (cookieCoords || cityCoordsResolved)
 
     let productsWithDistance = exploreItems
     let moreDistantSellersWithDistance = moreDistantSellers
     let moreDistantItemsWithDistance = moreDistantItems
     let proximityRingsWithDistance = fetched.proximityRings
 
-    // Se o backend não tiver calculado distância ou novas coordenadas de perfil estiverem disponíveis:
+    // Sempre enriquece com refCoords reais do usuário/GPS para garantir distâncias exatas
     if (refCoords) {
         try {
             const enrichIfNeeded = (list: any[]) =>
-                list.length > 0 && list[0]?.partners?.distance_km == null && list[0]?.distance_km == null
-                    ? enrichMarketplaceDistance(list, refCoords)
-                    : list
+                list.length > 0 ? enrichMarketplaceDistance(list, refCoords) : list
 
             productsWithDistance = enrichIfNeeded(exploreItems || [])
             moreDistantSellersWithDistance = enrichIfNeeded(moreDistantSellers || [])

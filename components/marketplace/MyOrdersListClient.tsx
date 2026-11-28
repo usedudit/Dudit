@@ -728,7 +728,10 @@ export function MyOrdersListClient({
                                                                     Ver detalhes
                                                                 </Button>
 
-                                                                {(order.situation === 'pending' || order.situation === 'payment_failed') && !order.is_erp_order && (
+                                                                {(order.situation === 'pending' || order.situation === 'payment_failed') &&
+                                                                    !order.is_erp_order &&
+                                                                    !order.recurring_subscription_id &&
+                                                                    !(order.order_items || []).some((item: any) => item.line_type === 'subscription' || Boolean(item.recurring_plan_id)) && (
                                                                     <div className="w-auto">
                                                                         <OrderRetryPayment
                                                                             orderId={order.id}

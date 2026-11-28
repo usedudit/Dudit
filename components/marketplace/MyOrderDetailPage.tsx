@@ -1083,7 +1083,13 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
         ? order.payment_breakdown.some((entry: any) => String(entry?.provider || "").toLowerCase().includes("mercado pago"))
         : false;
     const isMpManagedOrder = isMercadoPago || hasMpChargeEntry || order.payment_provider === "Mercado Pago";
+    const hasSubscriptionItems =
+        Boolean(order.recurring_subscription_id) ||
+        (order.order_items || []).some(
+            (item: any) => Boolean(item.recurring_plan_id) || item.line_type === "subscription",
+        );
     const canRetryPayment =
+        !hasSubscriptionItems &&
         (order.situation === "pending" || order.situation === "payment_failed" || order.situation === "partially_paid") &&
         isMpManagedOrder &&
         !isPendingExchangeShortfall &&
