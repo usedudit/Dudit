@@ -302,7 +302,34 @@ export async function getActiveRefundForPartnerAction(partnerId: string, subscri
 
         const supabase = createAdminClient()
 
-        let query = supabase
+        // First try with subscription_id filter if provided
+        if (subscriptionId) {
+            let query = supabase
+                .from("billing_refund_requests")
+                .select(`
+                    id, status, amount, refunded_amount, reason_category,
+                    reason_description, requested_at, created_at, grace_period_ends_at,
+                    is_within_7_days, purchase_id, subscription_id
+                `)
+                .eq("partner_id", partnerId)
+                .eq("subscription_id", subscriptionId)
+                .in("status", ["pending", "under_review", "approved"])
+                .order("created_at", { ascending: false })
+                .limit(1)
+
+            const { data, error } = await query.maybeSingle()
+            if (error) {
+                console.error("[getActiveRefundForPartnerAction] Error (with subscription_id):", error)
+                return { success: false, error: error.message }
+            }
+
+            if (data) {
+                return { success: true, data }
+            }
+        }
+
+        // Fallback: search by partner_id only (covers cases where subscription_id is null or differs)
+        const { data, error } = await supabase
             .from("billing_refund_requests")
             .select(`
                 id, status, amount, refunded_amount, reason_category,
@@ -313,14 +340,10 @@ export async function getActiveRefundForPartnerAction(partnerId: string, subscri
             .in("status", ["pending", "under_review", "approved"])
             .order("created_at", { ascending: false })
             .limit(1)
+            .maybeSingle()
 
-        if (subscriptionId) {
-            query = query.eq("subscription_id", subscriptionId)
-        }
-
-        const { data, error } = await query.maybeSingle()
         if (error) {
-            console.error("[getActiveRefundForPartnerAction] Error:", error)
+            console.error("[getActiveRefundForPartnerAction] Error (fallback):", error)
             return { success: false, error: error.message }
         }
 

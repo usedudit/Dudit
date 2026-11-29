@@ -175,12 +175,11 @@ import {
 const fetchUserAccessStatic = (userId: string) => unstable_cache(
     async (): Promise<PartnerAccessRecord[]> => {
         const admin = createAdminClient()
-        await clearExpiredEnforcementsForUserPartners(userId, admin, new Date(), { skipRevalidate: true })
-        const template = await getPermissionTemplate()
-
-        const [ownedPartnersRes, invitedRowsRes] = await Promise.all([
+        const nowMs = Date.now()
+        const [template, ownedPartnersRes, invitedRowsRes] = await Promise.all([
+            getPermissionTemplate(),
             admin.from("partners")
-                .select("id, user_id, business_info, is_active, erp_disabled, suspended_at, stores(id, name, is_active, suspended_at, is_headquarters)")
+                .select("id, user_id, business_info, is_active, erp_disabled, suspended_at, suspended_until, stores(id, name, is_active, suspended_at, suspended_until, is_headquarters)")
                 .eq("user_id", userId),
             admin.from("partner_users")
                 .select("id, partner_id, user_id, role_id, permissions")
@@ -190,15 +189,30 @@ const fetchUserAccessStatic = (userId: string) => unstable_cache(
         const ownedPartners = ownedPartnersRes.data || []
         const invitedRows = invitedRowsRes.data || []
 
+        let hasExpiredEnforcement = false
         const accessRecords: Record<string, PartnerAccessRecord> = {}
         const ownedPartnerIds = new Set<string>()
 
         for (const partner of ownedPartners) {
-            if (partner.is_active === false || partner.erp_disabled === true || partner.suspended_at !== null) {
+            const partnerExpired = isEnforcementExpired((partner as any).suspended_until, nowMs)
+            if (partnerExpired && (partner.suspended_at !== null || partner.erp_disabled === true)) {
+                hasExpiredEnforcement = true
+            }
+            const partnerBlocked =
+                !partnerExpired &&
+                (partner.is_active === false || partner.erp_disabled === true || partner.suspended_at !== null)
+            if (partnerBlocked) {
                 continue
             }
             const partnerStores = (partner.stores || []) as any[]
-            const activeStores = partnerStores.filter((s: any) => s.is_active !== false && !s.suspended_at)
+            const activeStores = partnerStores.filter((s: any) => {
+                const storeExpired = isEnforcementExpired(s.suspended_until, nowMs)
+                if (storeExpired && s.suspended_at) {
+                    hasExpiredEnforcement = true
+                    return true
+                }
+                return s.is_active !== false && !s.suspended_at
+            })
 
             // Se o parceiro possui lojas cadastradas mas TODAS estão suspensas, bloqueia entrada no ERP
             if (partnerStores.length > 0 && activeStores.length === 0) {
@@ -226,13 +240,11 @@ const fetchUserAccessStatic = (userId: string) => unstable_cache(
         if (invitedPartnerIds.length > 0) {
             const [invitedPartnersRes, storesRes, rolesRes] = await Promise.all([
                 admin.from("partners")
-                    .select("id, user_id, business_info, is_active, erp_disabled, suspended_at")
+                    .select("id, user_id, business_info, is_active, erp_disabled, suspended_at, suspended_until")
                     .in("id", invitedPartnerIds),
                 admin.from("stores")
-                    .select("id, name, partner_id, is_headquarters, is_active, suspended_at")
-                    .in("partner_id", invitedPartnerIds)
-                    .eq("is_active", true)
-                    .is("suspended_at", null),
+                    .select("id, name, partner_id, is_headquarters, is_active, suspended_at, suspended_until")
+                    .in("partner_id", invitedPartnerIds),
                 admin.from("roles")
                     .select("id, permissions")
             ])
@@ -240,6 +252,12 @@ const fetchUserAccessStatic = (userId: string) => unstable_cache(
             const partnerMap = new Map<string, any>((invitedPartnersRes.data || []).map((p: any) => [p.id, p]))
             const storeNameMap = new Map<string, string>()
             for (const s of (storesRes.data || []) as any[]) {
+                const storeExpired = isEnforcementExpired(s.suspended_until, nowMs)
+                if (storeExpired && s.suspended_at) {
+                    hasExpiredEnforcement = true
+                }
+                const storeActive = (s.is_active !== false && !s.suspended_at) || (storeExpired && Boolean(s.suspended_at))
+                if (!storeActive) continue
                 if (!storeNameMap.has(s.partner_id) || s.is_headquarters) {
                     storeNameMap.set(s.partner_id, s.name)
                 }
@@ -264,7 +282,14 @@ const fetchUserAccessStatic = (userId: string) => unstable_cache(
             for (const record of invitedRows as any[]) {
                 const partner = partnerMap.get(record.partner_id)
                 if (!partner) continue
-                if (partner.is_active === false || partner.erp_disabled === true || partner.suspended_at !== null) continue
+                const partnerExpired = isEnforcementExpired(partner.suspended_until, nowMs)
+                if (partnerExpired && (partner.suspended_at !== null || partner.erp_disabled === true)) {
+                    hasExpiredEnforcement = true
+                }
+                const partnerBlocked =
+                    !partnerExpired &&
+                    (partner.is_active === false || partner.erp_disabled === true || partner.suspended_at !== null)
+                if (partnerBlocked) continue
                 if (!storeNameMap.has(record.partner_id)) continue // Nenhuma loja ativa no parceiro
 
                 if (!accessRecords[record.partner_id]) {
@@ -285,6 +310,10 @@ const fetchUserAccessStatic = (userId: string) => unstable_cache(
                     }
                 }
             }
+        }
+
+        if (hasExpiredEnforcement) {
+            await clearExpiredEnforcementsForUserPartners(userId, admin, new Date(nowMs), { skipRevalidate: true })
         }
 
         return Object.values(accessRecords)
@@ -359,20 +388,26 @@ export const getUserPartnerCount = cache(async (): Promise<number> => {
 const getCachedUserStoreAccess = (userId: string) => unstable_cache(
     async () => {
         const admin = createAdminClient()
-        await clearExpiredEnforcementsForUserPartners(userId, admin, new Date(), { skipRevalidate: true })
-        const template = await getPermissionTemplate()
+        const nowMs = Date.now()
 
         // Get all partner_ids the user has access to (owned + invited)
-        const [ownedPartnersRes, invitedRes] = await Promise.all([
+        const [template, ownedPartnersRes, invitedRes] = await Promise.all([
+            getPermissionTemplate(),
             admin.from("partners")
-                .select("id, user_id, business_info, is_active, erp_disabled, suspended_at")
-                .eq("user_id", userId)
-                .eq("is_active", true)
-                .is("suspended_at", null),
+                .select("id, user_id, business_info, is_active, erp_disabled, suspended_at, suspended_until")
+                .eq("user_id", userId),
             admin.from("partner_users").select("id, partner_id, role_id").eq("user_id", userId)
         ])
 
-        const ownedPartners = ((ownedPartnersRes.data || []) as any[]).filter((p: any) => p.erp_disabled !== true)
+        let hasExpiredEnforcement = false
+        const ownedPartners = ((ownedPartnersRes.data || []) as any[]).filter((p: any) => {
+            const expired = isEnforcementExpired(p.suspended_until, nowMs)
+            if (expired && (p.suspended_at !== null || p.erp_disabled === true)) {
+                hasExpiredEnforcement = true
+                return true
+            }
+            return p.is_active === true && p.suspended_at === null && p.erp_disabled !== true
+        })
         const invitedRows = (invitedRes.data || []) as any[]
         const ownedPartnerIds = ownedPartners.map((p: any) => p.id)
         const invitedPartnerIds = [...new Set(invitedRows.map((pu: any) => pu.partner_id))]
@@ -380,14 +415,25 @@ const getCachedUserStoreAccess = (userId: string) => unstable_cache(
 
         if (allPartnerIds.length === 0) return []
 
-        // Get only ACTIVE, NON-SUSPENDED stores for these partners
-        const { data: stores } = await admin.from("stores")
-            .select("id, name, partner_id, is_headquarters, is_active, suspended_at")
+        // Get stores for these partners and keep active (or newly expired-suspension) ones
+        const { data: rawStores } = await admin.from("stores")
+            .select("id, name, partner_id, is_headquarters, is_active, suspended_at, suspended_until")
             .in("partner_id", allPartnerIds)
-            .eq("is_active", true)
-            .is("suspended_at", null)
 
-        if (!stores || stores.length === 0) return []
+        const stores = ((rawStores || []) as any[]).filter((s: any) => {
+            const expired = isEnforcementExpired(s.suspended_until, nowMs)
+            if (expired && s.suspended_at) {
+                hasExpiredEnforcement = true
+                return true
+            }
+            return s.is_active === true && s.suspended_at === null
+        })
+
+        if (hasExpiredEnforcement) {
+            await clearExpiredEnforcementsForUserPartners(userId, admin, new Date(nowMs), { skipRevalidate: true })
+        }
+
+        if (stores.length === 0) return []
 
         // store_members do usuário: define a quais lojas ele tem acesso nos
         // parceiros onde foi convidado (dono tem bypass via partners.user_id)
@@ -744,7 +790,6 @@ export interface SuspendedStoreRecord {
 const fetchUserSuspendedAccessStatic = (userId: string) => unstable_cache(
     async (): Promise<SuspendedStoreRecord[]> => {
         const admin = createAdminClient()
-        await clearExpiredEnforcementsForUserPartners(userId, admin, new Date(), { skipRevalidate: true })
 
         // 1. Get all partner ids the user owns or belongs to
         const [ownedPartnersRes, invitedRowsRes] = await Promise.all([

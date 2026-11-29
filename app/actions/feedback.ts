@@ -183,6 +183,7 @@ export async function submitFeedbackAction(
  */
 export async function checkERPOnboardingFeedbackPromptAction(partnerId: string): Promise<{
   shouldShow: boolean
+  permanentSkip?: boolean
   partnerName?: string
   daysSinceCreation?: number
 }> {
@@ -195,21 +196,26 @@ export async function checkERPOnboardingFeedbackPromptAction(partnerId: string):
 
     const admin = getAdminClient()
 
-    // 1. Check partner creation date and store name
-    const [{ data: partner }, { data: store }] = await Promise.all([
+    // 1. Check prompt completion/dismissal and partner creation date in parallel
+    // (avoid fetching stores unless the prompt will actually be shown)
+    const [{ data: prompt }, { data: partner }] = await Promise.all([
+      admin
+        .from("feedback_prompts")
+        .select("id, dismissed_at, completed_at")
+        .eq("user_id", user.id)
+        .eq("partner_id", sanitizedPartnerId)
+        .eq("type", "erp_onboarding")
+        .maybeSingle(),
       admin
         .from("partners")
         .select("id, created_at")
         .eq("id", sanitizedPartnerId)
         .maybeSingle(),
-      admin
-        .from("stores")
-        .select("name")
-        .eq("partner_id", sanitizedPartnerId)
-        .order("is_headquarters", { ascending: false })
-        .limit(1)
-        .maybeSingle()
     ])
+
+    if (prompt && (prompt.dismissed_at || prompt.completed_at)) {
+      return { shouldShow: false, permanentSkip: true }
+    }
 
     if (!partner?.created_at) return { shouldShow: false }
 
@@ -222,18 +228,13 @@ export async function checkERPOnboardingFeedbackPromptAction(partnerId: string):
       return { shouldShow: false, daysSinceCreation: Math.floor(diffDays) }
     }
 
-    // 2. Check if user already saw / dismissed / completed this prompt
-    const { data: prompt } = await admin
-      .from("feedback_prompts")
-      .select("id, dismissed_at, completed_at")
-      .eq("user_id", user.id)
+    const { data: store } = await admin
+      .from("stores")
+      .select("name")
       .eq("partner_id", sanitizedPartnerId)
-      .eq("type", "erp_onboarding")
+      .order("is_headquarters", { ascending: false })
+      .limit(1)
       .maybeSingle()
-
-    if (prompt && (prompt.dismissed_at || prompt.completed_at)) {
-      return { shouldShow: false }
-    }
 
     return {
       shouldShow: true,

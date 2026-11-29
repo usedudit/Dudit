@@ -30,8 +30,7 @@ import {
   getActiveStoreId,
 } from "@/lib/auth/partner-context"
 import {
-  getPartnerPlan,
-  getPartnerSubscriptionBannerInfo,
+  getPartnerPlanAndBanner,
   PAST_DUE_GRACE_PERIOD_DAYS,
 } from "@/lib/services/subscription.service"
 import { getErpRequestContext } from "@/lib/auth/erp-context"
@@ -167,10 +166,9 @@ export default async function ERPLayout({
   const businessMode = normalizeBusinessInfo(context.businessInfo).mode
   const isDesapego = businessMode === "desapego"
 
-  // Stage 2: Parallel fetch partner plan, subscription banner state, initial stores, store cookie, and sidebar cookie
-  const [partnerPlan, subscriptionBanner, initialStoresRes, activeStoreId, cookieStore] = await Promise.all([
-    getPartnerPlan(context.partnerId),
-    getPartnerSubscriptionBannerInfo(context.partnerId).catch(() => null),
+  // Stage 2: Parallel fetch partner plan + banner (1 query), initial stores, store cookie, and sidebar cookie
+  const [{ plan: partnerPlan, banner: subscriptionBanner }, initialStoresRes, activeStoreId, cookieStore] = await Promise.all([
+    getPartnerPlanAndBanner(context.partnerId),
     isDesapego
       ? createAdminClient()
           .from("stores")

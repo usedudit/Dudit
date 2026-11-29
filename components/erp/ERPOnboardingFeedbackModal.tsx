@@ -70,10 +70,14 @@ export function ERPOnboardingFeedbackModal({
   const roleLower = String(userRole || "").toLowerCase()
   const isPrivileged = roleLower === "owner" || roleLower === "admin" || roleLower === "manager"
   const sessionKey = `dudit_onboarding_feedback_checked_${partnerId}`
+  const permanentKey = `dudit_onboarding_feedback_done_${partnerId}`
   const alreadyCheckedInSession = (() => {
     if (typeof window === "undefined" || !partnerId) return false
     try {
-      return window.sessionStorage.getItem(sessionKey) === "1"
+      return (
+        window.localStorage.getItem(permanentKey) === "1" ||
+        window.sessionStorage.getItem(sessionKey) === "1"
+      )
     } catch {
       return false
     }
@@ -103,14 +107,18 @@ export function ERPOnboardingFeedbackModal({
     } else if (typeof window !== "undefined") {
       try {
         window.sessionStorage.setItem(sessionKey, "1")
+        if (promptData.permanentSkip) {
+          window.localStorage.setItem(permanentKey, "1")
+        }
       } catch { }
     }
-  }, [isControlled, promptData, partnerId, sessionKey])
+  }, [isControlled, promptData, partnerId, sessionKey, permanentKey])
 
   const handleClose = async () => {
     if (typeof window !== "undefined") {
       try {
         window.sessionStorage.setItem(sessionKey, "1")
+        window.localStorage.setItem(permanentKey, "1")
       } catch { }
     }
     if (propOnClose) {
@@ -166,6 +174,11 @@ export function ERPOnboardingFeedbackModal({
 
       if (res.success) {
         setIsSuccess(true)
+        if (typeof window !== "undefined") {
+          try {
+            window.localStorage.setItem(permanentKey, "1")
+          } catch { }
+        }
       } else {
         setErrorMessage(res.error || "Erro ao salvar feedback. Tente novamente.")
       }

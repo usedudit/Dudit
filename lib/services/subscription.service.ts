@@ -594,6 +594,71 @@ export const getPartnerPlan = cache(async (partnerId: string): Promise<Plan> => 
 })
 
 /**
+ * Combined fetch for ERP layout: resolves BOTH the active Plan and the
+ * SubscriptionBannerInfo in a single `subscriptions` query, populating both
+ * in-memory caches so downstream callers in the same request hit cache.
+ */
+export const getPartnerPlanAndBanner = cache(
+  async (partnerId: string): Promise<{ plan: Plan; banner: SubscriptionBannerInfo | null }> => {
+    const cachedPlan = getCached(partnerPlanCache.get(partnerId))
+    const cachedBannerEntry = partnerBannerCache.get(partnerId)
+    const hasBannerCache = Boolean(cachedBannerEntry && Date.now() <= cachedBannerEntry.expiresAt)
+
+    if (cachedPlan && hasBannerCache) {
+      return { plan: cachedPlan, banner: cachedBannerEntry!.data }
+    }
+
+    const admin = getAdminClient()
+    const { data, error } = await admin
+      .from("subscriptions")
+      .select("*, plan:plans!plan_id(*)")
+      .eq("partner_id", partnerId)
+      .order("created_at", { ascending: false })
+      .limit(20)
+
+    if (error) {
+      console.error("[SUBSCRIPTION] Error fetching plan and banner:", error.message)
+    }
+
+    const rows = (data || []) as any[]
+    const now = Date.now()
+
+    // 1. Resolve banner info (same priority as getPartnerSubscriptionBannerInfo)
+    let banner: SubscriptionBannerInfo | null = null
+    if (rows.length > 0) {
+      const selected =
+        [...rows].sort(
+          (a, b) =>
+            subscriptionStatusPriority(a.status) - subscriptionStatusPriority(b.status) ||
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+        )[0] || null
+
+      if (selected) {
+        banner = {
+          status: String(selected.status),
+          past_due_at: selected.past_due_at || null,
+          trial_end: selected.trial_end || null,
+          plan_name:
+            selected.plan?.name ||
+            (selected.plan_snapshot as any)?.name ||
+            null,
+        }
+      }
+    }
+    partnerBannerCache.set(partnerId, { data: banner, expiresAt: now + PARTNER_BANNER_TTL_MS })
+
+    // 2. Resolve plan (same qualifying statuses and logic as getPartnerPlan)
+    const qualifying = rows.filter(
+      (s: any) => s.status === "active" || s.status === "trialing" || s.status === "past_due",
+    )
+    const plan = cachedPlan ?? (await resolvePlanFromCandidates(partnerId, qualifying))
+    partnerPlanCache.set(partnerId, { data: plan, expiresAt: now + PARTNER_PLAN_TTL_MS })
+
+    return { plan, banner }
+  },
+)
+
+/**
  * Batch version of getPartnerPlan() for listing/marketplace feeds.
  * Fetches all qualifying subscriptions for uncached partner IDs in a single
  * `.in("partner_id", ...)` query instead of N separate queries.
