@@ -289,10 +289,32 @@ function hasPaidAddonAccess(record: StoredAddonRecord | null): boolean {
   return false
 }
 
+const PARTNER_ADDON_CACHE_TTL_MS = 60_000
+const PARTNER_ADDON_CACHE_MAX = 1000
+const partnerAddonRecordCache = new Map<string, { data: StoredAddonRecord | null; expiresAt: number }>()
+
+function invalidatePartnerAddonCache(partnerId: string, addonSlug?: AddonSlug): void {
+  if (addonSlug) {
+    partnerAddonRecordCache.delete(`${partnerId}:${addonSlug}`)
+    return
+  }
+  for (const key of partnerAddonRecordCache.keys()) {
+    if (key.startsWith(`${partnerId}:`)) {
+      partnerAddonRecordCache.delete(key)
+    }
+  }
+}
+
 async function getPartnerAddonRecord(
   partnerId: string,
   addonSlug: AddonSlug,
 ): Promise<StoredAddonRecord | null> {
+  const cacheKey = `${partnerId}:${addonSlug}`
+  const cached = partnerAddonRecordCache.get(cacheKey)
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.data
+  }
+
   const admin = getAdminClient()
 
   // 1. Tentar ler da tabela partner_addons
@@ -307,7 +329,15 @@ async function getPartnerAddonRecord(
       .maybeSingle()
 
     if (!error && row) {
-      return row as StoredAddonRecord
+      const record = row as StoredAddonRecord
+      if (partnerAddonRecordCache.size >= PARTNER_ADDON_CACHE_MAX) {
+        partnerAddonRecordCache.clear()
+      }
+      partnerAddonRecordCache.set(cacheKey, {
+        data: record,
+        expiresAt: Date.now() + PARTNER_ADDON_CACHE_TTL_MS,
+      })
+      return record
     }
   } catch {
     // Fallback para JSONB caso a tabela/colunas ainda estejam sendo migradas
@@ -324,7 +354,7 @@ async function getPartnerAddonRecord(
     const addonsConfig = partner?.business_info?.addons
     if (addonsConfig && typeof addonsConfig === "object" && addonSlug in addonsConfig) {
       const raw = addonsConfig[addonSlug] || {}
-      return {
+      const record: StoredAddonRecord = {
         is_enabled: typeof raw.enabled === "boolean" ? raw.enabled : undefined,
         subscription_status: (raw.subscription_status as AddonSubscriptionStatus) || "none",
         mp_preapproval_id: raw.mp_preapproval_id ?? null,
@@ -336,11 +366,26 @@ async function getPartnerAddonRecord(
         cancelled_at: raw.cancelled_at ?? null,
         updated_at: raw.updated_at ?? null,
       }
+      if (partnerAddonRecordCache.size >= PARTNER_ADDON_CACHE_MAX) {
+        partnerAddonRecordCache.clear()
+      }
+      partnerAddonRecordCache.set(cacheKey, {
+        data: record,
+        expiresAt: Date.now() + PARTNER_ADDON_CACHE_TTL_MS,
+      })
+      return record
     }
   } catch {
     // ignore
   }
 
+  if (partnerAddonRecordCache.size >= PARTNER_ADDON_CACHE_MAX) {
+    partnerAddonRecordCache.clear()
+  }
+  partnerAddonRecordCache.set(cacheKey, {
+    data: null,
+    expiresAt: Date.now() + PARTNER_ADDON_CACHE_TTL_MS,
+  })
   return null
 }
 
@@ -349,6 +394,7 @@ async function persistPartnerAddonRecord(
   addonSlug: AddonSlug,
   patch: Partial<StoredAddonRecord>,
 ): Promise<void> {
+  invalidatePartnerAddonCache(partnerId, addonSlug)
   const admin = getAdminClient()
   const now = new Date().toISOString()
   const existing = await getPartnerAddonRecord(partnerId, addonSlug)
@@ -1053,6 +1099,7 @@ export async function cancelAddonMpSubscription(
 export async function cancelPartnerAddonSubscriptionsForPlanInclusion(
   partnerId: string,
 ): Promise<{ cancelledCount: number; cancelledPreapprovalIds: string[] }> {
+  invalidatePartnerAddonCache(partnerId)
   const admin = getAdminClient()
   const nowIso = new Date().toISOString()
 

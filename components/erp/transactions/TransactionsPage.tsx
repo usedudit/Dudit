@@ -885,7 +885,9 @@ export default function TransactionsPage({
         prevFilteredLengthRef.current = filteredTransactions.length
         if (lengthChanged) return
 
-        if (page === totalPages && hasNextPage && !isFetchingNextPage) {
+        // Only auto-load the next server cursor page when the user has actually
+        // navigated beyond page 1 to the last loaded page (never auto-drain on page 1).
+        if (page > 1 && page === totalPages && hasNextPage && !isFetchingNextPage) {
             void fetchNextPage()
         }
     }, [page, totalPages, hasNextPage, isFetchingNextPage, fetchNextPage, filteredTransactions.length])
@@ -1054,7 +1056,9 @@ export default function TransactionsPage({
     }, [afterMutation])
 
     useInfiniteScrollObserver(observerTarget, {
-        enabled: true,
+        // Pagination already loads additional pages on demand; only allow
+        // scroll-prefetch when the user has explicitly navigated to the last page (> 1).
+        enabled: page > 1 && page === totalPages,
         hasNextPage: !!hasNextPage,
         isFetchingNextPage,
         fetchNextPage: () => fetchNextPage(),

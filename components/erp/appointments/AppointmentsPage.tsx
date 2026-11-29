@@ -254,10 +254,11 @@ const AppointmentsPage = ({
     }, [realUnavailableTypes]);
 
     // -- Appointment cache: keyed by "startDate|endDate" --
-    // Stale-while-revalidate: serve cache instantly, revalidate in background.
+    // Serves fresh cache (< 30s) without hitting the network; revalidates in background when stale.
+    const APPOINTMENT_CACHE_FRESH_MS = 30_000;
     const appointmentCacheRef = useRef<Map<string, { data: Appointment[]; ts: number }>>((() => {
         const cache = new Map<string, { data: Appointment[]; ts: number }>();
-        if (initialAppointments && initialAppointments.length > 0) {
+        if (Array.isArray(initialAppointments)) {
             const todayStr = formatDateStr(new Date());
             cache.set(`${todayStr}|${todayStr}`, {
                 data: initialAppointments.map(mapDbAppointment),
@@ -336,8 +337,9 @@ const AppointmentsPage = ({
     useEffect(() => {
         const fetchId = ++fetchAbortRef.current;
 
-        // 1. Serve stale: if ANY cache entry exists, render it instantly (no loading spinner)
+        // 1. Serve cache instantly if available
         const stale = appointmentCacheRef.current.get(cacheKey);
+        const isFresh = Boolean(stale && Date.now() - stale.ts < APPOINTMENT_CACHE_FRESH_MS);
         if (stale) {
             setAppointments(stale.data);
             setIsLoadingAppointments(false);
@@ -346,7 +348,13 @@ const AppointmentsPage = ({
             setIsLoadingAppointments(true);
         }
 
-        // 2. Revalidate: always fetch fresh data in the background
+        // Skip redundant network revalidation when cache is still fresh (e.g. SSR hydration
+        // or clicking back to a day viewed seconds ago).
+        if (isFresh) {
+            return;
+        }
+
+        // 2. Revalidate: fetch fresh data when cache is missing or stale
         const revalidate = async () => {
             const freshData = await fetchRange(
                 currentRange.startDate,
@@ -361,11 +369,14 @@ const AppointmentsPage = ({
             }
             setIsLoadingAppointments(false);
 
-            // 3. Prefetch next range during browser idle time for instant transitions
+            // 3. Prefetch next range during browser idle time only if not already fresh in cache
             if (typeof window !== 'undefined') {
                 const prefetchFn = () => {
                     if (fetchAbortRef.current !== fetchId) return;
                     const { next } = getAdjacentRanges(currentDate, calendarView);
+                    const nextKey = `${next.startDate}|${next.endDate}`;
+                    const nextCached = appointmentCacheRef.current.get(nextKey);
+                    if (nextCached && Date.now() - nextCached.ts < APPOINTMENT_CACHE_FRESH_MS) return;
                     fetchRange(next.startDate, next.endDate);
                 };
                 if ('requestIdleCallback' in window) {

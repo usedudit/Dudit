@@ -32,11 +32,18 @@ const getCachedDeliveryData = cache(async (partnerId: string, period: Period = "
       const supabase = createAdminClient()
       const { today, from, previousFrom } = getDateRangeWithPrevious(period)
 
-      const periodQuery = supabase.from("deliveries").select("id, status, started_at, delivered_at, estimated_duration_minutes, created_at, delivery_person_id, orders!inner(store_id)").eq("partner_id", partnerId)
-      const previousQuery = supabase.from("deliveries").select("id, status, started_at, delivered_at, created_at, orders!inner(store_id)").eq("partner_id", partnerId)
+      const periodSelect = storeId
+        ? "id, status, started_at, delivered_at, estimated_duration_minutes, created_at, delivery_person_id, delivery_orders!inner(orders!inner(store_id))"
+        : "id, status, started_at, delivered_at, estimated_duration_minutes, created_at, delivery_person_id"
+      const previousSelect = storeId
+        ? "id, status, started_at, delivered_at, created_at, delivery_orders!inner(orders!inner(store_id))"
+        : "id, status, started_at, delivered_at, created_at"
+
+      const periodQuery = supabase.from("deliveries").select(periodSelect).eq("partner_id", partnerId)
+      const previousQuery = supabase.from("deliveries").select(previousSelect).eq("partner_id", partnerId)
       if (storeId) {
-        scopeQueryToStores(periodQuery, storeId, "orders.store_id")
-        scopeQueryToStores(previousQuery, storeId, "orders.store_id")
+        scopeQueryToStores(periodQuery, storeId, "delivery_orders.orders.store_id")
+        scopeQueryToStores(previousQuery, storeId, "delivery_orders.orders.store_id")
       }
       const [periodDeliveriesResult, prevDeliveriesResult] = await Promise.all([
         periodQuery

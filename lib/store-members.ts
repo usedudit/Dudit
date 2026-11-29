@@ -13,6 +13,28 @@ export interface EffectivePermissions {
     permissions: PartnerPermissions
 }
 
+// Short-TTL in-memory caches for immutable/rarely-changing ownership links:
+// - (storeId, partnerId) membership (only caches positive `true` matches)
+// - (partnerId, userId) partner ownership
+const STORE_OWNERSHIP_CACHE_TTL_MS = 60_000
+const STORE_OWNERSHIP_CACHE_MAX = 1000
+const storeBelongsToPartnerCache = new Map<string, number>()
+const partnerOwnerCache = new Map<string, { isOwner: boolean; expiresAt: number }>()
+
+export function invalidateStoreMemberOwnershipCache(partnerId?: string): void {
+    if (!partnerId) {
+        storeBelongsToPartnerCache.clear()
+        partnerOwnerCache.clear()
+        return
+    }
+    for (const key of storeBelongsToPartnerCache.keys()) {
+        if (key.endsWith(`:${partnerId}`)) storeBelongsToPartnerCache.delete(key)
+    }
+    for (const key of partnerOwnerCache.keys()) {
+        if (key.startsWith(`${partnerId}:`)) partnerOwnerCache.delete(key)
+    }
+}
+
 /**
  * Resolve permissões efetivas para um (user, partner, store).
  *
@@ -38,30 +60,55 @@ export const resolveEffectivePermissions = cache(async (
     if (!user) return null
 
     const supabase = createAdminClient()
+    const now = Date.now()
 
     // A store ID is not authorized by the caller's partner ID alone. Resolve
     // the relationship from the database before using any store_members row;
     // otherwise a crafted (partnerId, storeId) pair could cross tenant bounds.
     if (storeId) {
-        const { data: store } = await supabase
-            .from("stores")
-            .select("id")
-            .eq("id", storeId)
-            .eq("partner_id", partnerId)
-            .maybeSingle()
+        const storeKey = `${storeId}:${partnerId}`
+        const storeValidUntil = storeBelongsToPartnerCache.get(storeKey)
+        if (storeValidUntil === undefined || now >= storeValidUntil) {
+            const { data: store } = await supabase
+                .from("stores")
+                .select("id")
+                .eq("id", storeId)
+                .eq("partner_id", partnerId)
+                .maybeSingle()
 
-        if (!store) return null
+            if (!store) return null
+
+            if (storeBelongsToPartnerCache.size >= STORE_OWNERSHIP_CACHE_MAX) {
+                storeBelongsToPartnerCache.clear()
+            }
+            storeBelongsToPartnerCache.set(storeKey, now + STORE_OWNERSHIP_CACHE_TTL_MS)
+        }
     }
 
     // 0. Check if user is partner owner (bypass partner_users table)
-    const { data: ownerPartner } = await supabase
-        .from("partners")
-        .select("id")
-        .eq("id", partnerId)
-        .eq("user_id", user.id)
-        .maybeSingle()
+    const ownerKey = `${partnerId}:${user.id}`
+    const cachedOwner = partnerOwnerCache.get(ownerKey)
+    let isPartnerOwner: boolean
+    if (cachedOwner && now < cachedOwner.expiresAt) {
+        isPartnerOwner = cachedOwner.isOwner
+    } else {
+        const { data: ownerPartner } = await supabase
+            .from("partners")
+            .select("id")
+            .eq("id", partnerId)
+            .eq("user_id", user.id)
+            .maybeSingle()
+        isPartnerOwner = Boolean(ownerPartner)
+        if (partnerOwnerCache.size >= STORE_OWNERSHIP_CACHE_MAX) {
+            partnerOwnerCache.clear()
+        }
+        partnerOwnerCache.set(ownerKey, {
+            isOwner: isPartnerOwner,
+            expiresAt: now + STORE_OWNERSHIP_CACHE_TTL_MS,
+        })
+    }
 
-    if (ownerPartner) {
+    if (isPartnerOwner) {
         const template = await getPermissionTemplate()
         return {
             role: "OWNER",

@@ -46,12 +46,32 @@ export interface PostDeleteReport {
   whatsappDisconnected: number
 }
 
+// Short-TTL cache for NON-LOCKED partners only (never caches a locked/deleting
+// state, and invalidated immediately if a deletion is requested for that partner).
+const NOT_LOCKED_CACHE_TTL_MS = 30_000
+const NOT_LOCKED_CACHE_MAX = 1000
+const partnerNotLockedUntil = new Map<string, number>()
+
 export class AccountDeletionService {
+  static invalidateLockCache(partnerId?: string): void {
+    if (partnerId) {
+      partnerNotLockedUntil.delete(partnerId)
+    } else {
+      partnerNotLockedUntil.clear()
+    }
+  }
+
   /**
    * Asserts that a partner is NOT in a pending deletion or deleting status.
    * Throws ForbiddenError if the account is locked.
    */
   static async assertNotLocked(partnerId: string): Promise<void> {
+    const now = Date.now()
+    const cachedUntil = partnerNotLockedUntil.get(partnerId)
+    if (cachedUntil !== undefined && now < cachedUntil) {
+      return
+    }
+
     const admin = getAdminClient()
     const { data: deletion } = await admin
       .from("account_deletions")
@@ -62,9 +82,15 @@ export class AccountDeletionService {
       .maybeSingle()
 
     if (deletion) {
+      partnerNotLockedUntil.delete(partnerId)
       const { ForbiddenError } = await import("@/lib/auth/authorization")
       throw new ForbiddenError("Esta conta está em processo de exclusão pendente ou em andamento.")
     }
+
+    if (partnerNotLockedUntil.size >= NOT_LOCKED_CACHE_MAX) {
+      partnerNotLockedUntil.clear()
+    }
+    partnerNotLockedUntil.set(partnerId, now + NOT_LOCKED_CACHE_TTL_MS)
   }
 
   /**
@@ -95,6 +121,9 @@ export class AccountDeletionService {
     }
 
     const partnerId = partner?.id || null
+    if (partnerId) {
+      AccountDeletionService.invalidateLockCache(partnerId)
+    }
 
     if (partner) {
       // 1.1. Security rule check: Only OWNER (partners.user_id === userId) can delete

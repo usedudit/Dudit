@@ -772,14 +772,13 @@ export async function getTeamHistoryAction(): Promise<{
         if (allUserIds.length > 0) {
             const { data: profiles } = await admin
                 .from("user_profiles")
-                .select("user_id, full_name, email")
+                .select("user_id, full_name")
                 .in("user_id", allUserIds)
 
             for (const p of (profiles || []) as any[]) {
                 if (p.full_name && typeof p.full_name === "string" && p.full_name.trim()) {
                     nameMap.set(p.user_id, p.full_name.trim())
                 }
-                if (p.email) emailMap.set(p.user_id, p.email)
             }
 
             // Fallback to auth.users only for IDs still missing a name
