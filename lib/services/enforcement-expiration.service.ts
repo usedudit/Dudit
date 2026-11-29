@@ -292,112 +292,167 @@ export async function clearExpiredStoreSuspension(
     }
 }
 
+const USER_PARTNER_ENFORCEMENT_TTL_MS = 60_000 // 60s throttle per user
+const MAX_ENFORCEMENT_THROTTLE_ENTRIES = 1000
+const userPartnerEnforcementCheckedAt = new Map<string, number>()
+const inFlightUserPartnerChecks = new Map<string, Promise<boolean>>()
+
+/** Clears the in-memory throttle cache for user-partner enforcement checks. */
+export function clearUserPartnerEnforcementThrottle(userId?: string): void {
+    if (userId) {
+        userPartnerEnforcementCheckedAt.delete(userId)
+    } else {
+        userPartnerEnforcementCheckedAt.clear()
+    }
+}
+
 /**
  * Checks and clears any expired partner/ERP/store suspensions for all partners
  * a user owns or is a member of.
+ *
+ * Deduplicates concurrent in-flight calls and throttles repeated checks for
+ * the same user within a 60s window so parallel Server Actions / RSCs don't
+ * stampede the DB with duplicate SELECTs and PATCHes on every page load.
  */
 export async function clearExpiredEnforcementsForUserPartners(
     userId: string,
     supabase?: any,
     now: Date = new Date(),
-    options?: { skipRevalidate?: boolean }
+    options?: { skipRevalidate?: boolean; bypassThrottle?: boolean }
 ): Promise<boolean> {
     if (!userId) return false
 
-    try {
-        const admin = supabase ?? getAdminClient()
-        const nowIso = now.toISOString()
+    const nowMs = now.getTime()
+    if (!options?.bypassThrottle) {
+        const lastChecked = userPartnerEnforcementCheckedAt.get(userId)
+        if (lastChecked !== undefined && nowMs - lastChecked < USER_PARTNER_ENFORCEMENT_TTL_MS) {
+            return false
+        }
 
-        const [ownedRes, invitedRes] = await Promise.all([
-            admin.from("partners").select("id").eq("user_id", userId),
-            admin.from("partner_users").select("partner_id").eq("user_id", userId),
-        ])
+        const existing = inFlightUserPartnerChecks.get(userId)
+        if (existing) {
+            return existing
+        }
+    }
 
-        const partnerIds = Array.from(
-            new Set<string>([
-                ...(ownedRes?.data || []).map((p: any) => p.id).filter(Boolean),
-                ...(invitedRes?.data || []).map((r: any) => r.partner_id).filter(Boolean),
+    const run = (async (): Promise<boolean> => {
+        try {
+            const admin = supabase ?? getAdminClient()
+            const nowIso = now.toISOString()
+
+            const [ownedRes, invitedRes] = await Promise.all([
+                admin.from("partners").select("id").eq("user_id", userId),
+                admin.from("partner_users").select("partner_id").eq("user_id", userId),
             ])
-        )
 
-        if (partnerIds.length === 0) return false
+            const partnerIds = Array.from(
+                new Set<string>([
+                    ...(ownedRes?.data || []).map((p: any) => p.id).filter(Boolean),
+                    ...(invitedRes?.data || []).map((r: any) => r.partner_id).filter(Boolean),
+                ])
+            )
 
-        const [expiredPartnersRes, clearedStoresRes] = await Promise.all([
-            admin
-                .from("partners")
-                .select("id, user_id, suspended_at, erp_disabled")
-                .in("id", partnerIds)
-                .not("suspended_until", "is", null)
-                .lte("suspended_until", nowIso),
-            admin
-                .from("stores")
-                .update({
-                    is_active: true,
-                    suspended_at: null,
+            if (partnerIds.length === 0) {
+                if (userPartnerEnforcementCheckedAt.size >= MAX_ENFORCEMENT_THROTTLE_ENTRIES) {
+                    userPartnerEnforcementCheckedAt.clear()
+                }
+                userPartnerEnforcementCheckedAt.set(userId, nowMs)
+                return false
+            }
+
+            const [expiredPartnersRes, clearedStoresRes] = await Promise.all([
+                admin
+                    .from("partners")
+                    .select("id, user_id, suspended_at, erp_disabled")
+                    .in("id", partnerIds)
+                    .not("suspended_until", "is", null)
+                    .lte("suspended_until", nowIso),
+                admin
+                    .from("stores")
+                    .update({
+                        is_active: true,
+                        suspended_at: null,
+                        suspended_until: null,
+                        suspended_reason: null,
+                        suspended_by: null,
+                        suspended_case_id: null,
+                    })
+                    .in("partner_id", partnerIds)
+                    .not("suspended_at", "is", null)
+                    .not("suspended_until", "is", null)
+                    .lte("suspended_until", nowIso)
+                    .select("id, partner_id"),
+            ])
+
+            const affectedPartnerIds = new Set<string>()
+            const affectedUserIds = new Set<string>()
+
+            const expiredPartners = (expiredPartnersRes?.data || []).filter(
+                (p: any) => p.suspended_at !== null || p.erp_disabled === true
+            )
+
+            for (const partner of expiredPartners) {
+                const updatePayload: Record<string, unknown> = {
                     suspended_until: null,
                     suspended_reason: null,
-                    suspended_by: null,
                     suspended_case_id: null,
-                })
-                .in("partner_id", partnerIds)
-                .not("suspended_at", "is", null)
-                .not("suspended_until", "is", null)
-                .lte("suspended_until", nowIso)
-                .select("id, partner_id"),
-        ])
+                }
+                if (partner.suspended_at !== null) {
+                    updatePayload.is_active = true
+                    updatePayload.suspended_at = null
+                    updatePayload.suspended_by = null
+                }
+                if (partner.erp_disabled === true) {
+                    updatePayload.erp_disabled = false
+                    updatePayload.erp_disabled_at = null
+                    updatePayload.erp_disabled_by = null
+                }
 
-        const affectedPartnerIds = new Set<string>()
-        const affectedUserIds = new Set<string>()
+                const { error } = await admin
+                    .from("partners")
+                    .update(updatePayload)
+                    .eq("id", partner.id)
 
-        const expiredPartners = (expiredPartnersRes?.data || []).filter(
-            (p: any) => p.suspended_at !== null || p.erp_disabled === true
-        )
-
-        for (const partner of expiredPartners) {
-            const updatePayload: Record<string, unknown> = {
-                suspended_until: null,
-                suspended_reason: null,
-                suspended_case_id: null,
-            }
-            if (partner.suspended_at !== null) {
-                updatePayload.is_active = true
-                updatePayload.suspended_at = null
-                updatePayload.suspended_by = null
-            }
-            if (partner.erp_disabled === true) {
-                updatePayload.erp_disabled = false
-                updatePayload.erp_disabled_at = null
-                updatePayload.erp_disabled_by = null
+                if (!error) {
+                    affectedPartnerIds.add(partner.id)
+                    if (partner.user_id) affectedUserIds.add(partner.user_id)
+                }
             }
 
-            const { error } = await admin
-                .from("partners")
-                .update(updatePayload)
-                .eq("id", partner.id)
-
-            if (!error) {
-                affectedPartnerIds.add(partner.id)
-                if (partner.user_id) affectedUserIds.add(partner.user_id)
+            for (const st of clearedStoresRes?.data || []) {
+                if (st?.partner_id) affectedPartnerIds.add(st.partner_id)
             }
+
+            if (userPartnerEnforcementCheckedAt.size >= MAX_ENFORCEMENT_THROTTLE_ENTRIES) {
+                userPartnerEnforcementCheckedAt.clear()
+            }
+            userPartnerEnforcementCheckedAt.set(userId, nowMs)
+
+            if (affectedPartnerIds.size > 0) {
+                if (!options?.skipRevalidate) {
+                    affectedUserIds.add(userId)
+                    await revalidateUsersAndPartners(affectedUserIds, affectedPartnerIds, admin)
+                }
+                return true
+            }
+
+            return false
+        } catch (err) {
+            console.error("[ENFORCEMENT_EXPIRATION] Failed to clear expired partner enforcements for user:", err)
+            return false
         }
+    })()
 
-        for (const st of clearedStoresRes?.data || []) {
-            if (st?.partner_id) affectedPartnerIds.add(st.partner_id)
-        }
-
-        if (affectedPartnerIds.size > 0) {
-            if (!options?.skipRevalidate) {
-                affectedUserIds.add(userId)
-                await revalidateUsersAndPartners(affectedUserIds, affectedPartnerIds, admin)
+    if (!options?.bypassThrottle) {
+        inFlightUserPartnerChecks.set(userId, run)
+        run.finally(() => {
+            if (inFlightUserPartnerChecks.get(userId) === run) {
+                inFlightUserPartnerChecks.delete(userId)
             }
-            return true
-        }
-
-        return false
-    } catch (err) {
-        console.error("[ENFORCEMENT_EXPIRATION] Failed to clear expired partner enforcements for user:", err)
-        return false
+        })
     }
+
+    return run
 }
 
 /**

@@ -478,26 +478,11 @@ export const getPartnerSubscription = cache(async (partnerId: string): Promise<S
  * CACHE: 10-second TTL. Webhooks force-invalidate on every status change,
  * so stale access windows are bounded to max ~10 seconds in worst case.
  */
-export const getPartnerPlan = cache(async (partnerId: string): Promise<Plan> => {
-  const cached = getCached(partnerPlanCache.get(partnerId))
-  if (cached) return cached
-
-  const admin = getAdminClient()
-
-  // SINGLE atomic query: fetch ALL potentially qualifying subscriptions at once.
-  // This eliminates the race condition where a webhook could change status
-  // between two sequential queries.
-  const { data: candidates, error } = await admin
-    .from("subscriptions")
-    .select("*, plan:plans!plan_id(*)")
-    .eq("partner_id", partnerId)
-    .in("status", ["active", "trialing", "past_due"])
-    .order("created_at", { ascending: false })
-
-  if (error) {
-    console.error("[SUBSCRIPTION] Error fetching subscriptions for plan resolution:", error.message)
-  }
-
+async function resolvePlanFromCandidates(
+  partnerId: string,
+  candidates: any[] | null | undefined,
+  freePlanPromise?: Promise<Plan>,
+): Promise<Plan> {
   let plan: Plan | null = null
 
   if (candidates && candidates.length > 0) {
@@ -529,8 +514,8 @@ export const getPartnerPlan = cache(async (partnerId: string): Promise<Plan> => 
         if (change.applied) {
           plan =
             change.kind === "plan_change" && change.nextPlanId
-              ? (await getPlanById(change.nextPlanId)) ?? (await getFreePlan())
-              : await getFreePlan()
+              ? (await getPlanById(change.nextPlanId)) ?? (await (freePlanPromise ?? getFreePlan()))
+              : await (freePlanPromise ?? getFreePlan())
         } else {
           // The scheduled change could not be applied (e.g. the plan was
           // deleted). Keep the current plan instead of revoking access.
@@ -576,12 +561,103 @@ export const getPartnerPlan = cache(async (partnerId: string): Promise<Plan> => 
 
   // Fallback to free plan if no qualifying subscription found
   if (!plan) {
-    plan = await getFreePlan()
+    plan = await (freePlanPromise ?? getFreePlan())
   }
+
+  return plan
+}
+
+export const getPartnerPlan = cache(async (partnerId: string): Promise<Plan> => {
+  const cached = getCached(partnerPlanCache.get(partnerId))
+  if (cached) return cached
+
+  const admin = getAdminClient()
+
+  // SINGLE atomic query: fetch ALL potentially qualifying subscriptions at once.
+  // This eliminates the race condition where a webhook could change status
+  // between two sequential queries.
+  const { data: candidates, error } = await admin
+    .from("subscriptions")
+    .select("*, plan:plans!plan_id(*)")
+    .eq("partner_id", partnerId)
+    .in("status", ["active", "trialing", "past_due"])
+    .order("created_at", { ascending: false })
+
+  if (error) {
+    console.error("[SUBSCRIPTION] Error fetching subscriptions for plan resolution:", error.message)
+  }
+
+  const plan = await resolvePlanFromCandidates(partnerId, candidates)
 
   partnerPlanCache.set(partnerId, { data: plan, expiresAt: Date.now() + PARTNER_PLAN_TTL_MS })
   return plan
 })
+
+/**
+ * Batch version of getPartnerPlan() for listing/marketplace feeds.
+ * Fetches all qualifying subscriptions for uncached partner IDs in a single
+ * `.in("partner_id", ...)` query instead of N separate queries.
+ */
+export async function getPartnerPlansBatch(partnerIds: string[]): Promise<Map<string, Plan>> {
+  const result = new Map<string, Plan>()
+  const uniqueIds = Array.from(new Set(partnerIds.filter(Boolean)))
+  if (uniqueIds.length === 0) return result
+
+  const missingIds: string[] = []
+  for (const partnerId of uniqueIds) {
+    const cached = getCached(partnerPlanCache.get(partnerId))
+    if (cached) {
+      result.set(partnerId, cached)
+    } else {
+      missingIds.push(partnerId)
+    }
+  }
+
+  if (missingIds.length === 0) return result
+
+  const admin = getAdminClient()
+  const { data: rows, error } = await admin
+    .from("subscriptions")
+    .select("*, plan:plans!plan_id(*)")
+    .in("partner_id", missingIds)
+    .in("status", ["active", "trialing", "past_due"])
+    .order("created_at", { ascending: false })
+
+  if (error) {
+    console.error("[SUBSCRIPTION] Error batch-fetching subscriptions for plan resolution:", error.message)
+  }
+
+  const byPartner = new Map<string, any[]>()
+  for (const row of rows || []) {
+    const pid = (row as any).partner_id
+    if (!pid) continue
+    const list = byPartner.get(pid)
+    if (list) list.push(row)
+    else byPartner.set(pid, [row])
+  }
+
+  let sharedFreePlanPromise: Promise<Plan> | undefined
+  const getSharedFreePlan = () => {
+    if (!sharedFreePlanPromise) sharedFreePlanPromise = getFreePlan()
+    return sharedFreePlanPromise
+  }
+
+  const now = Date.now()
+  await Promise.all(
+    missingIds.map(async (partnerId) => {
+      const candidates = byPartner.get(partnerId)
+      const plan = await resolvePlanFromCandidates(
+        partnerId,
+        candidates,
+        candidates && candidates.length > 0 ? undefined : getSharedFreePlan(),
+      )
+      partnerPlanCache.set(partnerId, { data: plan, expiresAt: now + PARTNER_PLAN_TTL_MS })
+      result.set(partnerId, plan)
+    }),
+  )
+
+  return result
+}
 
 /**
  * Check if a partner can use a specific feature.

@@ -890,14 +890,21 @@ export async function confirmStoreDeletionAction(input: {
             }
         }
 
-        // Mark code verified
-        await admin
+        // Atomically claim the OTP request to prevent concurrent replay
+        const { data: claimedRow, error: claimError } = await admin
             .from("store_deletion_requests")
             .update({
                 verified_at: new Date().toISOString(),
                 updated_at: new Date().toISOString(),
             })
             .eq("id", requestRow.id)
+            .is("verified_at", null)
+            .select("id")
+            .maybeSingle()
+
+        if (claimError || !claimedRow) {
+            return { error: "Este código já foi utilizado ou expirou. Solicite um novo código." }
+        }
 
         const rawReason = input.reason || requestRow.metadata?.reason || null
         const finalReason = rawReason ? sanitizeInput(String(rawReason), 500) : null
@@ -914,12 +921,25 @@ export async function confirmStoreDeletionAction(input: {
         })
 
         // Execute complete store-scoped purge
-        const deletionResult = await StoreDeletionService.executeStoreDeletion({
-            storeId: input.storeId,
-            partnerId: input.partnerId,
-            actorUserId: user.id,
-            reason: finalReason,
-        })
+        let deletionResult
+        try {
+            deletionResult = await StoreDeletionService.executeStoreDeletion({
+                storeId: input.storeId,
+                partnerId: input.partnerId,
+                actorUserId: user.id,
+                reason: finalReason,
+            })
+        } catch (execError) {
+            // Release OTP claim on failure so the user can retry without requesting a new email
+            await admin
+                .from("store_deletion_requests")
+                .update({
+                    verified_at: null,
+                    updated_at: new Date().toISOString(),
+                })
+                .eq("id", requestRow.id)
+            throw execError
+        }
 
         logAudit("store.deleted", {
             partnerId: input.partnerId,

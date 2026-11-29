@@ -688,12 +688,35 @@ export const ItemCard: React.FC<ItemCardProps> = memo(({ product, userCoords, sh
                 </div>
 
                 <div className="px-1">
-                    <h3 className="text-sm md:text-[15px] font-normal text-brand-dark line-clamp-2 min-h-[2.5em] mb-0.5 dark:text-dark-heading">
+                    {/* Availability info for services - moved above title */}
+                    {itemType === "servico" && (product as any)._availability && (
+                        <div className="mb-2">
+                            <div className="flex flex-wrap items-center gap-1 text-[11px] leading-tight">
+                                <span
+                                    className={
+                                        (product as any)._availability.status === "available"
+                                            ? "text-brand-green font-semibold truncate"
+                                            : (product as any)._availability.status === "closed" || (product as any)._availability.outOfServiceArea
+                                                ? "text-brand-orange font-medium truncate"
+                                                : "text-brand-inactive-text dark:text-dark-body font-medium truncate"
+                                    }
+                                >
+                                    {(product as any)._availability.outOfServiceArea
+                                        ? "Atende a domicílio"
+                                        : (product as any)._availability.availableSlots?.length > 0
+                                            ? `${(product as any)._availability.label} · ${(product as any)._availability.availableSlots.slice(0, 2).join(", ")}`
+                                            : (product as any)._availability.label}
+                                </span>
+                            </div>
+                        </div>
+                    )}
+
+                    <h3 className="text-sm md:text-[15px] font-normal text-brand-dark line-clamp-2 min-h-[2.5em] mb-1.5 dark:text-dark-heading">
                         {product.name}
                     </h3>
 
                     {!hideSalesCount && salesCount > 0 && (
-                        <p className="text-[11px] text-brand-inactive-text leading-tight mb-1 dark:text-dark-body">
+                        <p className="text-[11px] text-brand-inactive-text leading-tight mb-2 dark:text-dark-body">
                             {salesCount} vendidos
                         </p>
                     )}
@@ -754,25 +777,6 @@ export const ItemCard: React.FC<ItemCardProps> = memo(({ product, userCoords, sh
                                                 )}
                                             </div>
                                         )}
-                                        {itemType === "servico" && (product as any)._availability && (
-                                            <div className="flex flex-wrap items-center gap-1 text-[10px] leading-tight">
-                                                <span
-                                                    className={
-                                                        (product as any)._availability.status === "available"
-                                                            ? "text-brand-green font-semibold truncate"
-                                                            : (product as any)._availability.status === "closed" || (product as any)._availability.outOfServiceArea
-                                                                ? "text-brand-orange font-medium truncate"
-                                                                : "text-brand-inactive-text dark:text-dark-body font-medium truncate"
-                                                    }
-                                                >
-                                                    {(product as any)._availability.outOfServiceArea
-                                                        ? (product as any)._availability.travelFeeLabel
-                                                        : (product as any)._availability.availableSlots?.length > 0
-                                                            ? `${(product as any)._availability.label} · ${(product as any)._availability.availableSlots.slice(0, 2).join(", ")}`
-                                                            : (product as any)._availability.label}
-                                                </span>
-                                            </div>
-                                        )}
                                     </div>
                                 ) : isBroadScope ? (
                                     <div className="flex flex-col gap-0.5 mt-0.5">
@@ -796,25 +800,6 @@ export const ItemCard: React.FC<ItemCardProps> = memo(({ product, userCoords, sh
                                                 <span>{sellerLabel || "Pronta entrega"}</span>
                                             )}
                                         </div>
-                                        {itemType === "servico" && (product as any)._availability && (
-                                            <div className="flex flex-wrap items-center gap-1 text-[10px] leading-tight">
-                                                <span
-                                                    className={
-                                                        (product as any)._availability.status === "available"
-                                                            ? "text-brand-green font-semibold truncate"
-                                                            : (product as any)._availability.status === "closed" || (product as any)._availability.outOfServiceArea
-                                                                ? "text-brand-orange font-medium truncate"
-                                                                : "text-brand-inactive-text dark:text-dark-body font-medium truncate"
-                                                    }
-                                                >
-                                                    {(product as any)._availability.outOfServiceArea
-                                                        ? (product as any)._availability.travelFeeLabel
-                                                        : (product as any)._availability.availableSlots?.length > 0
-                                                            ? `${(product as any)._availability.label} · ${(product as any)._availability.availableSlots.slice(0, 2).join(", ")}`
-                                                            : (product as any)._availability.label}
-                                                </span>
-                                            </div>
-                                        )}
                                     </div>
                                 ) : itemType === "servico" ? (
                                     <div className="flex flex-col gap-0.5 mt-0.5">
@@ -825,25 +810,6 @@ export const ItemCard: React.FC<ItemCardProps> = memo(({ product, userCoords, sh
                                                     <span className="w-0.5 h-0.5 rounded-full bg-gray-400 dark:bg-gray-500 shrink-0" />
                                                 )}
                                                 {serviceDuration && <span className="font-medium text-brand-dark dark:text-dark-heading shrink-0">{serviceDuration}</span>}
-                                            </div>
-                                        )}
-                                        {(product as any)._availability && (
-                                            <div className="flex flex-wrap items-center gap-1 text-[10px] leading-tight">
-                                                <span
-                                                    className={
-                                                        (product as any)._availability.status === "available"
-                                                            ? "text-brand-green font-semibold truncate"
-                                                            : (product as any)._availability.status === "closed" || (product as any)._availability.outOfServiceArea
-                                                                ? "text-brand-orange font-medium truncate"
-                                                                : "text-brand-inactive-text dark:text-dark-body font-medium truncate"
-                                                    }
-                                                >
-                                                    {(product as any)._availability.outOfServiceArea
-                                                        ? (product as any)._availability.travelFeeLabel
-                                                        : (product as any)._availability.availableSlots?.length > 0
-                                                            ? `${(product as any)._availability.label} · ${(product as any)._availability.availableSlots.slice(0, 2).join(", ")}`
-                                                            : (product as any)._availability.label}
-                                                </span>
                                             </div>
                                         )}
                                     </div>

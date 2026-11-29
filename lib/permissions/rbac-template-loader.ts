@@ -25,18 +25,10 @@ function deriveTemplateFromExample(raw: unknown): PermissionTemplate | null {
 }
 
 let templateCache: { data: PermissionTemplate; expiresAt: number } | null = null
+let inFlightTemplatePromise: Promise<PermissionTemplate> | null = null
 const TEMPLATE_CACHE_TTL_MS = 5 * 60 * 1000 // 5 minutes
 
-/**
- * Load the canonical RBAC permission template from DB.
- * If missing, derives a template from an existing role record in DB (safe fallback).
- * Uses in-memory cache to prevent repetitive DB queries across requests.
- */
-export const getPermissionTemplate = cache(async (): Promise<PermissionTemplate> => {
-  if (templateCache && Date.now() < templateCache.expiresAt) {
-    return templateCache.data
-  }
-
+async function fetchPermissionTemplateFromDb(): Promise<PermissionTemplate> {
   const admin = getAdminClient()
   const { data } = await admin
     .from("roles")
@@ -70,5 +62,24 @@ export const getPermissionTemplate = cache(async (): Promise<PermissionTemplate>
   const emptyTemplate = {} as PermissionTemplate
   templateCache = { data: emptyTemplate, expiresAt: Date.now() + 10_000 } // 10s fallback
   return emptyTemplate
+}
+
+/**
+ * Load the canonical RBAC permission template from DB.
+ * If missing, derives a template from an existing role record in DB (safe fallback).
+ * Uses in-memory cache + in-flight deduplication to prevent repetitive DB queries across requests.
+ */
+export const getPermissionTemplate = cache(async (): Promise<PermissionTemplate> => {
+  if (templateCache && Date.now() < templateCache.expiresAt) {
+    return templateCache.data
+  }
+
+  if (!inFlightTemplatePromise) {
+    inFlightTemplatePromise = fetchPermissionTemplateFromDb().finally(() => {
+      inFlightTemplatePromise = null
+    })
+  }
+
+  return inFlightTemplatePromise
 })
 

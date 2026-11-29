@@ -52,11 +52,11 @@ export function ExplorarViewControls({
                 </Button>
 
                 {(hasActiveFilters || Boolean(leadingBadge)) && (
-                    <div className="h-8 w-px bg-gray-100 dark:bg-dark-border/50 shrink-0" />
+                    <div className="h-8 w-px bg-gray-100 dark:bg-dark-border/50 shrink-0 hidden lg:block" />
                 )}
 
-                {/* Active filter badges (horizontal scroll) */}
-                <div className="flex-1 min-w-0 relative h-[42px] flex items-center">
+                {/* Active filter badges (horizontal scroll) - only on desktop (lg+) */}
+                <div className="hidden lg:flex lg:flex-1 lg:min-w-0 lg:relative lg:h-[42px] lg:items-center">
                     <div className="overflow-x-auto hide-scrollbar flex items-center gap-2 w-full">
                         {leadingBadge}
                         <AnimatePresence>

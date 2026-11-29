@@ -301,22 +301,7 @@ async function computeDrePeriod(
     txQuery = txQuery.eq("status", "paid").gte("payment_date", startIso).lte("payment_date", endIso)
   }
 
-  // 6. Devoluções e Reembolsos (`returns` legado + `return_requests` atual)
-  let returnsQuery = supabase
-    .from("returns")
-    .select("id, refund_amount, status, created_at, refund_transaction_id")
-    .eq("partner_id", partnerId)
-    .eq("status", "completed")
-    .gte("created_at", startIso)
-    .lte("created_at", endIso)
-    .limit(5000)
-
-  if (storeId) {
-    returnsQuery = returnsQuery.eq("store_id", storeId)
-  } else if (allowedStoreIds && allowedStoreIds.length > 0) {
-    returnsQuery = returnsQuery.in("store_id", allowedStoreIds)
-  }
-
+  // 6. Devoluções e Reembolsos (`return_requests`)
   let returnRequestsQuery = supabase
     .from("return_requests")
     .select(`
@@ -349,7 +334,6 @@ async function computeDrePeriod(
     soRes,
     apptRes,
     txRes,
-    returnsRes,
     returnRequestsRes,
   ] = await Promise.all([
     storeQuery,
@@ -358,7 +342,6 @@ async function computeDrePeriod(
     soQuery,
     apptQuery,
     txQuery,
-    returnsQuery,
     returnRequestsQuery,
   ])
 
@@ -376,7 +359,6 @@ async function computeDrePeriod(
   const serviceOrdersList = soRes.data || []
   const appointmentsList = apptRes.data || []
   const transactionsList = txRes.data || []
-  const returnsList = returnsRes.data || []
   const returnRequestsList = returnRequestsRes.data || []
 
   // ==========================================================================
@@ -612,12 +594,6 @@ async function computeDrePeriod(
 
   // 2.1 Devoluções e Reembolsos de Pedidos/PDV (inclui reembolso e crédito em loja / vale-compra)
   const returnTxIds = new Set<string>()
-  for (const r of returnsList) {
-    returnsAndRefunds += Number(r.refund_amount || 0)
-    if (r.refund_transaction_id) {
-      returnTxIds.add(r.refund_transaction_id)
-    }
-  }
 
   let returnedCogsProducts = 0
   let returnedCogsServices = 0

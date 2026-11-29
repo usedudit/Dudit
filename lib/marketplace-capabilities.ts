@@ -2,7 +2,7 @@ import "server-only"
 
 import { cache } from "react"
 import { getAdminClient } from "@/lib/supabase/admin"
-import { getUsageCounters, getPartnerPlan, type Plan, type UsageCounters } from "@/lib/services/subscription.service"
+import { getUsageCounters, getPartnerPlan, getPartnerPlansBatch, type Plan, type UsageCounters } from "@/lib/services/subscription.service"
 import { hasMinimumPlan } from "@/lib/subscription/plan-tier"
 import { normalizeBusinessInfo } from "@/lib/business-info"
 import { resolveActiveResources, type SystemResourceId } from "@/lib/system-resources"
@@ -305,6 +305,62 @@ export const resolveMarketplaceCapabilities = cache(
     return result
   },
 )
+
+/**
+ * Lightweight batch filter for `campaignsEnabled` across many partners at once.
+ * Avoids the 4*N query storm caused by calling `resolveMarketplaceCapabilities`
+ * per partner on marketplace feeds (which also queries `stores.phone` and
+ * `usage_counters` unnecessarily).
+ *
+ * Uses at most 2 queries total (`partners` + `subscriptions`) for all uncached
+ * partners combined.
+ */
+export async function filterCampaignEligiblePartnerIds(partnerIds: string[]): Promise<string[]> {
+  const uniqueIds = Array.from(new Set(partnerIds.filter(Boolean)))
+  if (uniqueIds.length === 0) return []
+
+  const eligible: string[] = []
+  const uncachedIds: string[] = []
+  const now = Date.now()
+
+  for (const partnerId of uniqueIds) {
+    const cached = capabilitiesCache.get(`${partnerId}:default`)
+    if (cached && now <= cached.expiresAt) {
+      if (cached.data.campaignsEnabled) eligible.push(partnerId)
+    } else {
+      uncachedIds.push(partnerId)
+    }
+  }
+
+  if (uncachedIds.length === 0) return eligible
+
+  const admin = getAdminClient()
+  const [{ data: partnerRows }, plansMap] = await Promise.all([
+    admin
+      .from("partners")
+      .select("id, business_info")
+      .in("id", uncachedIds),
+    getPartnerPlansBatch(uncachedIds).catch(() => new Map<string, Plan>()),
+  ])
+
+  const businessInfoByPartner = new Map<string, unknown>()
+  for (const row of partnerRows || []) {
+    if ((row as any)?.id) {
+      businessInfoByPartner.set((row as any).id, (row as any).business_info)
+    }
+  }
+
+  for (const partnerId of uncachedIds) {
+    const businessInfo = normalizeBusinessInfo(businessInfoByPartner.get(partnerId))
+    const activeResources = resolveActiveResources(businessInfo)
+    const planSlug = plansMap.get(partnerId)?.slug || "free"
+    if (activeResources.includes("campaigns") && hasMinimumPlan(planSlug, "escalar")) {
+      eligible.push(partnerId)
+    }
+  }
+
+  return eligible
+}
 
 export {
   resolveRecurringPlanSaleBlock,

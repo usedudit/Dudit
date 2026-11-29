@@ -1130,7 +1130,7 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
                                             )}
                                             {activeRefund && (
                                                 <DropdownItem onClick={handleOpenRefundPortal}>
-                                                    <EyeIcon size={18} /> {openingRefundLink ? "Gerando link..." : "Acompanhar Reembolso"}
+                                                    <EyeIcon size={18} /> {openingRefundLink ? "Gerando link..." : "Acompanhar solicitação"}
                                                 </DropdownItem>
                                             )}
                                             {displayPlanSlug !== "free" && (
