@@ -42,6 +42,13 @@ type SecureRuntimeStatus = {
   } | null
 }
 
+// Short-TTL cache for CLEAN runtime status results only (never caches bans,
+// deletions, suspensions, or errors). Prevents burst duplicate RPC calls during
+// rapid Next.js redirects/RSC navigations within the same worker instance.
+const RUNTIME_STATUS_CACHE_TTL_MS = 15_000
+const RUNTIME_STATUS_CACHE_MAX = 500
+const cleanRuntimeStatusCache = new Map<string, { data: SecureRuntimeStatus; expiresAt: number }>()
+
 // Rotas que são puramente estáticas e não precisam de contexto de usuário no RootLayout.
 // Note: /institucional and /ajuda are now excluded from the middleware matcher entirely,
 // but we keep the header for any edge cases where dynamic routing might reach here.
@@ -601,9 +608,10 @@ export async function middleware(request: NextRequest) {
         },
       })
 
-      // Verifica usuário apenas para proteger rotas ERP
+      // Verifica usuário localmente via JWKS (ES256) sem roundtrip a /auth/v1/user
       try {
-        const { data: { user } } = await supabase.auth.getUser()
+        const { data: claimsData } = await supabase.auth.getClaims()
+        const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub } : null
 
         if (user) {
           // ================================================================
@@ -637,24 +645,52 @@ export async function middleware(request: NextRequest) {
 
           let runtimeStatus: SecureRuntimeStatus | null = null
           if (needsRuntimeCheck) {
-            const { data, error } = await supabase.rpc("get_secure_runtime_status", {
-              p_partner_id: activePartnerId || null,
-            })
-
-            // Security checks fail closed. A temporary database/RPC failure
-            // must not turn into an allowed request.
-            if (error || !data || typeof data !== "object") {
-              console.error("[MIDDLEWARE] Secure runtime check failed", {
-                requestId,
-                code: error?.code,
+            const cacheKey = `${user.id}:${activePartnerId || ""}:${needsPartnerCheck ? 1 : 0}`
+            const cachedEntry = !hasDeletionFlag ? cleanRuntimeStatusCache.get(cacheKey) : undefined
+            if (cachedEntry && Date.now() < cachedEntry.expiresAt) {
+              runtimeStatus = cachedEntry.data
+            } else {
+              const { data, error } = await supabase.rpc("get_secure_runtime_status", {
+                p_partner_id: activePartnerId || null,
               })
-              return new NextResponse(
-                JSON.stringify({ error: "Não foi possível validar a sessão com segurança." }),
-                { status: 503, headers: { "Content-Type": "application/json" } }
-              )
-            }
 
-            runtimeStatus = data as SecureRuntimeStatus
+              // Security checks fail closed. A temporary database/RPC failure
+              // must not turn into an allowed request.
+              if (error || !data || typeof data !== "object") {
+                console.error("[MIDDLEWARE] Secure runtime check failed", {
+                  requestId,
+                  code: error?.code,
+                })
+                return new NextResponse(
+                  JSON.stringify({ error: "Não foi possível validar a sessão com segurança." }),
+                  { status: 503, headers: { "Content-Type": "application/json" } }
+                )
+              }
+
+              runtimeStatus = data as SecureRuntimeStatus
+
+              const isCleanStatus =
+                runtimeStatus.is_banned !== true &&
+                runtimeStatus.ban_expired !== true &&
+                runtimeStatus.user_deletion !== true &&
+                runtimeStatus.partner_deletion !== true &&
+                (!needsPartnerCheck || (
+                  runtimeStatus.partner_access === true &&
+                  runtimeStatus.partner_status?.is_active !== false &&
+                  runtimeStatus.partner_status?.erp_disabled !== true &&
+                  runtimeStatus.partner_status?.suspension_expired !== true
+                ))
+
+              if (isCleanStatus && !hasDeletionFlag) {
+                if (cleanRuntimeStatusCache.size >= RUNTIME_STATUS_CACHE_MAX) {
+                  cleanRuntimeStatusCache.clear()
+                }
+                cleanRuntimeStatusCache.set(cacheKey, {
+                  data: runtimeStatus,
+                  expiresAt: Date.now() + RUNTIME_STATUS_CACHE_TTL_MS,
+                })
+              }
+            }
           }
 
           // Process account deletion check result

@@ -1,20 +1,39 @@
 import "server-only"
 import { cache } from "react"
 import { getSupabaseServerClient } from "@/lib/supabase/request-client"
-import type { User } from "@supabase/supabase-js"
+import type { JwtPayload, User } from "@supabase/supabase-js"
 import { cookies, headers } from "next/headers"
 
 // Request-scoped cache used in addition to React cache(). The headers object is
-// unique to a request in the App Router, so this deduplicates auth.getUser()
+// unique to a request in the App Router, so this deduplicates auth verification
 // across server actions and helpers without trusting request headers.
 const requestCache = new WeakMap<object, User | null>()
 
+function claimsToUser(claims: JwtPayload): User {
+    return {
+        id: claims.sub,
+        aud: Array.isArray(claims.aud) ? (claims.aud[0] ?? "authenticated") : (claims.aud ?? "authenticated"),
+        role: claims.role ?? "authenticated",
+        email: claims.email,
+        phone: claims.phone ?? "",
+        app_metadata: claims.app_metadata ?? {},
+        user_metadata: claims.user_metadata ?? {},
+        is_anonymous: claims.is_anonymous ?? false,
+        created_at: "",
+    } as User
+}
+
 /**
- * Resolve identity exclusively through the current Supabase session.
+ * Resolve identity exclusively through the current Supabase session using
+ * cryptographic local JWT verification (`getClaims()` / ES256 JWKS).
  *
  * Middleware headers and client-provided x-user-* values are deliberately not
- * read here. Every security-sensitive action must receive the user returned
- * by Supabase Auth for the current request.
+ * read here. Local JWKS verification guarantees the token was signed by
+ * Supabase Auth and has not expired, without making a network roundtrip to
+ * `/auth/v1/user` on every request.
+ *
+ * For flows that specifically need DB-only GoTrue fields (`identities`,
+ * `email_confirmed_at`, `last_sign_in_at`), use `getFreshAuthUser()`.
  */
 export const getCurrentUser = cache(async (): Promise<User | null> => {
     let headerList: Awaited<ReturnType<typeof headers>>
@@ -29,7 +48,7 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
     }
 
     // FAST-FAIL: If there are no Supabase auth cookies present on the request,
-    // skip network calls to GoTrue auth.getUser().
+    // skip client creation and JWT verification.
     let cookieStore: Awaited<ReturnType<typeof cookies>>
     try {
         cookieStore = await cookies()
@@ -50,14 +69,25 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
         const requestId = headerList.get("x-dudit-request-id") || "missing"
         const startedAt = Number(headerList.get("x-dudit-request-start"))
         const elapsedMs = Number.isFinite(startedAt) ? Math.max(0, Date.now() - startedAt) : null
-        console.log(`[DUDIT_TRACE] request=${requestId} phase=auth.getUser elapsedMs=${elapsedMs ?? "unknown"}`)
+        console.log(`[DUDIT_TRACE] request=${requestId} phase=auth.getClaims elapsedMs=${elapsedMs ?? "unknown"}`)
     }
 
     const supabase = await getSupabaseServerClient()
-    const { data: { user }, error } = await supabase.auth.getUser()
-    const resolvedUser = error ? null : (user || null)
+    const { data, error } = await supabase.auth.getClaims()
+    const resolvedUser = !error && data?.claims?.sub ? claimsToUser(data.claims) : null
     requestCache.set(headerList, resolvedUser)
     return resolvedUser
+})
+
+/**
+ * Fetches the full User record directly from Supabase Auth (`/auth/v1/user`).
+ * Use ONLY when fresh GoTrue-only fields are required (e.g., `identities`,
+ * `email_confirmed_at`, `last_sign_in_at` for password changes or invite acceptance).
+ */
+export const getFreshAuthUser = cache(async (): Promise<User | null> => {
+    const supabase = await getSupabaseServerClient()
+    const { data: { user }, error } = await supabase.auth.getUser()
+    return error ? null : (user || null)
 })
 
 /**

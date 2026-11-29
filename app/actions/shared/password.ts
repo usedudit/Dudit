@@ -3,6 +3,7 @@
 import { getSupabaseServerClient } from "@/lib/supabase/request-client"
 import { getAdminClient } from "@/lib/supabase/admin"
 import { requireUser } from "@/lib/auth/authorization"
+import { getFreshAuthUser } from "@/lib/auth/server-user"
 import { auditLog } from "@/lib/security/audit-logger"
 import { requireRateLimit } from "@/lib/security/require-rate-limit"
 import { RateLimitCategory } from "@/lib/rate-limiter"
@@ -93,7 +94,8 @@ export async function getPasswordSecurityInfo(): Promise<{
     provider: string
     isSessionFresh: boolean
 }> {
-    const user = await requireUser()
+    const sessionUser = await requireUser()
+    const user = (await getFreshAuthUser()) ?? sessionUser
 
     return {
         hasPassword: userHasPassword(user),
@@ -133,8 +135,9 @@ export async function changePasswordAction(data: {
         return { error: csrfValidation.error || "Token CSRF inválido" }
     }
 
-    // 3. Authentication - userId comes ONLY from server session
-    const user = await requireUser()
+    // 3. Authentication - userId comes ONLY from server session (fresh GoTrue user for identities/last_sign_in_at)
+    const sessionUser = await requireUser()
+    const user = (await getFreshAuthUser()) ?? sessionUser
 
     // 4. Compute hasPassword server-side (NEVER trust client)
     const hasPassword = userHasPassword(user)

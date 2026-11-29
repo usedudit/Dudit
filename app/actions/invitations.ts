@@ -298,7 +298,9 @@ export async function acceptInvitation(
         }
 
         // Require email confirmation to avoid fake accounts claiming invites
-        if (!user.email_confirmed_at) {
+        const { getFreshAuthUser } = await import("@/lib/auth/server-user")
+        const freshUser = await getFreshAuthUser()
+        if (!freshUser?.email_confirmed_at) {
             return { success: false, error: "Valide seu endereço de e-mail antes de aceitar o convite." }
         }
 
