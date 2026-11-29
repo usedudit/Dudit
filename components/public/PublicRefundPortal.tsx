@@ -607,7 +607,7 @@ export function PublicRefundPortal({ refund }: PublicRefundPortalProps) {
                                     )}
 
                                     {parsedDocs.length > 0 && (
-                                        <FormSection title={`Documentos em PDF (${parsedDocs.length})`} hasSeparator={imageUrls.length > 0}>
+                                        <FormSection title={`Anexos (${parsedDocs.length})`} hasSeparator={imageUrls.length > 0}>
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                 {parsedDocs.map((doc, idx) => (
                                                     <ListItem
