@@ -6,6 +6,7 @@ import { Checkbox, Badge, ActionsDropdown, Tooltip, Button } from "@/components/
 import { formatCurrency } from "@/lib/utils";
 import { ShoppingCartIcon, ArrowDownIcon, ArrowUpIcon, ReturnIcon, MoneyIcon, TruckIcon, StoreIcon } from "@/lib/icons"
 import { PaymentMethodIndicator } from "../transactions/PaymentMethodIndicator"
+import { resolveOrderPaymentIndicatorLabel } from "@/lib/orders/order-utils"
 
 interface ColumnDef {
     id: string
@@ -100,26 +101,12 @@ const OrderListItem = React.memo(
                                     )}
                                 </div>
                                 <div className="mt-1 flex items-center">
-                                    {(() => {
-                                        const breakdown = Array.isArray(order.payment_breakdown) ? order.payment_breakdown : []
-                                        const methodEntries = breakdown.filter((b: any) => b?.method && !b?.checkoutPricing)
-                                        const paidMethodEntries = methodEntries.filter((b: any) => Number(b?.amountReceived ?? b?.amount ?? 0) > 0.009)
-                                        const paidLabels = Array.from(new Set(paidMethodEntries.map((b: any) => String(b?.method || "").toLowerCase().trim()).filter(Boolean)))
-                                        let pmLabel: string | null = null
-
-                                        if (paidLabels.length > 1) {
-                                            pmLabel = "Múltiplos meios"
-                                        } else if (paidMethodEntries.length === 1) {
-                                            pmLabel = paidMethodEntries[0]?.method || order.payment_method || null
-                                        } else {
-                                            pmLabel = methodEntries[0]?.method || order.payment_method || null
-                                        }
-
-                                        if (pmLabel && methodEntries.length === 1 && methodEntries[0]?.installmentNumber > 1) {
-                                            pmLabel = `${pmLabel} - ${methodEntries[0].installmentNumber}x`
-                                        }
-                                        return <PaymentMethodIndicator label={pmLabel} provider={order.payment_provider} simplify compact />
-                                    })()}
+                                    <PaymentMethodIndicator
+                                        label={resolveOrderPaymentIndicatorLabel(order)}
+                                        provider={order.payment_provider}
+                                        simplify
+                                        compact
+                                    />
                                 </div>
                             </div>
                         </div>

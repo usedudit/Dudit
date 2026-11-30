@@ -861,6 +861,9 @@ export default function DeliveriesPage({
                             partnerId={partnerId}
                             onBack={() => closeEntity()}
                             onEdit={isDelivery ? undefined : (id) => openEntity("edit", id)}
+                            onStatusUpdated={(id, nextStatus) =>
+                                setStatusOverrides((prev) => ({ ...prev, [id]: nextStatus }))
+                            }
                             planSlug={planSlug}
                             userRole={initialUserRole}
                         />
@@ -1562,14 +1565,19 @@ export default function DeliveriesPage({
                     </DefaultModal>
                 ) : (
                     <AlertModal
-                        isOpen={Boolean(simpleConfirmModal?.isOpen && !simpleConfirmModal?.checkingOtp)}
+                        isOpen={Boolean(simpleConfirmModal?.isOpen)}
                         title="Confirmar Alteração de Status"
-                        description={`Tem certeza que deseja alterar o status desta entrega para ${getDeliveryStatusMeta(simpleConfirmModal?.nextStatus || "").label}?`}
-                        confirmText="Confirmar"
+                        description={
+                            simpleConfirmModal?.checkingOtp
+                                ? "Verificando requisitos de confirmação da entrega..."
+                                : `Tem certeza que deseja alterar o status desta entrega para ${getDeliveryStatusMeta(simpleConfirmModal?.nextStatus || "").label}?`
+                        }
+                        confirmText={simpleConfirmModal?.checkingOtp ? "Verificando..." : "Confirmar"}
                         cancelText="Cancelar"
+                        disabled={Boolean(simpleConfirmModal?.checkingOtp)}
                         onClose={() => setSimpleConfirmModal(null)}
                         onConfirm={async () => {
-                            if (simpleConfirmModal) {
+                            if (simpleConfirmModal && !simpleConfirmModal.checkingOtp) {
                                 const { deliveryId, nextStatus } = simpleConfirmModal
                                 setSimpleConfirmModal(null)
                                 await executeStatusChange(deliveryId, nextStatus)

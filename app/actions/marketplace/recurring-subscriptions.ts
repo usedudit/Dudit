@@ -42,6 +42,7 @@ export async function listMarketplaceRecurringPlansAction(partnerId: string) {
       .eq("partner_id", partnerId)
       .eq("status", "active")
       .eq("show_in_marketplace", true)
+      .order("marketplace_score", { ascending: false, nullsFirst: false })
       .order("name")
 
     if (error) throw error

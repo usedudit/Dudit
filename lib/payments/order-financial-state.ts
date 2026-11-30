@@ -2,12 +2,14 @@ import {
   normalizeDepositCheckoutMeta,
   type DepositCheckoutMetaLike,
 } from "@/lib/payments/payment-ledger"
+import { isStoreCreditMethod } from "@/lib/payments/payment-method"
 
 export type OrderFinancialSnapshot = {
   total_amount?: number | null
   paid_amount?: number | null
   amount_paid?: number | null
   paidAmount?: number | null
+  store_credit_amount?: number | null
   situation?: string | null
   payment_breakdown?: unknown[] | null
   checkout_fulfillment?: Record<string, unknown> | null
@@ -16,7 +18,24 @@ export type OrderFinancialSnapshot = {
 
 export function getOrderPaidAmount(order: OrderFinancialSnapshot): number {
   const paid = Number(order.paid_amount ?? order.amount_paid ?? order.paidAmount ?? 0)
-  return Number.isFinite(paid) ? Math.max(0, paid) : 0
+  const basePaid = Number.isFinite(paid) ? Math.max(0, paid) : 0
+  if (basePaid > 0.009) return basePaid
+
+  const storeCreditCol = Number(order.store_credit_amount ?? 0)
+  if (Number.isFinite(storeCreditCol) && storeCreditCol > 0.009) {
+    return storeCreditCol
+  }
+
+  const breakdown = Array.isArray(order.payment_breakdown) ? order.payment_breakdown : []
+  const storeCreditFromBreakdown = breakdown.reduce((sum: number, entry: any) => {
+    if (isStoreCreditMethod(entry?.method)) {
+      return sum + Math.max(0, Number(entry?.amountReceived ?? entry?.effectiveAmount ?? entry?.amount ?? 0))
+    }
+    return sum
+  }, 0)
+  return storeCreditFromBreakdown > 0.009
+    ? Math.round((storeCreditFromBreakdown + Number.EPSILON) * 100) / 100
+    : 0
 }
 
 export function getOrderTotalAmount(order: OrderFinancialSnapshot): number {

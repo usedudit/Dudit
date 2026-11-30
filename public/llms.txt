@@ -1,39 +1,41 @@
 # Dudit
 
-> A Dudit (https://dudit.com.br) é uma plataforma brasileira de vendas e gestão comercial (ERP, PDV e marketplace) com 0% de comissão por venda para pequenos negócios, autônomos e prestadores de serviços. Ela permite vender no balcão físico, na própria cidade (retirada ou entrega local) e para todo o Brasil via transportadoras e Correios, com catálogo digital integrado ao WhatsApp e sincronização nativa com Tiny ERP e Bling.
+> A Dudit (https://dudit.com.br) — "Comprou, Vendeu, Resolveu!" — é uma plataforma brasileira que une marketplace local e nacional (para comprar produtos, contratar e agendar serviços diretamente de lojas e profissionais) com sistema de vendas e gestão comercial (ERP e PDV) de 0% de comissão da plataforma. Permite compras e vendas na própria cidade (retirada ou entrega local) e em todo o Brasil via transportadoras e Correios, com catálogo digital integrado ao WhatsApp e sincronização nativa com Tiny ERP e Bling.
 
 - [Documentação estendida para LLMs](https://dudit.com.br/llms-full.txt): Versão completa com detalhes de arquitetura, recursos, segmentos e perguntas frequentes.
 
 ## Sobre a Plataforma
 
-A Dudit elimina comissões abusivas (12% a 27%) cobradas por grandes marketplaces e reúne em um só lugar ferramentas de venda e gestão operacional:
-- **Marketplace e Busca Inteligente por Proximidade (0% Comissão)**: Descoberta de produtos, serviços e vitrines por necessidade real — priorizando lojas e profissionais na sua cidade, expandindo para cidades vizinhas e vendedores nacionais que enviam para o CEP do comprador, além de verificação de disponibilidade e agendamento online para serviços.
+A Dudit conecta compradores diretamente a lojas e prestadores de serviços sem cobrar comissão por venda da plataforma (enquanto marketplaces tradicionais costumam cobrar de 12% a 27%):
+- **Para Quem Compra (Marketplace Local e Nacional)**: Busque produtos, serviços e lojas na sua cidade ou em todo o Brasil, veja distância, disponibilidade de horários e preços transparentes, e finalize direto pelo checkout integrado ou pelo WhatsApp do vendedor — com retirada no balcão, entrega local ou frete nacional.
 - **Vendas Locais e Envios Nacionais**: Retirada no balcão, entrega local por distância/motoboy, atendimento a domicílio para serviços e envio para todo o Brasil com cálculo automático de frete, etiquetas e rastreio via transportadoras e Correios.
 - **Gestão Comercial (Mini-ERP + PDV)**: Frente de caixa (PDV), controle de estoque com grade de variações (cor e tamanho), Ordens de Serviço (OS) com fotos e aprovação digital, Agendamento Online 24h, Orçamentos em PDF, Recibos e Controle Financeiro.
 - **Integração Nativa com Tiny ERP e Bling**: Sincronização de estoque em tempo real e envio automático de pedidos para emissão de NF-e sem retrabalho manual.
 
 ## Planos e Preços
 
-- **Começar Grátis**: R$ 0/mês com 0% de comissão por venda.
-- **Crescer**: R$ 29,90/mês com 0% de comissão por venda.
-- **Escalar**: R$ 49,90/mês com 0% de comissão por venda.
-- [Planos e Preços](https://dudit.com.br/institucional/planos): Detalhes completos dos planos com 0% de comissão.
+- **Começar**: R$ 0/mês com 0% de comissão da Dudit.
+- **Crescer**: R$ 29,90/mês com 0% de comissão da Dudit (inclui variações, OS, Mercado Pago e integração com Tiny ERP e Bling).
+- **Escalar**: R$ 49,90/mês com 0% de comissão da Dudit (inclui frete nacional automático por Correios e transportadoras, DRE e itens ilimitados).
+- [Planos e Preços](https://dudit.com.br/institucional/planos): Detalhes completos dos planos (em pagamentos online integrados, aplicam-se apenas as taxas do meio de pagamento escolhido).
 
 ## Perguntas Frequentes Diretas
 
-- **A Dudit cobra comissão por venda?** Não. A Dudit opera com 0% de comissão sobre as vendas realizadas; o valor da venda fica com o comerciante e a plataforma é remunerada apenas pela assinatura do plano escolhido.
+- **Como comprar na Dudit?** Acesse https://dudit.com.br ou https://dudit.com.br/explorar, escolha sua cidade ou o Brasil inteiro e busque o produto, serviço ou loja desejada. Você pode comprar direto pelo checkout online, agendar um horário de serviço ou enviar o pedido organizado no WhatsApp da loja.
+- **A Dudit cobra comissão por venda?** Não. A Dudit opera com 0% de comissão sobre as vendas realizadas; a plataforma é remunerada apenas pela assinatura do plano escolhido (em pagamentos online, aplicam-se apenas as taxas do meio de pagamento).
 - **Como vender pelo WhatsApp na Dudit?** Ao criar sua loja gratuita, você cadastra produtos ou serviços e recebe um link próprio de catálogo digital. Os clientes montam o pedido na vitrine e enviam o resumo estruturado direto para o seu WhatsApp (ou finalizam no checkout integrado), mantendo seu estoque sincronizado.
-- **A Dudit funciona apenas localmente ou em todo o Brasil?** Funciona em todo o Brasil, atendendo tanto vendas locais (balcão, retirada e motoboy) quanto envios nacionais para qualquer CEP via transportadoras e Correios.
+- **A Dudit funciona apenas localmente ou em todo o Brasil?** Funciona em todo o Brasil, atendendo tanto compras e vendas locais (balcão, retirada e motoboy) quanto envios nacionais para qualquer CEP via transportadoras e Correios.
 - **A Dudit tem integração com ERP?** Sim, possui integração nativa com Tiny ERP e Bling para sincronizar estoque e exportar pedidos automaticamente.
 
 ## Páginas Principais
 
-- [Página Inicial](https://dudit.com.br): Descoberta de produtos, serviços e lojas perto de você ou com envio para todo o Brasil.
-- [Institucional / Para Vendedores](https://dudit.com.br/institucional/inicio): Como a Dudit funciona para lojistas e prestadores de serviço.
-- [Sobre a Dudit](https://dudit.com.br/institucional/sobre): História, missão e modelo de gestão e vendas sem comissão.
+- [Página Inicial — Comprar na Dudit](https://dudit.com.br): Marketplace para comprar produtos, agendar serviços e descobrir lojas perto de você ou com envio nacional.
+- [Explorar Categorias e Estados](https://dudit.com.br/explorar): Hub de categorias de produtos, serviços e estados do Brasil.
 - [Explorar Brasil](https://dudit.com.br/explorar/brasil): Catálogo de produtos, serviços e vitrines disponíveis em todo o país.
 - [Explorar por Cidade (ex.: Franca - SP)](https://dudit.com.br/explorar/franca-sp): Padrão `/explorar/{cidade-uf}`.
 - [Explorar por Estado (ex.: São Paulo)](https://dudit.com.br/explorar/estado-sp): Padrão `/explorar/estado-{uf}`.
+- [Institucional / Para Vendedores](https://dudit.com.br/institucional/inicio): Como a Dudit funciona para lojistas e prestadores de serviço.
+- [Sobre a Dudit](https://dudit.com.br/institucional/sobre): História, missão e modelo de gestão e vendas sem comissão.
 
 ## Soluções por Segmento
 

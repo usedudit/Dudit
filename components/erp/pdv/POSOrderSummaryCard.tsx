@@ -4,7 +4,7 @@ import { memo, type ReactNode } from "react"
 import { ChevronRightIcon, FileIcon, TagIcon, ThreeDotsIcon, TrashIcon, StarIcon, MotorbikeIcon, PackageIcon, SaveIcon } from "@/lib/icons"
 import { formatCurrency } from "@/lib/utils"
 import { getCarrierBrandIcon } from "@/lib/utils/carrier-brand"
-import { Button, IconPlaceholder, Badge } from "@/components/reusable"
+import { Button, IconPlaceholder, Badge, Tooltip } from "@/components/reusable"
 import Dropdown from "@/components/reusable/Dropdown"
 import DropdownItem from "@/components/reusable/DropdownItem"
 
@@ -16,6 +16,8 @@ type SummaryProps = {
     discountInputValue?: number
     discountCouponCode?: string
     couponDiscountValue?: number
+    promotionDiscountValue?: number
+    appliedPromotionNames?: string[]
     shippingFee: number
     otherCosts: number
     total: number
@@ -97,6 +99,8 @@ export const POSOrderSummaryContent = memo(function POSOrderSummaryContent({
     discountInputValue = 0,
     discountCouponCode = "",
     couponDiscountValue = 0,
+    promotionDiscountValue = 0,
+    appliedPromotionNames = [],
     shippingFee,
     otherCosts,
     total,
@@ -173,6 +177,19 @@ export const POSOrderSummaryContent = memo(function POSOrderSummaryContent({
                                     : `Desconto (${formatCurrency(Number(discountInputValue || 0))})`}
                         </span>
                         <span className="font-bold text-brand-green">-{formatCurrency(discountVal)}</span>
+                    </div>
+                )}
+                {promotionDiscountValue > 0.009 && (
+                    <div className="flex items-center justify-between text-brand-inactive-text dark:text-dark-body">
+                        <span className="font-medium flex items-center gap-1.5">
+                            <span>Desconto de promoção</span>
+                            {appliedPromotionNames.length > 0 && (
+                                <Tooltip text={appliedPromotionNames.join(" · ")}>
+                                    <Badge variant="orange" icon={<TagIcon />} className="scale-90" />
+                                </Tooltip>
+                            )}
+                        </span>
+                        <span className="font-bold text-brand-green">-{formatCurrency(promotionDiscountValue)}</span>
                     </div>
                 )}
                 {hasDelivery && (

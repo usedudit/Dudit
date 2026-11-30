@@ -1,4 +1,4 @@
-import { toCanonicalPaymentType } from "@/lib/payments/payment-method"
+import { isStoreCreditMethod, toCanonicalPaymentType } from "@/lib/payments/payment-method"
 
 export type PaymentLedgerLeg = {
   method?: string | null
@@ -80,6 +80,7 @@ export function normalizePaymentMethodKey(value?: string | null): string {
 
   if (raw.includes("pix")) return "pix"
   if (raw.includes("assinatura") || raw.includes("subscription")) return "subscription_credits"
+  if (isStoreCreditMethod(raw)) return "store_credit"
   if (
     raw.includes("dinheiro") ||
     raw.includes("cash") ||

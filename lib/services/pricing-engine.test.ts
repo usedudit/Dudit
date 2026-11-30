@@ -201,9 +201,9 @@ describe("calculateOrderPricing", () => {
       ],
     })
     // buy 2 pay 1 → cheapest unit free: 20 free → total = 50+30 = 80
-    // the "free" unit is clamped to R$ 0.01 → subtotal = 80.01
-    expect(r.subtotal).toBe(80.01)
-    expect(r.minPriceWarning).toBe(true)
+    // BUY_X_PAY_Y free units must remain R$ 0.00 (never clamped to R$ 0.01)
+    expect(r.subtotal).toBe(80)
+    expect(r.minPriceWarning).toBe(false)
     expect(r.appliedPromotionIds).toContain("bogo")
   })
 

@@ -29,6 +29,9 @@ import {
 import { motion, AnimatePresence } from "framer-motion"
 import { useSidebar } from "@/lib/sidebar-context"
 
+// Envio de mensagem de teste temporariamente desativado nesta tela.
+const SHOW_WHATSAPP_TEST_SEND = false
+
 // ─── Status labels ───────────────────────────────────────────────────────────
 
 const STATUS_LABELS: Record<string, string> = {
@@ -200,7 +203,7 @@ export function WhatsAppIntegrationPage({
             // If pairing was initiated in this session and local status is already
             // connected/qr_pending/connecting, don't let a stale DB value overwrite it.
             const isPairingActive = evoPairingInitiated.current &&
-                (evoStatus === "connected" || evoStatus === "qr_pending" || evoStatus === "connecting")
+                (evoStatusRef.current === "connected" || evoStatusRef.current === "qr_pending" || evoStatusRef.current === "connecting")
 
             if (!isPairingActive) {
                 setEvoStatus(evoConnection.status)
@@ -210,7 +213,33 @@ export function WhatsAppIntegrationPage({
                 setEvoPhoneNumber(evoConnection.phoneNumber)
             }
         }
-    }, [evoConnection, evoStatus])
+    }, [evoConnection])
+
+    // Reconcile the (possibly stale) DB status with the live Evolution API.
+    // Without this, a missed webhook leaves the page showing "Desconectado"
+    // even though the number is paired.
+    useEffect(() => {
+        if (!evoConnection || !evoConfigured) return
+        let cancelled = false
+
+        scopedEvolutionStatus()
+            .then((res) => {
+                if (cancelled || !res.success || !res.data) return
+                if (evoPairingInitiated.current && evoStatusRef.current === "connected") {
+                    // Already resolved locally after pairing; avoid flicker
+                    return
+                }
+                setEvoStatus(res.data.status)
+                if (res.data.status === "connected" && res.data.phoneNumber) {
+                    setEvoPhoneNumber(res.data.phoneNumber)
+                }
+            })
+            .catch(() => {
+                // Keep the DB status if the live check fails
+            })
+
+        return () => { cancelled = true }
+    }, [evoConnection, evoConfigured, scopedEvolutionStatus])
 
     // Prefill the test-send field with the connected number (falls back to what the user typed)
     useEffect(() => {
@@ -508,33 +537,35 @@ export function WhatsAppIntegrationPage({
                                                             }
                                                         />
 
-                                                        <div className="pt-5 border-t border-brand-border dark:border-dark-border">
-                                                            <h3 className="text-sm font-bold text-brand-dark dark:text-dark-heading">Testar envio</h3>
-                                                            <p className="text-xs text-brand-muted dark:text-dark-body mt-1">
-                                                                Envia uma mensagem real de WhatsApp pelo número conectado. Use o seu próprio número para conferir se a API está funcionando.
-                                                            </p>
-                                                            <div className="flex flex-col sm:flex-row sm:items-start gap-2 mt-3">
-                                                                <PhoneInput
-                                                                    value={evoTestPhone}
-                                                                    onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setEvoTestPhone(e.target.value)}
-                                                                    disabled={evoTestSending}
-                                                                    placeholder="(11) 99876-5432"
-                                                                />
-                                                                <Button
-                                                                    variant="outline"
-                                                                    onClick={handleEvoTest}
-                                                                    disabled={evoTestSending || !evoTestPhone.trim()}
-                                                                    className="h-[42px] shrink-0"
-                                                                >
-                                                                    {evoTestSending ? "Enviando..." : "Enviar teste"}
-                                                                </Button>
-                                                            </div>
-                                                            {evoTestResult && (
-                                                                <p className={`text-xs mt-2 ${evoTestResult.ok ? "text-brand-green" : "text-brand-red"}`}>
-                                                                    {evoTestResult.message}
+                                                        {SHOW_WHATSAPP_TEST_SEND && (
+                                                            <div className="pt-5 border-t border-brand-border dark:border-dark-border">
+                                                                <h3 className="text-sm font-bold text-brand-dark dark:text-dark-heading">Testar envio</h3>
+                                                                <p className="text-xs text-brand-muted dark:text-dark-body mt-1">
+                                                                    Envia uma mensagem real de WhatsApp pelo número conectado. Use o seu próprio número para conferir se a API está funcionando.
                                                                 </p>
-                                                            )}
-                                                        </div>
+                                                                <div className="flex flex-col sm:flex-row sm:items-start gap-2 mt-3">
+                                                                    <PhoneInput
+                                                                        value={evoTestPhone}
+                                                                        onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setEvoTestPhone(e.target.value)}
+                                                                        disabled={evoTestSending}
+                                                                        placeholder="(11) 99876-5432"
+                                                                    />
+                                                                    <Button
+                                                                        variant="outline"
+                                                                        onClick={handleEvoTest}
+                                                                        disabled={evoTestSending || !evoTestPhone.trim()}
+                                                                        className="h-[42px] shrink-0"
+                                                                    >
+                                                                        {evoTestSending ? "Enviando..." : "Enviar teste"}
+                                                                    </Button>
+                                                                </div>
+                                                                {evoTestResult && (
+                                                                    <p className={`text-xs mt-2 ${evoTestResult.ok ? "text-brand-green" : "text-brand-red"}`}>
+                                                                        {evoTestResult.message}
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                        )}
                                                         <div className="md:hidden">
                                                             <Button
                                                                 variant="destructive"

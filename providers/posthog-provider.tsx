@@ -9,10 +9,14 @@ const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY
 const POSTHOG_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com"
 const CONSENT_COOKIE = "dudit_analytics_consent"
 
-function hasAnalyticsConsent(): boolean {
+function hasRejectedAnalytics(): boolean {
     return typeof document !== "undefined" && document.cookie
         .split(";")
-        .some((part) => part.trim() === `${CONSENT_COOKIE}=accepted`)
+        .some((part) => part.trim() === `${CONSENT_COOKIE}=rejected`)
+}
+
+function isAnalyticsAllowed(): boolean {
+    return typeof document !== "undefined" && !hasRejectedAnalytics()
 }
 
 // ─── Noise / privacy filters ────────────────────────────────────────────────
@@ -76,8 +80,8 @@ function isNoiseException(event: { properties?: Record<string, any> }): boolean 
     return NOISE_EXCEPTION_PATTERNS.some((pattern) => pattern.test(text))
 }
 
-// PostHog starts opted out. Session replay and analytics are enabled only after
-// the visitor makes an explicit choice in the privacy notice.
+// PostHog runs anonymous product analytics (person_profiles: "never", no PII)
+// by default, respecting explicit opt-out via the privacy preferences dialog.
 function initializePostHog(): void {
     if (typeof window === "undefined" || !POSTHOG_KEY || posthog.__loaded) return
 
@@ -90,7 +94,7 @@ function initializePostHog(): void {
         capture_performance: false,
         capture_dead_clicks: false,
         capture_heatmaps: false,
-        opt_out_capturing_by_default: true,
+        opt_out_capturing_by_default: false,
         disable_session_recording: false,
         // Client-side error tracking is kept here so every $exception can be
         // watched next to its session replay. Sentry stays responsible for
@@ -126,36 +130,36 @@ function initializePostHog(): void {
             },
         },
         loaded: (ph) => {
-            if (hasAnalyticsConsent()) {
-                // The $opt_in event is dropped by before_send above.
+            if (isAnalyticsAllowed()) {
                 ph.opt_in_capturing()
                 ph.startSessionRecording()
-            } else {
-                ph.opt_out_capturing()
-                ph.stopSessionRecording()
-            }
-
-            if (hasAnalyticsConsent()) {
                 try {
                     const sessionId = ph.get_session_id()
                     if (sessionId) Sentry.setTag("posthog_session_id", sessionId)
                 } catch {
                     // Sentry may not be available in every browser session.
                 }
+            } else {
+                ph.opt_out_capturing()
+                ph.stopSessionRecording()
             }
         },
     })
 }
 
-if (hasAnalyticsConsent()) initializePostHog()
+if (isAnalyticsAllowed()) initializePostHog()
 
 export function PostHogProvider({ children }: { children: React.ReactNode }) {
     const [isPreferencesOpen, setIsPreferencesOpen] = useState(false)
 
     useEffect(() => {
+        if (isAnalyticsAllowed()) {
+            initializePostHog()
+        }
+
         const reopen = () => setIsPreferencesOpen(true)
         const sync = () => {
-            if (hasAnalyticsConsent()) {
+            if (isAnalyticsAllowed()) {
                 initializePostHog()
                 posthog.opt_in_capturing({ captureEventName: false })
                 posthog.startSessionRecording()
@@ -181,7 +185,7 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
             initializePostHog()
             posthog.opt_in_capturing({ captureEventName: false })
             posthog.startSessionRecording()
-        } else {
+        } else if (posthog.__loaded) {
             posthog.stopSessionRecording()
             posthog.opt_out_capturing()
         }
@@ -201,7 +205,7 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
                 >
                     <p className="font-semibold text-brand-dark">Preferências de privacidade</p>
                     <p className="mt-2 text-sm text-brand-inactive-text">
-                        A Dudit usa o PostHog para métricas e gravação de sessões para melhorar a plataforma. Essas ferramentas só serão ativadas se você aceitar. Você pode recusar ou alterar essa escolha depois.
+                        A Dudit usa o PostHog para métricas anônimas e gravação de sessões para melhorar a plataforma. Você pode recusar ou reativar essa escolha a qualquer momento.
                     </p>
                     <div className="mt-4 flex flex-wrap justify-end gap-2">
                         <button className="rounded-lg border px-4 py-2 text-sm" onClick={() => saveConsent("rejected")}>

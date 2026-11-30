@@ -109,9 +109,9 @@ export async function generateMetadata({
     // --- CASE 1: /explorar (no slug) ---
     if (!location) {
         return buildExploreMetadata(
-            "Explorar - Produtos e serviços perto de você",
-            "Descubra produtos, serviços e negócios perto de você. Explore, compare e compre direto de quem vende na sua cidade.",
-            `Explorar | ${ogSiteName}`
+            "Comprar na Dudit - Produtos, Serviços e Lojas no Brasil",
+            "Compre produtos, agende serviços e encontre lojas perto de você ou com envio para todo o Brasil. Compra direta pelo catálogo ou WhatsApp.",
+            `Comprar na Dudit | ${ogSiteName}`
         )
     }
 

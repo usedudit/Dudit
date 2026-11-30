@@ -1,7 +1,7 @@
 "use client"
 
-import { useState, useMemo, useCallback, useEffect } from "react"
-import { StarIcon, ChevronDownIcon, XIcon, ArrowUpDownIcon } from "@/lib/icons"
+import { useState, useMemo, useEffect } from "react"
+import { StarIcon, XIcon, FlagIcon } from "@/lib/icons"
 import { DefaultModal } from "@/components/reusable"
 import { UserProfileImage } from "@/lib/utils/UserProfileImage"
 import { anonymizeName } from "@/lib/utils/avatar"
@@ -10,6 +10,7 @@ import { getPrimaryProductDisplayImage } from "@/lib/utils/product-display-image
 import { formatQuantityWithUnit } from "@/lib/utils/formatters"
 import { ReportModal } from "./ReportModal"
 import { cn } from "@/lib/utils"
+import { FormDropdown } from "@/components/reusable"
 
 interface ReviewItem {
     id: string
@@ -40,7 +41,7 @@ interface AllReviewsModalProps {
 }
 
 type SortOption = "recentes" | "maior_nota" | "menor_nota" | "relevancia"
-type RatingFilter = "todas" | 5 | 4 | 3 | 2 | 1
+type RatingFilter = "todas" | "5" | "4" | "3" | "2" | "1"
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
     { value: "recentes", label: "Mais recentes" },
@@ -51,11 +52,11 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 
 const RATING_FILTERS: { value: RatingFilter; label: string }[] = [
     { value: "todas", label: "Todas" },
-    { value: 5, label: "5 estrelas" },
-    { value: 4, label: "4 estrelas" },
-    { value: 3, label: "3 estrelas" },
-    { value: 2, label: "2 estrelas" },
-    { value: 1, label: "1 estrela" },
+    { value: "5", label: "5 ⭐" },
+    { value: "4", label: "4 ⭐" },
+    { value: "3", label: "3 ⭐" },
+    { value: "2", label: "2 ⭐" },
+    { value: "1", label: "1 ⭐" },
 ]
 
 const REVIEWS_PER_PAGE = 8
@@ -106,8 +107,6 @@ export function AllReviewsModal({
     const [currentPage, setCurrentPage] = useState(1)
     const [sortBy, setSortBy] = useState<SortOption>("recentes")
     const [ratingFilter, setRatingFilter] = useState<RatingFilter>("todas")
-    const [sortDropdownOpen, setSortDropdownOpen] = useState(false)
-    const [filterDropdownOpen, setFilterDropdownOpen] = useState(false)
     const [reportTarget, setReportTarget] = useState<{ id: string; name: string } | null>(null)
 
     // Reset page when filters/sort change
@@ -120,7 +119,7 @@ export function AllReviewsModal({
 
         // Apply rating filter
         if (ratingFilter !== "todas") {
-            result = result.filter(r => r.rating === ratingFilter)
+            result = result.filter(r => r.rating === parseInt(ratingFilter))
         }
 
         // Apply sorting
@@ -156,24 +155,12 @@ export function AllReviewsModal({
         return filteredAndSortedReviews.slice(start, start + REVIEWS_PER_PAGE)
     }, [filteredAndSortedReviews, currentPage])
 
-    // Close dropdowns when clicking outside
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (!e.target || typeof e.target !== "object") return
-            const target = e.target as Element
-            if (sortDropdownOpen && !target.closest('[data-sort-dropdown]')) {
-                setSortDropdownOpen(false)
-            }
-            if (filterDropdownOpen && !target.closest('[data-filter-dropdown]')) {
-                setFilterDropdownOpen(false)
-            }
-        }
-        document.addEventListener("mousedown", handleClickOutside)
-        return () => document.removeEventListener("mousedown", handleClickOutside)
-    }, [sortDropdownOpen, filterDropdownOpen])
-
     const sortLabel = SORT_OPTIONS.find(o => o.value === sortBy)?.label || "Ordenar"
     const filterLabel = RATING_FILTERS.find(o => o.value === ratingFilter)?.label || "Filtro"
+
+    // Options for FormDropdown
+    const sortOptions = SORT_OPTIONS.map(o => ({ value: o.value, label: o.label }))
+    const filterOptions = RATING_FILTERS.map(o => ({ value: o.value, label: o.label }))
 
     return (
         <>
@@ -184,114 +171,51 @@ export function AllReviewsModal({
                 description={`${filteredAndSortedReviews.length} ${filteredAndSortedReviews.length === 1 ? "avaliação" : "avaliações"}`}
                 maxWidth="lg"
                 className="max-h-[90vh]"
+                hideHeader
             >
                 <div className="flex flex-col h-full">
-                    {/* Header with Sort and Filter */}
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-brand-border dark:border-dark-border sticky top-0 bg-white dark:bg-dark-background z-10">
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-medium text-brand-inactive-text dark:text-dark-body hidden sm:block">Ordenar:</span>
-                            <div className="relative" data-sort-dropdown>
-                                <button
-                                    onClick={() => setSortDropdownOpen(!sortDropdownOpen)}
-                                    className={cn(
-                                        "flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg border transition-colors",
-                                        "bg-white dark:bg-dark-surface",
-                                        "text-brand-dark dark:text-dark-heading",
-                                        "border-brand-border dark:border-dark-border",
-                                        "hover:bg-brand-gray dark:hover:bg-dark-border/30"
-                                    )}
-                                    aria-haspopup="listbox"
-                                    aria-expanded={sortDropdownOpen}
-                                >
-                                    <ArrowUpDownIcon size={14} className="text-brand-inactive-text dark:text-dark-body" />
-                                    <span>{sortLabel}</span>
-                                    <ChevronDownIcon size={12} className={cn(
-                                        "text-brand-inactive-text dark:text-dark-body transition-transform",
-                                        sortDropdownOpen && "rotate-180"
-                                    )} />
-                                </button>
-                                {sortDropdownOpen && (
-                                    <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-dark-surface border border-brand-border dark:border-dark-border rounded-lg shadow-lg z-20 overflow-hidden">
-                                        {SORT_OPTIONS.map((option) => (
-                                            <button
-                                                key={option.value}
-                                                onClick={() => {
-                                                    setSortBy(option.value)
-                                                    setSortDropdownOpen(false)
-                                                }}
-                                                className={cn(
-                                                    "w-full text-left px-3 py-2 text-sm font-medium transition-colors",
-                                                    sortBy === option.value
-                                                        ? "bg-[#ecfdf5] text-brand-green"
-                                                        : "text-brand-dark dark:text-dark-heading hover:bg-gray-50 dark:hover:bg-dark-border/30"
-                                                )}
-                                            >
-                                                {option.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
+                    {/* Custom Header with Title, Sort and Filter - OUTSIDE scrollable area */}
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-6 pt-4 pb-3 border-b border-brand-border dark:border-dark-border sticky top-0 bg-white dark:bg-dark-background z-10">
+                        <div className="flex items-center gap-3">
+                            <h3 className="text-xl font-bold text-brand-dark dark:text-dark-heading shrink-0">{title}</h3>
+                            <span className="text-sm text-brand-inactive-text dark:text-dark-body hidden sm:block">
+                                {filteredAndSortedReviews.length} {filteredAndSortedReviews.length === 1 ? "avaliação" : "avaliações"}
+                            </span>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 w-full sm:w-auto flex-wrap">
+                            {/* Sort and Filter dropdowns - each takes half width with gap */}
+                            <div className="flex flex-col sm:flex-row gap-3 w-full">
+                                <FormDropdown
+                                    label="Ordenar"
+                                    options={sortOptions}
+                                    value={sortBy}
+                                    setValue={(v: string) => setSortBy(v as SortOption)}
+                                    placeholder="Ordenar"
+                                    className="flex-1 min-w-[150px]"
+                                />
+                                <FormDropdown
+                                    label="Filtrar"
+                                    options={filterOptions}
+                                    value={ratingFilter}
+                                    setValue={(v: string) => setRatingFilter(v as RatingFilter)}
+                                    placeholder="Filtrar"
+                                    className="flex-1 min-w-[150px]"
+                                />
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-medium text-brand-inactive-text dark:text-dark-body hidden sm:block">Filtrar:</span>
-                            <div className="relative" data-filter-dropdown>
-                                <button
-                                    onClick={() => setFilterDropdownOpen(!filterDropdownOpen)}
-                                    className={cn(
-                                        "flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg border transition-colors",
-                                        "bg-white dark:bg-dark-surface",
-                                        ratingFilter !== "todas" ? "text-brand-green border-brand-green/50 bg-green-50/50 dark:bg-brand-green/10" : "text-brand-dark dark:text-dark-heading border-brand-border dark:border-dark-border",
-                                        "hover:bg-brand-gray dark:hover:bg-dark-border/30"
-                                    )}
-                                    aria-haspopup="listbox"
-                                    aria-expanded={filterDropdownOpen}
-                                >
-                                    <StarIcon size={14} className={cn(
-                                        ratingFilter !== "todas" ? "text-brand-green fill-brand-green" : "text-brand-inactive-text fill-gray-300 dark:text-dark-body"
-                                    )} strokeWidth={0} />
-                                    <span>{filterLabel}</span>
-                                    <ChevronDownIcon size={12} className={cn(
-                                        "text-brand-inactive-text dark:text-dark-body transition-transform",
-                                        filterDropdownOpen && "rotate-180"
-                                    )} />
-                                </button>
-                                {filterDropdownOpen && (
-                                    <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-dark-surface border border-brand-border dark:border-dark-border rounded-lg shadow-lg z-20 overflow-hidden">
-                                        {RATING_FILTERS.map((option) => (
-                                            <button
-                                                key={option.value}
-                                                onClick={() => {
-                                                    setRatingFilter(option.value)
-                                                    setFilterDropdownOpen(false)
-                                                }}
-                                                className={cn(
-                                                    "w-full flex items-center justify-between px-3 py-2 text-sm font-medium transition-colors",
-                                                    ratingFilter === option.value
-                                                        ? "bg-[#ecfdf5] text-brand-green"
-                                                        : "text-brand-dark dark:text-dark-heading hover:bg-gray-50 dark:hover:bg-dark-border/30"
-                                                )}
-                                            >
-                                                <span className="flex items-center gap-2">
-                                                    {option.value !== "todas" && (
-                                                        <StarRow rating={option.value as number} size={12} />
-                                                    )}
-                                                    <span>{option.label}</span>
-                                                </span>
-                                                {ratingFilter === option.value && (
-                                                    <XIcon size={14} className="text-brand-green" />
-                                                )}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
+                        <button
+                            onClick={onClose}
+                            className="w-10 h-10 flex items-center justify-center rounded-lg text-brand-inactive-text dark:text-dark-body hover:bg-brand-gray dark:hover:bg-dark-border/30 transition-colors shrink-0"
+                            aria-label="Fechar"
+                        >
+                            <XIcon size={20} />
+                        </button>
                     </div>
 
-                    {/* Reviews List */}
-                    <div className="flex-1 overflow-y-auto space-y-6 pr-2 custom-scrollbar">
+                    {/* Reviews List - scrollable content */}
+                    <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6 pr-2 custom-scrollbar">
                         {filteredAndSortedReviews.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-12 text-center">
                                 <div className="w-16 h-16 bg-brand-gray/50 dark:bg-dark-border/30 rounded-full flex items-center justify-center mb-4">
@@ -344,7 +268,7 @@ export function AllReviewsModal({
                                                             className="text-brand-inactive-text dark:text-dark-body hover:text-brand-red transition-colors mt-1"
                                                             title="Denunciar avaliação"
                                                         >
-                                                            <XIcon size={14} />
+                                                            <FlagIcon size={14} />
                                                         </button>
                                                     </div>
                                                 </div>

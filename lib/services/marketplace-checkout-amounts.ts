@@ -37,6 +37,13 @@ export type MarketplaceCheckoutAmounts = {
   distanceKm: number | null
   deliveryBreakdown: Record<string, unknown> | null
   couponDiscountAmount: number
+  promotionDiscountAmount: number
+  appliedPromotions: Array<{
+    id: string
+    name: string
+    type?: string
+    discount_amount?: number
+  }>
   /** Amount to charge based on payDepositOnly flag */
   chargeTotal: number
 }
@@ -166,6 +173,13 @@ export async function computeMarketplaceCheckoutAmounts(
       distanceKm: priced.data.distanceKm,
       deliveryBreakdown: priced.data.deliveryBreakdown,
       couponDiscountAmount: priced.data.couponDiscountAmount,
+      promotionDiscountAmount: priced.data.pricingResult.promotionDiscountAmount,
+      appliedPromotions: (priced.data.promotionsAppliedSnapshot || []).map((p: Record<string, unknown>) => ({
+        id: String(p.id || ""),
+        name: String(p.name || "Promoção"),
+        type: p.type ? String(p.type) : undefined,
+        discount_amount: p.discount_amount != null ? Number(p.discount_amount) : undefined,
+      })),
       chargeTotal,
     },
   }

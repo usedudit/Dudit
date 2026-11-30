@@ -458,6 +458,7 @@ export function calculateOrderPricing(input: PricingInput): PricingResult {
   }
 
   // Apply winning PRICE campaign
+  const buyXPayYFreeIndices = new Set<number>()
   if (winningPricePromo) {
     const eligibleIdx = eligibleUnitIndices(winningPricePromo)
     if (winningPricePromo.promotionType === PromotionType.BUY_X_PAY_Y) {
@@ -473,6 +474,7 @@ export function calculateOrderPricing(input: PricingInput): PricingResult {
           if (price > 0) {
             campaignDiscountAmount += price
             campaignUnitPrices[idx] = 0
+            buyXPayYFreeIndices.add(idx)
             applied = true
           }
         }
@@ -592,9 +594,9 @@ export function calculateOrderPricing(input: PricingInput): PricingResult {
     }
 
     // Clamp to minimum R$ 0.01 (only for items that actually have a base price;
-    // zero-priced/free items stay at 0)
+    // zero-priced/free items and BUY_X_PAY_Y free units stay at 0)
     let effectiveBest = bestPrice
-    if (unitPrice > 0 && effectiveBest < 0.01) {
+    if (unitPrice > 0 && effectiveBest < 0.01 && !buyXPayYFreeIndices.has(ui)) {
       effectiveBest = 0.01
       minPriceWarning = true
     }
@@ -1120,6 +1122,59 @@ export function resetPricingCallStats() {
     ; (globalThis as any).__pricing_stats.computeCount = 0
       ; (globalThis as any).__pricing_stats.findBestCount = 0
       ; (globalThis as any).__pricing_stats.campaignPricingCount = 0
+  }
+}
+
+export interface ApplicableBuyXPayYPromotion {
+  id: string
+  name: string
+  buyQuantity: number
+  payQuantity: number
+  label: string
+}
+
+/**
+ * Finds the highest-priority active BUY_X_PAY_Y ("Leve X, Pague Y") promotion
+ * applicable to a given product/service/category.
+ */
+export function findApplicableBuyXPayYPromotion(
+  promotions: PricingPromotion[] | null | undefined,
+  itemMeta?: { productId?: string | null; serviceId?: string | null; categoryId?: string | null },
+): ApplicableBuyXPayYPromotion | null {
+  if (!Array.isArray(promotions) || promotions.length === 0) return null
+
+  const matches: PricingPromotion[] = []
+  for (const promo of promotions) {
+    if (!promo || promo.promotionType !== PromotionType.BUY_X_PAY_Y) continue
+    const buyQty = Number(promo.buyQuantity || 0)
+    const payQty = Number(promo.payQuantity || 0)
+    if (buyQty <= payQty || payQty <= 0) continue
+
+    let inScope = false
+    if (promo.applyScope === ApplyScope.ENTIRE_CART) {
+      inScope = true
+    } else if (promo.applyScope === ApplyScope.SPECIFIC_PRODUCTS && itemMeta?.productId) {
+      inScope = promo.applicableProductIds?.includes(itemMeta.productId) ?? false
+    } else if (promo.applyScope === ApplyScope.SPECIFIC_SERVICES && itemMeta?.serviceId) {
+      inScope = promo.applicableServiceIds?.includes(itemMeta.serviceId) ?? false
+    } else if (promo.applyScope === ApplyScope.CATEGORY && itemMeta?.categoryId) {
+      inScope = promo.applicableCategoryIds?.includes(itemMeta.categoryId) ?? false
+    }
+
+    if (inScope) matches.push(promo)
+  }
+
+  if (matches.length === 0) return null
+  matches.sort((a, b) => Number(b.priority || 0) - Number(a.priority || 0))
+  const best = matches[0]
+  const buyQuantity = Number(best.buyQuantity || 0)
+  const payQuantity = Number(best.payQuantity || 0)
+  return {
+    id: best.id,
+    name: best.name || `Leve ${buyQuantity}, Pague ${payQuantity}`,
+    buyQuantity,
+    payQuantity,
+    label: `Leve ${buyQuantity}, Pague ${payQuantity}`,
   }
 }
 

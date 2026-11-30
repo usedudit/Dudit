@@ -4,6 +4,7 @@ import { formatCurrency } from "@/lib/utils"
 import { formatPaymentMethodLabel } from "@/lib/utils/payment-method-label"
 import { formatBrazilDateFromDbInput } from "@/lib/utils/formatters"
 import { normalizePaymentMethodKey } from "@/lib/payments/payment-ledger"
+import { isStoreCreditMethod } from "@/lib/payments/payment-method"
 import { UNDEFINED_PAYMENT_PLACEHOLDERS } from "@/lib/orders/order-utils"
 import {
   QRCodeIcon,
@@ -76,9 +77,11 @@ export function DepositReceiptsSection({
   const consolidatedLegs = React.useMemo(() => {
     const result: PaymentBreakdownLeg[] = []
     for (const entry of legs) {
-      if ((entry as any)?.checkoutPricing) continue
       if (isPlaceholderMethod(entry.method)) continue
-      const received = Math.max(0, Number(entry.amountReceived || 0))
+      const isStoreCredit = isStoreCreditMethod(entry.method)
+      const received = isStoreCredit
+        ? Math.max(0, Number(entry.amountReceived ?? entry.effectiveAmount ?? entry.amount ?? 0))
+        : Math.max(0, Number(entry.amountReceived || 0))
       if (!showUnpaidMethods && received <= 0.009) continue
 
       const existing = result.find((item) => {
@@ -146,6 +149,7 @@ export function DepositReceiptsSection({
           const showInstallmentsAction = hasLedgerInstallments || (!isUnpaidLeg && hasInstallments)
           const canPayMoreWithThis =
             !showInstallmentsAction &&
+            normKey !== "store_credit" &&
             (isUnpaidLeg || !isCreditCard) &&
             hasRemainingBalance &&
             Boolean(onSelectLeg)

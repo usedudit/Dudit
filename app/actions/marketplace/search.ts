@@ -186,6 +186,9 @@ function normalizePlan(item: any) {
         created_at: item.created_at,
         subcategoryName: null,
         marketplace_score: Number(item.marketplace_score || 0),
+        signups_last_30_days: Number(item.signups_last_30_days || 0),
+        signups_last_7_days: Number(item.signups_last_7_days || 0),
+        total_signups: Number(item.total_signups || 0),
         views_count: Number(item.views_count || 0),
         favorites_count: Number(item.favorites_count || 0),
         marketplace_reputation: planRep,
@@ -849,7 +852,7 @@ async function hydrateMarketplaceSearchHits(
             supabase.from("products").select(`
                 id, short_id, status, moderation_status, moderation_reason, name, price, promotional_price, stock_available, stock_quantity, images, video_thumbnail, rating,
                 condition, fulfillment_modes,
-                sales_last_30_days, views_last_30_days, favorites_count, marketplace_score,
+                sales_last_30_days, sales_last_7_days, total_sales, views_last_30_days, favorites_count, marketplace_score,
                 category_id, category:product_categories!category_id(name), created_at,
                 marketplace_category_id, marketplace_category:marketplace_product_categories!marketplace_category_id(name, parent:marketplace_product_categories!parent_id(name)),
                 subcategory_id, subcategory:product_categories!subcategory_id(name),
@@ -869,7 +872,7 @@ async function hydrateMarketplaceSearchHits(
             supabase.from("services").select(`
                 id, short_id, status, moderation_status, moderation_reason, name, price, promotional_price, images, video_thumbnail, rating, category_id, duration_minutes, billing_unit, price_type, created_at,
                 fulfillment_modes, service_max_km, service_travel_fee_mode, service_free_travel_km, service_travel_flat_fee, service_travel_per_km, service_enforce_area,
-                marketplace_score, views_count, bookings_last_30_days, favorites_count,
+                marketplace_score, views_count, bookings_last_30_days, bookings_last_7_days, total_bookings, favorites_count,
                 marketplace_category_id, marketplace_category:marketplace_service_categories!marketplace_category_id(name, parent:marketplace_service_categories!parent_id(name)),
                 partners(id),
                 stores!left(id, short_id, name, slug, logo_url, banner_url, marketplace_reputation, addresses!store_id!left(city, state, neighborhood, latitude, longitude), delivery_settings!store_id!left(base_fee, included_km, extra_km_price, max_delivery_km, is_delivery_enabled, delivery_payer)),
@@ -893,7 +896,7 @@ async function hydrateMarketplaceSearchHits(
         promises.push(
             supabase.from("recurring_plans").select(`
                 id, short_id, name, description, status, moderation_status, moderation_reason, images, show_in_marketplace, partner_id, frequency_type, frequency_interval, created_at,
-                marketplace_score, views_count, favorites_count,
+                marketplace_score, views_count, signups_last_30_days, signups_last_7_days, total_signups, favorites_count,
                 partners(id, is_showcase_active),
                 stores!left(id, short_id, name, logo_url, banner_url, marketplace_reputation, addresses!store_id!left(city, state, neighborhood, latitude, longitude)),
                 recurring_plan_items(
@@ -1021,6 +1024,8 @@ async function hydrateMarketplaceSearchHits(
                 ...rest,
                 marketplace_score: Number(item.marketplace_score || 0),
                 sales_last_30_days: Number(item.sales_last_30_days || 0),
+                sales_last_7_days: Number(item.sales_last_7_days || 0),
+                total_sales: Number(item.total_sales || 0),
                 views_last_30_days: Number(item.views_last_30_days || 0),
                 favorites_count: Number(item.favorites_count || 0),
                 seller_reputation: sellerRep,
@@ -1043,6 +1048,8 @@ async function hydrateMarketplaceSearchHits(
             marketplace_score: Number(item.marketplace_score || 0),
             views_count: Number(item.views_count || 0),
             bookings_last_30_days: Number(item.bookings_last_30_days || 0),
+            bookings_last_7_days: Number(item.bookings_last_7_days || 0),
+            total_bookings: Number(item.total_bookings || 0),
             favorites_count: Number(item.favorites_count || 0),
             seller_reputation: sellerRep,
             marketplace_reputation: sellerRep,
@@ -1256,6 +1263,8 @@ async function searchMarketplaceByCity(
             )
         `)
         .eq("is_active", true)
+        .order("marketplace_reputation", { ascending: false, nullsFirst: false })
+        .order("rating", { ascending: false, nullsFirst: false })
 
     if (limits.cursor) {
         partnerDetailsQuery = partnerDetailsQuery.lt("created_at", new Date(limits.cursor).toISOString())
@@ -1316,7 +1325,7 @@ async function searchMarketplaceByCity(
                 .select(`
                     id, short_id, status, moderation_status, moderation_reason, name, price, promotional_price, stock_available, stock_quantity, images, video_thumbnail, rating,
                     condition, fulfillment_modes,
-                    sales_last_30_days, views_last_30_days, favorites_count, marketplace_score,
+                    sales_last_30_days, sales_last_7_days, total_sales, views_last_30_days, favorites_count, marketplace_score,
                     category_id, category:product_categories!category_id(name), created_at,
                     marketplace_category_id, marketplace_category:marketplace_product_categories!marketplace_category_id(name, parent:marketplace_product_categories!parent_id(name)),
                     subcategory_id, subcategory:product_categories!subcategory_id(name),
@@ -1343,7 +1352,7 @@ async function searchMarketplaceByCity(
                 .from("services")
                 .select(`
                     id, short_id, status, moderation_status, moderation_reason, name, price, promotional_price, images, video_thumbnail, rating, category_id, duration_minutes, billing_unit, price_type, created_at,
-                    marketplace_score, views_count, bookings_last_30_days, favorites_count,
+                    marketplace_score, views_count, bookings_last_30_days, bookings_last_7_days, total_bookings, favorites_count,
                     marketplace_category_id, marketplace_category:marketplace_service_categories!marketplace_category_id(name, parent:marketplace_service_categories!parent_id(name)),
                     partners!inner(id, addresses!partner_id!left(city, state, neighborhood, latitude, longitude, is_default)),
                     stores!left(id, short_id, name, slug, logo_url, banner_url, marketplace_reputation, addresses!store_id!left(city, state, neighborhood, latitude, longitude, is_default), delivery_settings!store_id!left(base_fee, included_km, extra_km_price, max_delivery_km, is_delivery_enabled, delivery_payer)),
@@ -1367,7 +1376,7 @@ async function searchMarketplaceByCity(
                 .from("recurring_plans")
                 .select(`
                     id, short_id, name, description, status, moderation_status, moderation_reason, images, show_in_marketplace, partner_id, frequency_type, frequency_interval, created_at,
-                    marketplace_score, views_count, favorites_count,
+                    marketplace_score, views_count, signups_last_30_days, signups_last_7_days, total_signups, favorites_count,
                     partners!inner(id, is_showcase_active, addresses!partner_id!left(city, state, neighborhood, latitude, longitude, is_default)),
                     stores!left(id, short_id, name, logo_url, banner_url, marketplace_reputation, addresses!store_id!left(city, state, neighborhood, latitude, longitude, is_default)),
                     recurring_plan_items(
@@ -1497,6 +1506,8 @@ async function searchMarketplaceByCity(
             ...rest,
             marketplace_score: Number(item.marketplace_score || 0),
             sales_last_30_days: Number(item.sales_last_30_days || 0),
+            sales_last_7_days: Number(item.sales_last_7_days || 0),
+            total_sales: Number(item.total_sales || 0),
             views_last_30_days: Number(item.views_last_30_days || 0),
             favorites_count: Number(item.favorites_count || 0),
             seller_reputation: rep,
@@ -1550,6 +1561,8 @@ async function searchMarketplaceByCity(
             marketplace_score: Number(item.marketplace_score || 0),
             views_count: Number(item.views_count || 0),
             bookings_last_30_days: Number(item.bookings_last_30_days || 0),
+            bookings_last_7_days: Number(item.bookings_last_7_days || 0),
+            total_bookings: Number(item.total_bookings || 0),
             favorites_count: Number(item.favorites_count || 0),
             seller_reputation: rep,
             marketplace_reputation: rep,
@@ -1611,7 +1624,7 @@ async function browseMarketplaceByScore(
                     ? (limits.planos ?? 20)
                     : (limits.servicos ?? 20)
 
-    const rpcType = type === 'vitrines' ? 'tudo' : type
+    const rpcType = type
     const { data: hits, error } = await supabase.rpc("browse_marketplace_by_score", {
         p_type: rpcType,
         p_limit: limitCount,

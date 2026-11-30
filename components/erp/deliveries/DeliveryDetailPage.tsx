@@ -60,6 +60,7 @@ export default function DeliveryDetailPage({
     partnerId,
     onBack,
     onEdit,
+    onStatusUpdated,
     planSlug = "free",
     userRole,
 }: {
@@ -67,6 +68,7 @@ export default function DeliveryDetailPage({
     partnerId: string
     onBack: () => void
     onEdit?: (deliveryId: string) => void
+    onStatusUpdated?: (deliveryId: string, newStatus: string) => void
     planSlug?: string
     userRole?: string | null
 }) {
@@ -197,15 +199,19 @@ export default function DeliveryDetailPage({
         const prevDelivery = delivery
         const effectiveBypass = isOwnerOrAdmin && bypassOtp
         const trimmedOtp = deliveryOtp.trim() || undefined
+        const requiresOtpNow = deliveryOtpCheck.requiresOtp
+        const trimmedBypassReason = bypassReason.trim() || undefined
+        setIsStatusModalOpen(false)
         setDelivery((current: any) => current ? { ...current, status: selectedNewStatus } : current)
+        onStatusUpdated?.(delivery.id, selectedNewStatus)
         try {
             const res = await updateERPDeliveryStatusAction({
                 deliveryId: delivery.id,
                 partnerId,
                 status: selectedNewStatus as any,
                 deliveryOtp: !effectiveBypass ? trimmedOtp : undefined,
-                bypassOtp: deliveryOtpCheck.requiresOtp ? effectiveBypass : false,
-                bypassReason: deliveryOtpCheck.requiresOtp && effectiveBypass ? bypassReason.trim() || undefined : undefined,
+                bypassOtp: requiresOtpNow ? effectiveBypass : false,
+                bypassReason: requiresOtpNow && effectiveBypass ? trimmedBypassReason : undefined,
             })
             if (res.success) {
                 toast.success("Status da entrega atualizado com sucesso!")
@@ -214,14 +220,15 @@ export default function DeliveryDetailPage({
                 setBypassReason("")
             } else {
                 setDelivery(prevDelivery)
+                onStatusUpdated?.(delivery.id, prevDelivery.status)
                 toast.error(res.error || "Erro ao atualizar status da entrega.")
             }
         } catch (err: any) {
             setDelivery(prevDelivery)
+            onStatusUpdated?.(delivery.id, prevDelivery.status)
             toast.error(err?.message || "Erro inesperado ao atualizar status.")
         }
-        setIsStatusModalOpen(false)
-    }, [delivery, selectedNewStatus, partnerId, isOwnerOrAdmin, deliveryOtpCheck.requiresOtp, deliveryOtp, bypassOtp, bypassReason])
+    }, [delivery, selectedNewStatus, partnerId, isOwnerOrAdmin, deliveryOtpCheck.requiresOtp, deliveryOtp, bypassOtp, bypassReason, onStatusUpdated])
 
     useEffect(() => {
         setHeaderOverride({
@@ -394,6 +401,7 @@ export default function DeliveryDetailPage({
                 setBypassReason("")
                 if (res.deliveryStatus) {
                     setDelivery((current: any) => current ? { ...current, status: res.deliveryStatus } : current)
+                    onStatusUpdated?.(deliveryId, res.deliveryStatus)
                 }
             } else {
                 setDelivery(prevDelivery)
@@ -429,6 +437,7 @@ export default function DeliveryDetailPage({
         setCancelDeliveryModal(null)
         const prevDelivery = delivery
         setDelivery((current: any) => current ? { ...current, status: "cancelled" } : current)
+        onStatusUpdated?.(delivery.id, "cancelled")
 
         const res = await updateERPDeliveryStatusAction({
             deliveryId: delivery.id,
@@ -441,6 +450,7 @@ export default function DeliveryDetailPage({
             toast.success("Entrega cancelada com sucesso!")
         } else {
             setDelivery(prevDelivery)
+            onStatusUpdated?.(delivery.id, prevDelivery.status)
             toast.error(res.error || "Erro ao cancelar entrega.")
         }
     }

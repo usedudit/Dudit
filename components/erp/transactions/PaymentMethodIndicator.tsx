@@ -161,7 +161,31 @@ function PaymentMethodIndicatorKeyed({ part, provider, simplify: doSimplify = fa
     const displayPart = doSimplify ? simplifyLabel(part) : part
 
     const normalized = displayPart.toLowerCase()
-    const providerIsMP = !!provider?.toLowerCase().includes("mercado pago") || normalized.includes("mercado pago") || normalized.includes("mercadopago")
+    const isStoreCreditOrSubscription =
+        normalized.includes("assinatura") ||
+        normalized.includes("subscription") ||
+        normalized.includes("vale-compra") ||
+        normalized.includes("vale_compra") ||
+        normalized.includes("store_credit") ||
+        normalized.includes("store credit") ||
+        normalized.includes("voucher") ||
+        normalized.includes("crédito do cliente") ||
+        normalized.includes("credito do cliente") ||
+        normalized.includes("crédito de cliente") ||
+        normalized.includes("credito de cliente") ||
+        normalized.includes("crédito cliente") ||
+        normalized.includes("credito cliente") ||
+        normalized.includes("crédito em loja") ||
+        normalized.includes("credito em loja") ||
+        normalized.includes("crédito na loja") ||
+        normalized.includes("credito na loja") ||
+        normalized.includes("crédito de troca") ||
+        normalized.includes("credito de troca")
+    const providerIsMP =
+        !isStoreCreditOrSubscription &&
+        (!!provider?.toLowerCase().includes("mercado pago") ||
+            normalized.includes("mercado pago") ||
+            normalized.includes("mercadopago"))
     const isMultipleMethods = normalized.includes("multiplos") || normalized.includes("múltiplos")
     const { icons, colorClass } = resolveIcons(normalized, providerIsMP && !isMultipleMethods)
 

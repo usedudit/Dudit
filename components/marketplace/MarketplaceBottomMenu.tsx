@@ -12,6 +12,9 @@ import {
     TargetIcon
 } from "@/lib/icons"
 import BottomSheet from "@/components/BottomSheet"
+import { NotificationBell } from "@/components/notifications/NotificationBell"
+import { NotificationsSheet } from "@/components/notifications/NotificationsSheet"
+import { useNotifications } from "@/hooks/use-notifications"
 import { getUserInitials, getAvatarColor } from "@/lib/utils/UserProfileImage"
 import { useCollectionDetailMenu } from "@/lib/collection-detail-menu"
 import { useUserSession } from "@/hooks/use-user-session"
@@ -70,6 +73,10 @@ export function MarketplaceBottomMenu() {
     const [isMenuOpen, setIsMenuOpen] = useState(false)
     const [citySlug, setCitySlug] = useState<string | null>(null)
     const collectionMenu = useCollectionDetailMenu()
+    // Controller no nível do componente: o sino vive dentro da BottomSheet do
+    // menu, que desmonta ao navegar/fechar. Se o estado ficasse no botão, a
+    // sheet de notificações fecharia junto com o menu.
+    const notifications = useNotifications()
 
     useAddressSync(useCallback((_id, payload) => {
         if (payload?.citySlug) {
@@ -287,6 +294,9 @@ export function MarketplaceBottomMenu() {
                                     )}
                                 </div>
                             </div>
+                            <div className="ml-2 shrink-0" onClick={() => setIsMenuOpen(false)}>
+                                <NotificationBell variant="marketplace" controller={notifications} showSheet={false} />
+                            </div>
                         </div>
 
                         {/* Navigation Group 1: Activity */}
@@ -321,6 +331,12 @@ export function MarketplaceBottomMenu() {
                     </div>
                 </BottomSheet>
             )}
+
+            <NotificationsSheet
+                isOpen={notifications.panelOpen}
+                onClose={() => notifications.setPanelOpen(false)}
+                notifications={notifications}
+            />
         </>
     )
 }

@@ -70,7 +70,7 @@ export function NotificationsSheet({ isOpen, onClose, notifications }: Notificat
   )
 
   if (isMobile) {
-    // Use BottomSheet's built-in settleMs (600ms) to prevent immediate close during entrance animation
+    // settleMs maior: evita que um toque durante a animação de entrada vire swipe-to-dismiss
     return (
       <BottomSheet isOpen={isOpen} onClose={onClose} settleMs={600}>
         {content}

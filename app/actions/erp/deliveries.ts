@@ -13,6 +13,7 @@ import {
   geocodeAddress,
 } from "@/lib/services/location.service"
 import { revalidatePath, revalidateTag } from "next/cache"
+import { after } from "next/server"
 import { DASHBOARD_TAGS } from "@/lib/data/dashboard"
 import { sanitizeNotes } from "@/lib/input-validator"
 import { getAdminClient } from "@/lib/supabase/admin"
@@ -75,6 +76,23 @@ function revalidateDeliveryDashboard(partnerId: string, deliveryId?: string) {
   revalidatePath("/erp/pedidos")
   revalidatePath("/erp/logistica")
   revalidatePath("/pedidos")
+}
+
+/**
+ * Lightweight cache invalidation for status mutations where the client already
+ * applies optimistic updates. Avoids calling revalidatePath("/erp/entregas"),
+ * which would force Next.js to synchronously re-render the entire ERPLayout +
+ * /erp/entregas RSC tree before returning the Server Action response.
+ */
+function revalidateDeliveryStatusTags(partnerId: string, deliveryId?: string) {
+  revalidateTag(DASHBOARD_TAGS.general(partnerId), "max")
+  revalidateTag(DASHBOARD_TAGS.financial(partnerId), "max")
+  revalidateTag(DASHBOARD_TAGS.operations(partnerId), "max")
+  revalidateTag(TAGS.deliveries(partnerId), { expire: 0 })
+  revalidateTag(TAGS.orders(partnerId), "max")
+  if (deliveryId) {
+    revalidateTag(`delivery-${deliveryId}`, { expire: 0 })
+  }
 }
 
 const DUDIT_NETWORK_EXPIRATION_MS = 15 * 60 * 1000
@@ -355,15 +373,8 @@ async function enforceDeliveryPlanAccess(partnerId: string, orderCount: number) 
   return { allowed: true as const, maxOrders: rule.maxOrders, planSlug: plan.slug }
 }
 
-async function enforcePlanOnExistingDelivery(partnerId: string, deliveryId: string, fallbackOrderCount = 1) {
-  const supabase = await getSupabaseServerClient()
-  const { data: links } = await supabase
-    .from("delivery_orders")
-    .select("id")
-    .eq("delivery_id", deliveryId)
-
-  const currentOrderCount = (links || []).length || fallbackOrderCount
-  return enforceDeliveryPlanAccess(partnerId, currentOrderCount)
+async function enforcePlanOnExistingDelivery(partnerId: string, _deliveryId: string, fallbackOrderCount = 1) {
+  return enforceDeliveryPlanAccess(partnerId, fallbackOrderCount)
 }
 
 function normalizeDeliveryStatus(status: string | null | undefined): DeliveryStatusValue {
@@ -3052,21 +3063,38 @@ export async function getERPDeliveryPlanAccessAction(partnerId: string) {
     bypassOtp?: boolean
     bypassReason?: string
   }) {
-    const user = await requireUser()
-    const actor = await getDeliveryActorScope(params.partnerId)
-    await requirePartnerRouteAccess(params.partnerId, "logistics", { specificPermission: "can_update_delivery_status" })
-    const planCheck = await enforcePlanOnExistingDelivery(params.partnerId, params.deliveryId)
-    if (!planCheck.allowed) return { success: false as const, error: planCheck.error }
-    const supabase = await getSupabaseServerClient()
+    const nextStatus = normalizeDeliveryStatus(params.status)
+    const allowed = new Set<DeliveryStatusValue>(["pending", "not_sent", "preparing", "pickup_available", "sent", "delivered", "cancelled", "delivery_failed"])
+    if (!allowed.has(nextStatus)) {
+      return { success: false as const, error: "Status de entrega inválido." }
+    }
 
-    const { data: currentDelivery } = await supabase
-      .from("deliveries")
-      .select("id, delivery_person_id, status, departure_time, started_at, delivered_at, completed_at")
-      .eq("id", params.deliveryId)
-      .eq("partner_id", params.partnerId)
-      .maybeSingle()
+    const admin = getAdminClient()
+
+    const [actor, planCheck, deliveryRes, linksRes] = await Promise.all([
+      getDeliveryActorScope(params.partnerId, "can_update_delivery_status"),
+      enforceDeliveryPlanAccess(params.partnerId, 1),
+      admin
+        .from("deliveries")
+        .select("id, delivery_person_id, partner_id, status, departure_time, started_at, delivered_at, completed_at")
+        .eq("id", params.deliveryId)
+        .eq("partner_id", params.partnerId)
+        .maybeSingle(),
+      admin
+        .from("delivery_orders")
+        .select("order_id, orders(id, total_amount, situation, delivery_status, delivery_type, delivery_breakdown, partner_id, buyer_id, customer_id, order_source, delivery_fee, store_id)")
+        .eq("delivery_id", params.deliveryId),
+    ])
+
+    if (!planCheck.allowed) return { success: false as const, error: planCheck.error }
+
+    const currentDelivery = deliveryRes.data
     if (!currentDelivery?.id) return { success: false as const, error: "Entrega não encontrada." }
+
     if (actor.roleId === "delivery") {
+      if (nextStatus === "cancelled") {
+        return { success: false as const, error: "Entregadores não têm permissão para cancelar entregas." }
+      }
       const isAssigned = await isDeliveryAssignedToDriver({
         deliveryId: params.deliveryId,
         deliveryPersonId: currentDelivery.delivery_person_id,
@@ -3077,76 +3105,94 @@ export async function getERPDeliveryPlanAccessAction(partnerId: string) {
       }
     }
 
-    const nextStatus = normalizeDeliveryStatus(params.status)
-    const allowed = new Set<DeliveryStatusValue>(["pending", "not_sent", "preparing", "pickup_available", "sent", "delivered", "cancelled", "delivery_failed"])
-    if (!allowed.has(nextStatus)) {
-      return { success: false as const, error: "Status de entrega inválido." }
-    }
-    if (actor.roleId === "delivery" && nextStatus === "cancelled") {
-      return { success: false as const, error: "Entregadores não têm permissão para cancelar entregas." }
-    }
+    const links = (linksRes.data || []) as any[]
+    const orderIds = links.map((l: any) => l?.order_id).filter(Boolean) as string[]
 
     // Se estiver marcando como entregue, verificar se exige código de confirmação
-    if (nextStatus === "delivered") {
-      const { data: dOrders } = await supabase
-        .from("delivery_orders")
-        .select("order_id")
-        .eq("delivery_id", params.deliveryId)
+    if (nextStatus === "delivered" && orderIds.length > 0) {
+      const [otpService, groupAssignmentRes, settingsRes] = await Promise.all([
+        import("@/lib/services/delivery-otp.service"),
+        admin
+          .from("delivery_assignments")
+          .select("id, status, driver_id")
+          .eq("delivery_id", params.deliveryId)
+          .neq("status", "cancelled")
+          .order("created_at", { ascending: false })
+          .limit(1),
+        admin
+          .from("delivery_settings")
+          .select("otp_min_order_amount")
+          .eq("partner_id", params.partnerId)
+          .maybeSingle(),
+      ])
 
-      const orderIds = (dOrders || []).map((o: any) => o.order_id).filter(Boolean)
-      if (orderIds.length > 0) {
-        const { doesOrderRequireDeliveryOtp, verifyAndConsumeDeliveryOtp, bypassDeliveryOtp } = await import("@/lib/services/delivery-otp.service")
-        const otpRequiredOrderIds: string[] = []
-        for (const oId of orderIds) {
-          const req = await doesOrderRequireDeliveryOtp(oId)
-          if (req.requiresOtp) {
-            otpRequiredOrderIds.push(oId)
+      const { doesOrderRequireDeliveryOtp, verifyAndConsumeDeliveryOtp, bypassDeliveryOtp } = otpService
+      const groupAssignment = groupAssignmentRes.data?.[0] || null
+      const threshold = settingsRes.data?.otp_min_order_amount != null ? Number(settingsRes.data.otp_min_order_amount) : null
+
+      const otpChecks = await Promise.all(
+        links.map(async (link: any) => {
+          const oId = link?.order_id
+          if (!oId) return null
+          const orderData = Array.isArray(link.orders) ? link.orders[0] : link.orders
+          const req = await doesOrderRequireDeliveryOtp(oId, {
+            adminClient: admin,
+            orderData: orderData || undefined,
+            deliveryId: params.deliveryId,
+            deliveryData: currentDelivery,
+            hasDeliveryGroupAssignment: Boolean(groupAssignment),
+            deliveryGroupAssignmentDriverId: groupAssignment?.driver_id ?? null,
+            deliverySettingsThreshold: threshold,
+          })
+          return req.requiresOtp ? String(oId) : null
+        })
+      )
+      const otpRequiredOrderIds = otpChecks.filter(Boolean) as string[]
+
+      if (otpRequiredOrderIds.length > 0) {
+        const isOwnerOrAdmin = actor.roleId === "owner" || actor.roleId === "admin" || (actor as any).isOwnerOrAdmin
+        if (params.bypassOtp) {
+          if (!isOwnerOrAdmin) {
+            return {
+              success: false as const,
+              error: "Apenas administradores e proprietários podem bypassar o código de entrega.",
+            }
           }
-        }
-
-        if (otpRequiredOrderIds.length > 0) {
-          const isOwnerOrAdmin = actor.roleId === "owner" || actor.roleId === "admin" || (actor as any).isOwnerOrAdmin
-          if (params.bypassOtp) {
-            if (!isOwnerOrAdmin) {
-              return {
-                success: false as const,
-                error: "Apenas administradores e proprietários podem bypassar o código de entrega.",
-              }
-            }
-            for (const oId of otpRequiredOrderIds) {
-              await bypassDeliveryOtp({
+          await Promise.all(
+            otpRequiredOrderIds.map((oId) =>
+              bypassDeliveryOtp({
                 orderId: oId,
-                bypassedByUserId: user.id,
+                bypassedByUserId: actor.userId,
                 reason: params.bypassReason || params.changeReason || "Bypass autorizado pelo administrador no ERP",
+                adminClient: admin,
               })
+            )
+          )
+        } else if (otpRequiredOrderIds.length === 1) {
+          if (!params.deliveryOtp) {
+            return {
+              success: false as const,
+              error: "Este pedido exige o código de confirmação de entrega de 6 dígitos fornecido pelo cliente.",
+              requiresOtp: true,
             }
-          } else {
-            if (otpRequiredOrderIds.length === 1) {
-              if (!params.deliveryOtp) {
-                return {
-                  success: false as const,
-                  error: "Este pedido exige o código de confirmação de entrega de 6 dígitos fornecido pelo cliente.",
-                  requiresOtp: true,
-                }
-              }
-              const verifyRes = await verifyAndConsumeDeliveryOtp({
-                orderId: otpRequiredOrderIds[0],
-                code: params.deliveryOtp,
-                confirmedByUserId: user.id,
-              })
-              if (!verifyRes.success) {
-                return {
-                  success: false as const,
-                  error: verifyRes.error || "Código de confirmação de entrega incorreto.",
-                }
-              }
-            } else if (otpRequiredOrderIds.length > 1) {
-              return {
-                success: false as const,
-                error: "Esta rota contém múltiplos pedidos que exigem código de confirmação. Confirme cada parada individualmente informando o respectivo código ou autorize o bypass administrativo.",
-                requiresOtp: true,
-              }
+          }
+          const verifyRes = await verifyAndConsumeDeliveryOtp({
+            orderId: otpRequiredOrderIds[0],
+            code: params.deliveryOtp,
+            confirmedByUserId: actor.userId,
+            adminClient: admin,
+          })
+          if (!verifyRes.success) {
+            return {
+              success: false as const,
+              error: verifyRes.error || "Código de confirmação de entrega incorreto.",
             }
+          }
+        } else if (otpRequiredOrderIds.length > 1) {
+          return {
+            success: false as const,
+            error: "Esta rota contém múltiplos pedidos que exigem código de confirmação. Confirme cada parada individualmente informando o respectivo código ou autorize o bypass administrativo.",
+            requiresOtp: true,
           }
         }
       }
@@ -3169,16 +3215,6 @@ export async function getERPDeliveryPlanAccessAction(partnerId: string) {
       patch.completed_at = null
     }
 
-    const admin = getAdminClient()
-
-    const { error } = await admin
-      .from("deliveries")
-      .update(patch)
-      .eq("id", params.deliveryId)
-      .eq("partner_id", params.partnerId)
-
-    if (error) return { success: false as const, error: error.message }
-
     const childPatch: Record<string, unknown> = {
       status: nextStatus,
     }
@@ -3187,6 +3223,11 @@ export async function getERPDeliveryPlanAccessAction(partnerId: string) {
     }
 
     const concurrentOps: PromiseLike<any>[] = [
+      admin
+        .from("deliveries")
+        .update(patch)
+        .eq("id", params.deliveryId)
+        .eq("partner_id", params.partnerId),
       admin.from("delivery_orders").update(childPatch).eq("delivery_id", params.deliveryId),
     ]
 
@@ -3199,12 +3240,6 @@ export async function getERPDeliveryPlanAccessAction(partnerId: string) {
           .in("status", ["available", "requested", "assigned"])
       )
     }
-
-    const { data: links } = await admin
-      .from("delivery_orders")
-      .select("order_id")
-      .eq("delivery_id", params.deliveryId)
-    const orderIds = (links || []).map((l: any) => l?.order_id).filter(Boolean)
 
     if (orderIds.length > 0) {
       const orderPatch: Record<string, unknown> = {
@@ -3223,116 +3258,122 @@ export async function getERPDeliveryPlanAccessAction(partnerId: string) {
       )
     }
 
-    await Promise.all(concurrentOps)
-
-    if ((nextStatus === "sent" || nextStatus === "delivered") && orderIds.length > 0) {
-      void syncDeliveredOrdersToErps({
-        partnerId: params.partnerId,
-        orderIds,
-        nextStatus,
-        actorUserId: user?.id || null,
-      }).catch(() => {})
+    const [deliveryUpdateRes] = await Promise.all(concurrentOps)
+    if (deliveryUpdateRes?.error) {
+      return { success: false as const, error: deliveryUpdateRes.error.message }
     }
 
-    const logPromises: Promise<any>[] = [
-      logDeliveryEvent({
-        partnerId: params.partnerId,
-        actorUserId: user?.id || null,
-        deliveryId: params.deliveryId,
-        actionType: "delivery_status_changed",
-        changeLines: [
-          nextStatus === "sent"
-            ? "Entrega iniciada"
-            : nextStatus === "delivered"
-              ? "Entrega concluída"
-              : nextStatus === "cancelled"
-                ? "Entrega cancelada"
-                : "Status da entrega alterado",
-          ...(params.changeReason ? [`Motivo: ${params.changeReason}`] : []),
-        ],
-        metadata: { oldStatus: String(currentDelivery.status || ""), newStatus: nextStatus },
-      }),
-    ]
+    const actorUserId = actor.userId || null
+    const deliveryFeeTotal = links.reduce((sum: number, row: any) => {
+      const ord = Array.isArray(row?.orders) ? row.orders[0] : row?.orders
+      return sum + Number(ord?.delivery_fee || 0)
+    }, 0)
+    const firstOrder = links[0] ? (Array.isArray(links[0].orders) ? links[0].orders[0] : links[0].orders) : null
+    const deliveryStoreId = firstOrder?.store_id ?? null
 
-    for (const oid of orderIds) {
-      const orderStatusMsg = nextStatus === "sent"
-        ? "Pedido saiu para entrega (Em rota)"
-        : nextStatus === "delivered"
-          ? "Pedido entregue ao destinatário com sucesso"
-          : nextStatus === "cancelled"
-            ? "Entrega do pedido cancelada"
-            : `Status de entrega alterado para ${getDeliveryStatusHumanLabel(nextStatus)}`
-      const orderChangeLines = [orderStatusMsg]
-      if (params.changeReason?.trim()) {
-        orderChangeLines.push(`Motivo: ${params.changeReason.trim()}`)
+    after(async () => {
+      const bgTasks: Promise<any>[] = []
+
+      if ((nextStatus === "sent" || nextStatus === "delivered") && orderIds.length > 0) {
+        bgTasks.push(
+          syncDeliveredOrdersToErps({
+            partnerId: params.partnerId,
+            orderIds,
+            nextStatus,
+            actorUserId,
+          }).catch(() => {})
+        )
       }
-      logPromises.push(
-        logOrderDeliveryEvent({
+
+      bgTasks.push(
+        logDeliveryEvent({
           partnerId: params.partnerId,
-          actorUserId: user?.id || null,
-          orderId: oid,
-          actionType: `delivery_${nextStatus}`,
-          changeLines: orderChangeLines,
-          metadata: { deliveryId: params.deliveryId, status: nextStatus },
-        })
+          actorUserId,
+          deliveryId: params.deliveryId,
+          actionType: "delivery_status_changed",
+          changeLines: [
+            nextStatus === "sent"
+              ? "Entrega iniciada"
+              : nextStatus === "delivered"
+                ? "Entrega concluída"
+                : nextStatus === "cancelled"
+                  ? "Entrega cancelada"
+                  : "Status da entrega alterado",
+            ...(params.changeReason ? [`Motivo: ${params.changeReason}`] : []),
+          ],
+          metadata: { oldStatus: String(currentDelivery.status || ""), newStatus: nextStatus },
+        }).catch(() => {})
       )
-    }
 
-    void Promise.allSettled(logPromises).catch(() => {})
+      for (const oid of orderIds) {
+        const orderStatusMsg = nextStatus === "sent"
+          ? "Pedido saiu para entrega (Em rota)"
+          : nextStatus === "delivered"
+            ? "Pedido entregue ao destinatário com sucesso"
+            : nextStatus === "cancelled"
+              ? "Entrega do pedido cancelada"
+              : `Status de entrega alterado para ${getDeliveryStatusHumanLabel(nextStatus)}`
+        const orderChangeLines = [orderStatusMsg]
+        if (params.changeReason?.trim()) {
+          orderChangeLines.push(`Motivo: ${params.changeReason.trim()}`)
+        }
+        bgTasks.push(
+          logOrderDeliveryEvent({
+            partnerId: params.partnerId,
+            actorUserId,
+            orderId: oid,
+            actionType: `delivery_${nextStatus}`,
+            changeLines: orderChangeLines,
+            metadata: { deliveryId: params.deliveryId, status: nextStatus },
+          }).catch(() => {})
+        )
+      }
 
-    import("@/lib/services/whatsapp-automation.service")
-      .then(({ onDeliveryStatusChanged }) =>
-        onDeliveryStatusChanged(
-          { partner_id: params.partnerId, id: params.deliveryId, delivery_id: params.deliveryId },
-          nextStatus,
-        ),
+      bgTasks.push(
+        import("@/lib/services/whatsapp-automation.service")
+          .then(({ onDeliveryStatusChanged }) =>
+            onDeliveryStatusChanged(
+              { partner_id: params.partnerId, id: params.deliveryId, delivery_id: params.deliveryId },
+              nextStatus,
+            ),
+          )
+          .catch(console.error)
       )
-      .catch(console.error)
 
-    if (params.status === "delivered" && currentDelivery.delivery_person_id) {
-      const { data: deliveryOrders } = await supabase
-        .from("delivery_orders")
-        .select("orders(delivery_fee, store_id)")
-        .eq("delivery_id", params.deliveryId)
+      if (params.status === "delivered" && currentDelivery.delivery_person_id) {
+        bgTasks.push(
+          createCommissionExpenseForEntity({
+            supabase: admin,
+            partnerId: params.partnerId,
+            storeId: deliveryStoreId,
+            partnerUserId: String(currentDelivery.delivery_person_id),
+            role: "delivery",
+            deliveryFee: deliveryFeeTotal,
+            entityType: "delivery",
+            entityId: params.deliveryId,
+            createdByUserId: actorUserId,
+          }).catch(console.error)
+        )
+      }
 
-      const deliveryFeeTotal = (deliveryOrders || []).reduce((sum: number, row: any) => {
-        return sum + Number(row?.orders?.delivery_fee || 0)
-      }, 0)
-      const deliveryStoreId = (deliveryOrders?.[0] as any)?.orders?.store_id ?? null
+      if (params.status === "cancelled" && currentDelivery.delivery_person_id) {
+        bgTasks.push(
+          reverseCommissionForEntity({
+            supabase: admin,
+            partnerId: params.partnerId,
+            storeId: deliveryStoreId,
+            entityType: "delivery",
+            entityId: params.deliveryId,
+            partnerUserId: String(currentDelivery.delivery_person_id),
+            createdByUserId: actorUserId,
+          }).catch(console.error)
+        )
+      }
 
-      await createCommissionExpenseForEntity({
-        supabase,
-        partnerId: params.partnerId,
-        storeId: deliveryStoreId,
-        partnerUserId: String(currentDelivery.delivery_person_id),
-        role: "delivery",
-        deliveryFee: deliveryFeeTotal,
-        entityType: "delivery",
-        entityId: params.deliveryId,
-        createdByUserId: user.id,
-      })
-    }
+      await Promise.allSettled(bgTasks)
+    })
 
-    if (params.status === "cancelled" && currentDelivery.delivery_person_id) {
-      const { data: cancelledOrderRows } = await supabase
-        .from("delivery_orders")
-        .select("orders(store_id)")
-        .eq("delivery_id", params.deliveryId)
-        .limit(1)
-      const cancelledStoreId = (cancelledOrderRows?.[0] as any)?.orders?.store_id ?? null
-
-      await reverseCommissionForEntity({
-        supabase,
-        partnerId: params.partnerId,
-        storeId: cancelledStoreId,
-        entityType: "delivery",
-        entityId: params.deliveryId,
-        partnerUserId: String(currentDelivery.delivery_person_id),
-        createdByUserId: user.id,
-      })
-    }
-
-    revalidateDeliveryDashboard(params.partnerId, params.deliveryId)
+    revalidateDeliveryStatusTags(params.partnerId, params.deliveryId)
     return { success: true as const }
   }
 
@@ -3664,21 +3705,35 @@ export async function updateERPSingleOrderDeliveryStatusAction(params: {
   bypassOtp?: boolean
   bypassReason?: string
 }) {
+  const nextStatus = normalizeDeliveryStatus(params.status)
+  const allowed = new Set<DeliveryStatusValue>(["pending", "not_sent", "preparing", "pickup_available", "sent", "delivered", "cancelled", "delivery_failed"])
+  if (!allowed.has(nextStatus)) {
+    return { success: false as const, error: "Status de entrega inválido." }
+  }
 
-  const user = await requireUser()
-  const actor = await getDeliveryActorScope(params.partnerId)
-  await requirePartnerRouteAccess(params.partnerId, "logistics", { specificPermission: "can_update_delivery_status" })
-  const supabase = await getSupabaseServerClient()
+  const admin = getAdminClient()
 
-  const { data: currentDelivery } = await supabase
-    .from("deliveries")
-    .select("id, delivery_person_id, status")
-    .eq("id", params.deliveryId)
-    .eq("partner_id", params.partnerId)
-    .maybeSingle()
+  const [actor, deliveryRes, allLinksRes] = await Promise.all([
+    getDeliveryActorScope(params.partnerId, "can_update_delivery_status"),
+    admin
+      .from("deliveries")
+      .select("id, delivery_person_id, partner_id, status")
+      .eq("id", params.deliveryId)
+      .eq("partner_id", params.partnerId)
+      .maybeSingle(),
+    admin
+      .from("delivery_orders")
+      .select("order_id, status, orders(id, total_amount, situation, delivery_status, delivery_type, delivery_breakdown, partner_id, buyer_id, customer_id, order_source, delivery_fee, store_id)")
+      .eq("delivery_id", params.deliveryId),
+  ])
 
+  const currentDelivery = deliveryRes.data
   if (!currentDelivery?.id) return { success: false as const, error: "Entrega não encontrada." }
+
   if (actor.roleId === "delivery") {
+    if (nextStatus === "cancelled") {
+      return { success: false as const, error: "Entregadores não têm permissão para cancelar entregas." }
+    }
     const isAssigned = await isDeliveryAssignedToDriver({
       deliveryId: params.deliveryId,
       deliveryPersonId: currentDelivery.delivery_person_id,
@@ -3689,19 +3744,42 @@ export async function updateERPSingleOrderDeliveryStatusAction(params: {
     }
   }
 
-  const nextStatus = normalizeDeliveryStatus(params.status)
-  const allowed = new Set<DeliveryStatusValue>(["pending", "not_sent", "preparing", "pickup_available", "sent", "delivered", "cancelled", "delivery_failed"])
-  if (!allowed.has(nextStatus)) {
-    return { success: false as const, error: "Status de entrega inválido." }
-  }
-  if (actor.roleId === "delivery" && nextStatus === "cancelled") {
-    return { success: false as const, error: "Entregadores não têm permissão para cancelar entregas." }
-  }
+  const allLinks = (allLinksRes.data || []) as any[]
+  const targetLink = allLinks.find((l: any) => String(l?.order_id) === String(params.orderId))
+  const targetOrderData = targetLink ? (Array.isArray(targetLink.orders) ? targetLink.orders[0] : targetLink.orders) : undefined
 
   // Se estiver marcando pedido como entregue, verificar se exige código de confirmação
   if (nextStatus === "delivered") {
-    const { doesOrderRequireDeliveryOtp, verifyAndConsumeDeliveryOtp, bypassDeliveryOtp } = await import("@/lib/services/delivery-otp.service")
-    const requirement = await doesOrderRequireDeliveryOtp(params.orderId)
+    const [otpService, groupAssignmentRes, settingsRes] = await Promise.all([
+      import("@/lib/services/delivery-otp.service"),
+      admin
+        .from("delivery_assignments")
+        .select("id, status, driver_id")
+        .eq("delivery_id", params.deliveryId)
+        .neq("status", "cancelled")
+        .order("created_at", { ascending: false })
+        .limit(1),
+      admin
+        .from("delivery_settings")
+        .select("otp_min_order_amount")
+        .eq("partner_id", params.partnerId)
+        .maybeSingle(),
+    ])
+
+    const { doesOrderRequireDeliveryOtp, verifyAndConsumeDeliveryOtp, bypassDeliveryOtp } = otpService
+    const groupAssignment = groupAssignmentRes.data?.[0] || null
+    const threshold = settingsRes.data?.otp_min_order_amount != null ? Number(settingsRes.data.otp_min_order_amount) : null
+
+    const requirement = await doesOrderRequireDeliveryOtp(params.orderId, {
+      adminClient: admin,
+      orderData: targetOrderData || undefined,
+      deliveryId: params.deliveryId,
+      deliveryData: currentDelivery,
+      hasDeliveryGroupAssignment: Boolean(groupAssignment),
+      deliveryGroupAssignmentDriverId: groupAssignment?.driver_id ?? null,
+      deliverySettingsThreshold: threshold,
+    })
+
     if (requirement.requiresOtp) {
       const isOwnerOrAdmin = actor.roleId === "owner" || actor.roleId === "admin" || (actor as any).isOwnerOrAdmin
       if (params.bypassOtp) {
@@ -3713,8 +3791,9 @@ export async function updateERPSingleOrderDeliveryStatusAction(params: {
         }
         await bypassDeliveryOtp({
           orderId: params.orderId,
-          bypassedByUserId: user.id,
+          bypassedByUserId: actor.userId,
           reason: params.bypassReason || params.changeReason || "Bypass autorizado pelo administrador no ERP",
+          adminClient: admin,
         })
       } else {
         if (!params.deliveryOtp) {
@@ -3728,7 +3807,8 @@ export async function updateERPSingleOrderDeliveryStatusAction(params: {
         const verifyRes = await verifyAndConsumeDeliveryOtp({
           orderId: params.orderId,
           code: params.deliveryOtp,
-          confirmedByUserId: user.id,
+          confirmedByUserId: actor.userId,
+          adminClient: admin,
         })
 
         if (!verifyRes.success) {
@@ -3742,17 +3822,15 @@ export async function updateERPSingleOrderDeliveryStatusAction(params: {
   }
 
   const nowIso = new Date().toISOString()
+  const childStatus = nextStatus === "cancelled" ? "cancelled" : nextStatus
   const childPatch: Record<string, unknown> = {
-    status: nextStatus === "cancelled" ? "cancelled" : nextStatus,
-  }
-  if (nextStatus === "delivered") {
-    childPatch.delivered_at = nowIso
-  } else {
-    childPatch.delivered_at = null
+    status: childStatus,
+    delivered_at: nextStatus === "delivered" ? nowIso : null,
   }
 
+  const normalizedOrderDeliveryStatus = nextStatus === "pending" ? "not_sent" : nextStatus
   const orderPatch: Record<string, unknown> = {
-    delivery_status: nextStatus === "pending" ? "not_sent" : nextStatus,
+    delivery_status: normalizedOrderDeliveryStatus,
   }
   if (nextStatus === "sent") {
     orderPatch.delivery_departure_at = nowIso
@@ -3763,74 +3841,23 @@ export async function updateERPSingleOrderDeliveryStatusAction(params: {
     orderPatch.delivery_completed_at = nowIso
   }
 
-  const admin = getAdminClient()
+  // Derive parent delivery status in-memory from already-fetched links so all 3 updates run in parallel
+  const updatedLinksForResolution = allLinks.map((link: any) => {
+    const ord = Array.isArray(link.orders) ? link.orders[0] : link.orders
+    if (String(link.order_id) === String(params.orderId)) {
+      return {
+        status: childStatus,
+        orders: ord ? { ...ord, delivery_status: normalizedOrderDeliveryStatus } : { delivery_status: normalizedOrderDeliveryStatus },
+      }
+    }
+    return { status: link.status, orders: ord }
+  })
 
-  const [linkRes, orderRes] = await Promise.all([
-    admin
-      .from("delivery_orders")
-      .update(childPatch)
-      .eq("delivery_id", params.deliveryId)
-      .eq("order_id", params.orderId),
-    admin
-      .from("orders")
-      .update(orderPatch)
-      .eq("id", params.orderId)
-      .eq("partner_id", params.partnerId),
-  ])
-
-  if (linkRes.error) return { success: false as const, error: linkRes.error.message }
-  if (orderRes.error) return { success: false as const, error: orderRes.error.message }
-
-  if (nextStatus === "sent" || nextStatus === "delivered") {
-    void syncDeliveredOrdersToErps({
-      partnerId: params.partnerId,
-      orderIds: [params.orderId],
-      nextStatus,
-      actorUserId: user?.id || null,
-    }).catch(() => {})
-  }
-
-  let changeMsg = nextStatus === "delivered"
-    ? "Pedido entregue ao destinatário com sucesso"
-    : nextStatus === "delivery_failed"
-      ? "Tentativa de entrega do pedido falhou"
-      : `Status de entrega do pedido alterado para ${getDeliveryStatusHumanLabel(nextStatus)}`
-
-  if (params.changeReason?.trim()) {
-    changeMsg += ` (Motivo: ${params.changeReason.trim()})`
-  }
-
-  // Non-blocking logs
-  void Promise.allSettled([
-    logDeliveryEvent({
-      partnerId: params.partnerId,
-      actorUserId: user?.id || null,
-      deliveryId: params.deliveryId,
-      actionType: "order_delivery_status_changed",
-      changeLines: [changeMsg],
-      metadata: { orderId: params.orderId, newStatus: nextStatus },
-    }),
-    logOrderDeliveryEvent({
-      partnerId: params.partnerId,
-      actorUserId: user?.id || null,
-      orderId: params.orderId,
-      actionType: `delivery_${nextStatus}`,
-      changeLines: [changeMsg],
-      metadata: { deliveryId: params.deliveryId, status: nextStatus },
-    }),
-  ]).catch(() => {})
-
-  // Derive and sync parent delivery status from all linked orders
-  const { data: allLinks } = await admin
-    .from("delivery_orders")
-    .select("status, orders(delivery_status, situation)")
-    .eq("delivery_id", params.deliveryId)
-
-  const resolvedParentStatus = resolveEffectiveDeliveryStatus(currentDelivery.status, (allLinks || []) as any)
+  const resolvedParentStatus = resolveEffectiveDeliveryStatus(currentDelivery.status, updatedLinksForResolution as any)
   const dbDeliveryStatus = resolvedParentStatus === "partially_delivered"
     ? "sent"
     : (resolvedParentStatus === "not_sent" ? "pending" : resolvedParentStatus)
-  let resultingDeliveryStatus = resolvedParentStatus
+  const resultingDeliveryStatus = resolvedParentStatus
 
   const deliveryPatch: Record<string, unknown> = { status: dbDeliveryStatus }
   if (dbDeliveryStatus === "sent") {
@@ -3846,36 +3873,96 @@ export async function updateERPSingleOrderDeliveryStatusAction(params: {
     deliveryPatch.completed_at = null
   }
 
-  await admin
-    .from("deliveries")
-    .update(deliveryPatch)
-    .eq("id", params.deliveryId)
-
-  if (dbDeliveryStatus === "delivered" && currentDelivery.delivery_person_id) {
-    const { data: deliveryOrders } = await admin
+  const [linkRes, orderRes] = await Promise.all([
+    admin
       .from("delivery_orders")
-      .select("orders(delivery_fee, store_id)")
+      .update(childPatch)
       .eq("delivery_id", params.deliveryId)
+      .eq("order_id", params.orderId),
+    admin
+      .from("orders")
+      .update(orderPatch)
+      .eq("id", params.orderId)
+      .eq("partner_id", params.partnerId),
+    admin
+      .from("deliveries")
+      .update(deliveryPatch)
+      .eq("id", params.deliveryId)
+      .eq("partner_id", params.partnerId),
+  ])
 
-    const deliveryFeeTotal = (deliveryOrders || []).reduce((sum: number, row: any) => {
-      return sum + Number(row?.orders?.delivery_fee || 0)
-    }, 0)
-    const deliveryStoreId = (deliveryOrders?.[0] as any)?.orders?.store_id ?? null
+  if (linkRes.error) return { success: false as const, error: linkRes.error.message }
+  if (orderRes.error) return { success: false as const, error: orderRes.error.message }
 
-    await createCommissionExpenseForEntity({
-      supabase,
-      partnerId: params.partnerId,
-      storeId: deliveryStoreId,
-      partnerUserId: String(currentDelivery.delivery_person_id),
-      role: "delivery",
-      deliveryFee: deliveryFeeTotal,
-      entityType: "delivery",
-      entityId: params.deliveryId,
-      createdByUserId: user.id,
-    })
+  const actorUserId = actor.userId || null
+  let changeMsg = nextStatus === "delivered"
+    ? "Pedido entregue ao destinatário com sucesso"
+    : nextStatus === "delivery_failed"
+      ? "Tentativa de entrega do pedido falhou"
+      : `Status de entrega do pedido alterado para ${getDeliveryStatusHumanLabel(nextStatus)}`
+
+  if (params.changeReason?.trim()) {
+    changeMsg += ` (Motivo: ${params.changeReason.trim()})`
   }
 
-  revalidateDeliveryDashboard(params.partnerId, params.deliveryId)
+  const deliveryFeeTotal = allLinks.reduce((sum: number, row: any) => {
+    const ord = Array.isArray(row?.orders) ? row.orders[0] : row?.orders
+    return sum + Number(ord?.delivery_fee || 0)
+  }, 0)
+  const firstOrder = allLinks[0] ? (Array.isArray(allLinks[0].orders) ? allLinks[0].orders[0] : allLinks[0].orders) : null
+  const deliveryStoreId = firstOrder?.store_id ?? null
+
+  after(async () => {
+    const bgTasks: Promise<any>[] = [
+      logDeliveryEvent({
+        partnerId: params.partnerId,
+        actorUserId,
+        deliveryId: params.deliveryId,
+        actionType: "order_delivery_status_changed",
+        changeLines: [changeMsg],
+        metadata: { orderId: params.orderId, newStatus: nextStatus },
+      }).catch(() => {}),
+      logOrderDeliveryEvent({
+        partnerId: params.partnerId,
+        actorUserId,
+        orderId: params.orderId,
+        actionType: `delivery_${nextStatus}`,
+        changeLines: [changeMsg],
+        metadata: { deliveryId: params.deliveryId, status: nextStatus },
+      }).catch(() => {}),
+    ]
+
+    if (nextStatus === "sent" || nextStatus === "delivered") {
+      bgTasks.push(
+        syncDeliveredOrdersToErps({
+          partnerId: params.partnerId,
+          orderIds: [params.orderId],
+          nextStatus,
+          actorUserId,
+        }).catch(() => {})
+      )
+    }
+
+    if (dbDeliveryStatus === "delivered" && currentDelivery.delivery_person_id) {
+      bgTasks.push(
+        createCommissionExpenseForEntity({
+          supabase: admin,
+          partnerId: params.partnerId,
+          storeId: deliveryStoreId,
+          partnerUserId: String(currentDelivery.delivery_person_id),
+          role: "delivery",
+          deliveryFee: deliveryFeeTotal,
+          entityType: "delivery",
+          entityId: params.deliveryId,
+          createdByUserId: actorUserId,
+        }).catch(console.error)
+      )
+    }
+
+    await Promise.allSettled(bgTasks)
+  })
+
+  revalidateDeliveryStatusTags(params.partnerId, params.deliveryId)
   return { success: true as const, deliveryStatus: resultingDeliveryStatus }
 }
 

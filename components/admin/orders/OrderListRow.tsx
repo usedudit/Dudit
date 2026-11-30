@@ -8,6 +8,7 @@ import { formatCurrency, formatDate, formatTime } from "@/lib/utils"
 import { ReturnIcon, TruckIcon, StoreIcon, MoneyIcon, UserIcon, ShoppingCartIcon } from "@/lib/icons"
 import { getPaymentStatusMeta } from "@/lib/orders/status"
 import { getOrderDeliveryBadgeMeta } from "@/lib/orders/delivery-badge"
+import { resolveOrderPaymentIndicatorLabel } from "@/lib/orders/order-utils"
 
 interface ColumnDef {
     id: string
@@ -54,25 +55,7 @@ const OrderListRow = React.memo((
     const renderCellContent = (colId: string) => {
         switch (colId) {
             case "order_number": {
-                const breakdown = Array.isArray(order.payment_breakdown) ? order.payment_breakdown : []
-                const methodEntries = breakdown.filter((b: any) => b?.method && !b?.checkoutPricing)
-                const paidMethodEntries = methodEntries.filter((b: any) => Number(b?.amountReceived ?? b?.amount ?? 0) > 0.009)
-                const paidLabels = Array.from(new Set(paidMethodEntries.map((b: any) => String(b?.method || "").toLowerCase().trim()).filter(Boolean)))
-                let pmLabel: string | null = null
-
-                if (paidLabels.length > 1) {
-                    pmLabel = "Múltiplos meios"
-                } else if (paidMethodEntries.length === 1) {
-                    pmLabel = paidMethodEntries[0]?.method || order.payment_method || null
-                } else if (methodEntries.length === 1) {
-                    pmLabel = methodEntries[0]?.method || order.payment_method || null
-                } else {
-                    pmLabel = order.payment_method || null
-                }
-
-                if (pmLabel && methodEntries.length === 1 && methodEntries[0]?.installmentNumber > 1) {
-                    pmLabel = `${pmLabel} - ${methodEntries[0].installmentNumber}x`
-                }
+                const pmLabel = resolveOrderPaymentIndicatorLabel(order)
 
                 return (
                     <div className="flex items-center gap-3">

@@ -11,6 +11,8 @@ import { getUserInitials, getAvatarColor } from "@/lib/utils/UserProfileImage"
 import { useSidebar } from "@/lib/sidebar-context"
 import BottomSheet from "@/components/BottomSheet"
 import { NotificationBell } from "@/components/notifications/NotificationBell"
+import { NotificationsSheet } from "@/components/notifications/NotificationsSheet"
+import { useNotifications } from "@/hooks/use-notifications"
 import { Switch } from "../reusable/Switch"
 import { setMyDeliveryAvailabilityAction } from "@/app/actions/delivery-drivers"
 import { toast } from "@/hooks/use-notification"
@@ -68,6 +70,10 @@ export function DeliveryPortalHeader({
     const userInitials = userProfile?.initials || getUserInitials(userName)
     const avatarColor = userProfile?.avatarColor || getAvatarColor(userName)
     const [isProfileOpen, setIsProfileOpen] = useState(false)
+    // Controller no nível do header: o botão do mobile vive dentro da sheet do
+    // perfil, que desmonta ao abrir as notificações. Se o estado ficasse no
+    // botão, a sheet de notificações fecharia junto com o menu do perfil.
+    const notifications = useNotifications()
     const { setIsMobileOpen, headerOverride } = useSidebar()
     const searchParams = useSearchParams()
 
@@ -228,7 +234,7 @@ export function DeliveryPortalHeader({
                     <div className="flex items-center gap-3">
                         <DriverLocationBeacon isOnline={isOnline} />
                         <div className="hidden md:flex items-center gap-3">
-                            <NotificationBell variant="erp" />
+                            <NotificationBell variant="erp" controller={notifications} showSheet={false} />
                             <div className="h-6 w-px bg-brand-border dark:border-dark-border" />
                         </div>
 
@@ -345,7 +351,7 @@ export function DeliveryPortalHeader({
                             <p className="text-xs text-brand-inactive-text dark:text-dark-body truncate mt-0.5">{userEmail}</p>
                         </div>
                         <div className="shrink-0" onClick={() => setIsProfileOpen(false)}>
-                            <NotificationBell variant="erp" />
+                            <NotificationBell variant="erp" controller={notifications} showSheet={false} />
                         </div>
                     </div>
 
@@ -400,6 +406,11 @@ export function DeliveryPortalHeader({
                 </div>
             </BottomSheet>
 
+            <NotificationsSheet
+                isOpen={notifications.panelOpen}
+                onClose={() => notifications.setPanelOpen(false)}
+                notifications={notifications}
+            />
         </header>
     )
 }

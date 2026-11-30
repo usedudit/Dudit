@@ -514,6 +514,13 @@ export default function POSPage({ partnerId, activeStoreId, initialData, initial
         })
     }, [cart, shippingFee, otherCosts, discountVal, pdvPromotions, products])
 
+    const appliedPromotionNames = useMemo(() => {
+        if ((pricingResult.appliedPromotionIds || []).length === 0) return []
+        return pricingResult.appliedPromotionIds
+            .map((id) => pdvPromotions.find((p) => p.id === id)?.name || "")
+            .filter(Boolean)
+    }, [pricingResult.appliedPromotionIds, pdvPromotions])
+
     const displayedCart = useMemo(() => {
         const userItems = cart.filter(item => !(item as any).isGift)
         const giftItems = (pricingResult.appliedGiftProductIds || []).map((giftId, idx) => {
@@ -2081,6 +2088,8 @@ export default function POSPage({ partnerId, activeStoreId, initialData, initial
                                     discountInputValue={discountAmount}
                                     discountCouponCode={(appliedCouponCode || discountCouponCode || "").toString()}
                                     couponDiscountValue={appliedCouponDiscount}
+                                    promotionDiscountValue={pricingResult.promotionDiscountAmount}
+                                    appliedPromotionNames={appliedPromotionNames}
                                     shippingFee={shippingFee}
                                     otherCosts={otherCosts}
                                     total={total}
@@ -2203,6 +2212,8 @@ export default function POSPage({ partnerId, activeStoreId, initialData, initial
                                 discountInputValue={discountAmount}
                                 discountCouponCode={(appliedCouponCode || discountCouponCode || "").toString()}
                                 couponDiscountValue={appliedCouponDiscount}
+                                promotionDiscountValue={pricingResult.promotionDiscountAmount}
+                                appliedPromotionNames={appliedPromotionNames}
                                 shippingFee={shippingFee}
                                 otherCosts={otherCosts}
                                 total={total}

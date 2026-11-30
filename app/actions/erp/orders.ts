@@ -2860,6 +2860,21 @@ export async function createERPOrderAction(data: ERPOrderPayload) {
     item_discount_amount: pricingResult.itemDiscountAmount,
     campaign_discount_amount: pricingResult.campaignDiscountAmount,
     manual_discount_amount: pricingResult.manualDiscountAmount,
+    promotions_applied:
+      (pricingResult.appliedPromotionIds || []).length > 0
+        ? (pricingResult.appliedPromotionIds || []).map((id) => {
+            const p = filteredPromotions.find((promo) => promo.id === id);
+            return {
+              id,
+              name: p?.name || "Promoção",
+              type: p?.promotionType,
+              discount_amount:
+                p?.promotionType === "discount" || p?.promotionType === "buy_x_pay_y"
+                  ? pricingResult.promotionDiscountAmount
+                  : 0,
+            };
+          })
+        : null,
     payment_method_discount_amount: paymentMethodDiscountAmount,
     payment_method_extra_amount: paymentMethodExtraAmount,
     payment_method_interest_amount: paymentMethodInterestAmount,
@@ -8904,10 +8919,23 @@ export async function changeOrderPaymentMethodAction(input: ChangeOrderPaymentMe
     return { error: "O novo método de pagamento deve ser diferente do método atual." };
   }
 
-  // 5. Atualizar payment_breakdown
+  // 5. Atualizar payment_breakdown (preservando pernas já recebidas e crédito do cliente)
   let updatedBreakdown = Array.isArray(order.payment_breakdown) ? [...order.payment_breakdown] : [];
   if (updatedBreakdown.length > 0) {
     updatedBreakdown = updatedBreakdown.map((leg: any) => {
+      const legMethodNorm = String(leg?.method || "").trim().toLowerCase();
+      const isStoreCreditLeg =
+        legMethodNorm === "store_credit" ||
+        legMethodNorm === "store-credit" ||
+        legMethodNorm.includes("crédito do cliente") ||
+        legMethodNorm.includes("credito do cliente") ||
+        legMethodNorm.includes("crédito em loja") ||
+        legMethodNorm.includes("credito em loja") ||
+        legMethodNorm.includes("vale-compra") ||
+        legMethodNorm.includes("vale_compra");
+      if (isStoreCreditLeg && Number(leg.effectiveAmount ?? leg.amount ?? 0) > 0.009) {
+        return leg;
+      }
       if (Number(leg.amountReceived || 0) <= 0.009) {
         return {
           ...leg,
@@ -8933,13 +8961,12 @@ export async function changeOrderPaymentMethodAction(input: ChangeOrderPaymentMe
     ];
   }
 
-  // 6. Atualizar tabela orders
+  // 6. Atualizar tabela orders (payment_method_id vive nas pernas de payment_breakdown, não em orders)
   const nowIso = new Date().toISOString();
   const { error: updateError } = await supabase
     .from("orders")
     .update({
       payment_method: formattedNewMethod,
-      payment_method_id: newPaymentMethodId || null,
       payment_breakdown: updatedBreakdown,
       updated_at: nowIso,
     })

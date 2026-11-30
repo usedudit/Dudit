@@ -2628,6 +2628,24 @@ export function CheckoutPageClient() {
                         <span>+{formatCurrency(paymentPreview.fixedFeeAmount)}</span>
                     </div>
                 )}
+                {Number(checkoutAmounts?.promotionDiscountAmount || 0) >= 0.01 && (
+                    <div className="flex justify-between items-center text-sm font-medium text-brand-green">
+                        <span className="flex items-center gap-1.5">
+                            <span>Desconto de promoção</span>
+                            {(checkoutAmounts?.appliedPromotions?.length ?? 0) > 0 && (
+                                <Tooltip
+                                    text={checkoutAmounts!.appliedPromotions
+                                        .map((p) => p.name)
+                                        .filter(Boolean)
+                                        .join(" · ")}
+                                >
+                                    <Badge variant="orange" icon={<TagIcon />} className="scale-90" />
+                                </Tooltip>
+                            )}
+                        </span>
+                        <span>-{formatCurrency(Number(checkoutAmounts?.promotionDiscountAmount || 0))}</span>
+                    </div>
+                )}
                 {appliedStoreCredit > 0 && (
                     <div className="flex justify-between text-sm font-medium text-brand-green font-bold">
                         <span>Crédito em loja</span>
@@ -4649,6 +4667,24 @@ export function CheckoutPageClient() {
                                             <div className="flex justify-between">
                                                 <span>Custos do método</span>
                                                 <span className="text-brand-dark dark:text-dark-heading">+{formatCurrency(paymentPreview.fixedFeeAmount)}</span>
+                                            </div>
+                                        )}
+                                        {Number(checkoutAmounts?.promotionDiscountAmount || 0) >= 0.01 && (
+                                            <div className="flex justify-between items-center text-brand-green font-medium">
+                                                <span className="flex items-center gap-1.5">
+                                                    <span>Desconto de promoção</span>
+                                                    {(checkoutAmounts?.appliedPromotions?.length ?? 0) > 0 && (
+                                                        <Tooltip
+                                                            text={checkoutAmounts!.appliedPromotions
+                                                                .map((p) => p.name)
+                                                                .filter(Boolean)
+                                                                .join(" · ")}
+                                                        >
+                                                            <Badge variant="orange" icon={<TagIcon />} className="scale-90" />
+                                                        </Tooltip>
+                                                    )}
+                                                </span>
+                                                <span>-{formatCurrency(Number(checkoutAmounts?.promotionDiscountAmount || 0))}</span>
                                             </div>
                                         )}
                                         {appliedStoreCredit > 0 && (

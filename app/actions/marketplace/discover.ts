@@ -5,7 +5,7 @@ import { unstable_cache } from "next/cache"
 import { getAdminClient } from "@/lib/supabase/admin"
 import { TAGS } from "@/lib/utils/revalidation-tags"
 import { calculateDistance, enrichMarketplaceDistance, formatDistanceLabel } from "@/lib/services/location.service"
-import { applySellerDiversity, calcTrendingScore } from "@/lib/marketplace/ranking"
+import { applySellerDiversity, calcCategoryBrowseScore, calcTrendingScore } from "@/lib/marketplace/ranking"
 import { applyMarketplaceBadges } from "@/lib/marketplace/badges"
 
 const DISCOVER_DEBUG = false
@@ -132,15 +132,15 @@ function hashSeed(seed: string, id: string): number {
     return Math.abs(h)
 }
 
-// Boost para itens recém-anunciados: sem ele, um produto/serviço novo nunca
-// aparece ao lado de itens antigos que já acumularam views/vendas.
+// Boost leve de desempate para itens recém-anunciados (máx +0.04 na escala 0..1):
+// dá visibilidade inicial sem jamais superar itens que realmente vendem.
 function recencyBoost(createdAt?: string | null): number {
     if (!createdAt) return 0
     const ageMs = Date.now() - new Date(createdAt).getTime()
     if (!Number.isFinite(ageMs) || ageMs < 0) return 0
     const ageDays = ageMs / 86_400_000
     if (ageDays >= 7) return 0
-    return 12 * (1 - ageDays / 7)
+    return 0.04 * (1 - ageDays / 7)
 }
 
 // ─── Normalization helper ───────────────────────────────────────────────────
@@ -471,8 +471,11 @@ function getItemTier(
 }
 
 function getPartnerShowcaseInactive(item: any): boolean {
-    const raw = Array.isArray(item.partners) ? item.partners[0] : item.partners
-    return raw?.is_showcase_active === false
+    if (item?.is_showcase_active === false) return true
+    const rawStore = Array.isArray(item.stores) ? item.stores[0] : item.stores
+    if (rawStore?.is_showcase_active === false) return true
+    const rawPartner = Array.isArray(item.partners) ? item.partners[0] : item.partners
+    return rawPartner?.is_showcase_active === false
 }
 
 function applyTierSort<T>(
@@ -500,7 +503,7 @@ function applyTierSort<T>(
 // ─── Product query fields ───────────────────────────────────────────────────
 
 const BASE_FIELDS = `id, short_id, store_id, partner_id, name, price, promotional_price, images, video_thumbnail, rating, stock_quantity, stock_available, marketplace_category_id, marketplace_category:marketplace_product_categories!marketplace_category_id(name, parent:marketplace_product_categories!parent_id(name)), product_variants(variant_options, price_adjustment, is_active)`
-const STATS_FIELDS = `views_last_30_days, sales_last_7_days, sales_last_30_days, favorites_count`
+const STATS_FIELDS = `views_last_30_days, sales_last_7_days, sales_last_30_days, total_sales, favorites_count`
 
 const PARTNER_JOIN = `partners!inner(
     id, is_showcase_active, showcase_suspended_at, showcase_suspended_until,
@@ -754,9 +757,7 @@ async function fetchTrending(tiers: PartnerTiers, ctx: DiscoverCtx): Promise<Hom
 
     const tagged = applyTierSort(trendingData as RawProduct[], tiers, item => {
         const r = item as RawProduct
-        const dbScore = Number((r as any).marketplace_score || 0)
-        const trending = calcTrendingScore(r)
-        return Math.max(dbScore, trending) + recencyBoost(r.created_at) / 10
+        return calcCategoryBrowseScore({ ...(r as any), itemType: "produto" })
     }, ctx.stateOnly ? undefined : ctx.city, ctx.state)
 
     // Mantém todos os candidatos: itens sem sinal de engajamento apenas ranqueiam
@@ -1606,17 +1607,7 @@ async function fetchServices(tiers: PartnerTiers, ctx: DiscoverCtx): Promise<Hom
     }
 
     const tagged = applyTierSort(data as any[], tiers, item => {
-        const dbScore = Number(item.marketplace_score || 0)
-        const trending = calcTrendingScore({
-            bookings_last_30_days: item.bookings_last_30_days,
-            views_count: item.views_count,
-            favorites_count: item.favorites_count,
-            rating: item.rating,
-            created_at: item.created_at,
-            itemType: "servico"
-        })
-        const score = Math.max(dbScore, trending)
-        return score > 0 ? score : (Number(item.rating || 0) / 5)
+        return calcCategoryBrowseScore({ ...item, itemType: "servico" })
     }, ctx.stateOnly ? undefined : ctx.city, ctx.state)
 
     const displayScope = determineDisplayScope(tagged, ctx)
@@ -1762,9 +1753,7 @@ async function fetchVitrines(tiers: PartnerTiers, ctx: DiscoverCtx): Promise<Hom
     }
 
     const tagged = applyTierSort(data as any[], tiers, item => {
-        const rep = Number(item.marketplace_reputation ?? item.partners?.marketplace_reputation ?? 0)
-        const rating = Number(item.rating ?? 0) / 5
-        return rep > 0 ? (rep * 0.7 + rating * 0.3) : rating
+        return calcCategoryBrowseScore({ ...item, itemType: "loja" })
     }, ctx.stateOnly ? undefined : ctx.city, ctx.state)
 
     const displayScope = determineDisplayScope(tagged, ctx)
@@ -1806,8 +1795,7 @@ async function fetchAllProducts(tiers: PartnerTiers, ctx: DiscoverCtx): Promise<
 
     const tagged = applyTierSort(pool, tiers, item => {
         const r = item as RawProduct
-        const score = Math.max(Number((r as any).marketplace_score || 0), calcTrendingScore(r))
-        return score > 0 ? score : (r.created_at ? new Date(r.created_at).getTime() : 0)
+        return calcCategoryBrowseScore({ ...(r as any), itemType: "produto" })
     }, ctx.stateOnly ? undefined : ctx.city, ctx.state)
 
     const displayScope = determineDisplayScope(tagged, ctx)
@@ -1852,12 +1840,13 @@ async function fetchBrasilTodo(tiers: PartnerTiers, ctx: DiscoverCtx): Promise<H
         return null
     }
 
-    // Ordenar pelo ranqueamento Dudit: engajamento (views + favoritos + vendas) ou marketplace_score + novidade
+    // Ordenar pelo mesmo ranqueamento unificado do marketplace (calcCategoryBrowseScore)
     const sorted = [...pool].sort((a, b) => {
-        const rA = a as RawProduct
-        const rB = b as RawProduct
-        const scoreA = Math.max(Number((rA as any).marketplace_score || 0), calcTrendingScore(rA)) + recencyBoost(rA.created_at)
-        const scoreB = Math.max(Number((rB as any).marketplace_score || 0), calcTrendingScore(rB)) + recencyBoost(rB.created_at)
+        const aInactive = getPartnerShowcaseInactive(a) ? 1 : 0
+        const bInactive = getPartnerShowcaseInactive(b) ? 1 : 0
+        if (aInactive !== bInactive) return aInactive - bInactive
+        const scoreA = calcCategoryBrowseScore({ ...(a as any), itemType: "produto" })
+        const scoreB = calcCategoryBrowseScore({ ...(b as any), itemType: "produto" })
         return scoreB - scoreA
     })
 
@@ -1895,14 +1884,8 @@ async function fetchBrasilTodoVitrines(tiers: PartnerTiers): Promise<HomeSection
         const bInactive = getPartnerShowcaseInactive(b) ? 1 : 0
         if (aInactive !== bInactive) return aInactive - bInactive
 
-        const repA = Number(a.marketplace_reputation ?? a.partners?.marketplace_reputation ?? 0)
-        const ratingA = Number(a.rating ?? 0) / 5
-        const scoreA = repA > 0 ? (repA * 0.7 + ratingA * 0.3) : ratingA
-
-        const repB = Number(b.marketplace_reputation ?? b.partners?.marketplace_reputation ?? 0)
-        const ratingB = Number(b.rating ?? 0) / 5
-        const scoreB = repB > 0 ? (repB * 0.7 + ratingB * 0.3) : ratingB
-
+        const scoreA = calcCategoryBrowseScore({ ...a, itemType: "loja" })
+        const scoreB = calcCategoryBrowseScore({ ...b, itemType: "loja" })
         return scoreB - scoreA
     })
 
@@ -1994,12 +1977,19 @@ async function getHomeSectionsUncached(ctx: DiscoverCtx): Promise<HomeSection[]>
         }
     }
 
-    // 3. Global dedup with auto-refill across all sections
+    // 3. Global dedup com auto-refill apenas entre seções locais;
+    // destaques nacionais ("brasilTodo", "brasilTodoVitrines") preservam o ranking real do Brasil
+    // sem remover os melhores produtos/lojas só por já aparecerem nas seções locais.
+    const NATIONAL_HIGHLIGHT_SECTIONS = new Set(["brasilTodo", "brasilTodoVitrines"])
     const globalSeen = new Set<string>()
     let totalRemovedByDedup = 0
     const finalSections: HomeSection[] = []
 
     for (const section of pool) {
+        if (NATIONAL_HIGHLIGHT_SECTIONS.has(section.id)) {
+            finalSections.push({ ...section, items: section.items.slice(0, 20) })
+            continue
+        }
         const beforeCount = section.items.length
         const deduped = section.items.filter((item: any) => {
             const key = `${item.itemType || "item"}-${item.id}`
@@ -2152,7 +2142,7 @@ const getSharedHomeSections = (
     ctx: DiscoverCtx,
 ) => unstable_cache(
     async () => getHomeSectionsUncached({ ...ctx, userId: null, coords: null }),
-    [`discover:home:shared:v3:${scope}:${citySlug}:${stateOnly ? "state" : "city"}`],
+    [`discover:home:shared:v5:${scope}:${citySlug}:${stateOnly ? "state" : "city"}`],
     {
         revalidate: 300, // Cache for 5 minutes (was 60s)
         tags: [TAGS.marketplace, TAGS.products(), "services", "campaigns", TAGS.advertisements],
@@ -2187,16 +2177,10 @@ export async function getHomeSections(ctx: DiscoverCtx): Promise<HomeSection[]> 
         }
     }
 
-    // Priorizar itens pertinho (até 20km) no escopo de cidade sem excluir lojas da mesma cidade sem lat/lng
+    // Filtrar itens pertinho (até 20km ou mesma cidade sem lat/lng) no escopo de cidade
+    // preservando integralmente a ordem justa do ranqueamento (sem empurrar lojas reais
+    // sem coordenadas ou >2km para trás de lojas vazias/fakes).
     if (ctx.scope === "city") {
-        const proximityBand = (d: number | undefined): number => {
-            if (typeof d !== "number" || !Number.isFinite(d)) return 3
-            if (d <= 2) return 0
-            if (d <= 10) return 1
-            if (d <= 20) return 2
-            return 4
-        }
-
         for (const section of sections) {
             const isProductSection = section.id === "trending" || section.id === "allProducts"
             const isServiceSection = section.id === "services"
@@ -2211,7 +2195,8 @@ export async function getHomeSections(ctx: DiscoverCtx): Promise<HomeSection[]> 
                         ? section._allItems
                         : section.items
 
-                    // Mantém itens dentro de 20km E itens da mesma cidade sem coordenadas geocodificadas
+                    // Mantém itens dentro de 20km E itens da mesma cidade sem coordenadas geocodificadas,
+                    // preservando exatamente a ordem do ranqueamento.
                     const nearbyOrSameCity = candidates.filter((item: any) => {
                         const d = item.distance_km ?? item.partners?.distance_km
                         if (typeof d !== "number" || !Number.isFinite(d)) return true
@@ -2224,12 +2209,7 @@ export async function getHomeSections(ctx: DiscoverCtx): Promise<HomeSection[]> 
                     })
 
                     if (nearbyOrSameCity.length > 0) {
-                        const prioritized = nearbyOrSameCity
-                            .map((item, idx) => ({ item, idx, band: proximityBand(item.distance_km ?? item.partners?.distance_km) }))
-                            .sort((a, b) => (a.band !== b.band ? a.band - b.band : a.idx - b.idx))
-                            .map((entry) => entry.item)
-
-                        const finalList = isVitrineSection ? prioritized : applySellerDiversity(prioritized)
+                        const finalList = isVitrineSection ? nearbyOrSameCity : applySellerDiversity(nearbyOrSameCity)
                         section.items = finalList.slice(0, isVitrineSection ? 15 : 20)
                         section.title = `${sectionName} pertinho de você!`
                         section.seeMoreLink = hasKnown20km

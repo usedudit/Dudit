@@ -68,6 +68,9 @@ import {
 } from "@/app/actions/erp/addons"
 import type { PartnerAddonStatus, AddonSlug } from "@/lib/services/addon.service"
 
+// Envio de mensagem de teste temporariamente desativado nesta tela.
+const SHOW_WHATSAPP_TEST_SEND = false
+
 // ─── Integration Card (same style as IntegrationsPage.tsx) ───────────────────
 
 export const IntegrationCard = ({
@@ -549,31 +552,56 @@ export const IntegrationsSubPage = ({
         }
     }, [])
 
+    /**
+     * Loads the Evolution connection for the current store and reconciles it
+     * with the live Evolution API status.
+     *
+     * The DB row can be stale (missed webhook, pairing reset) while the number
+     * is actually paired. Without the live check the card/switch stays on
+     * "Desconectado" until the user clicks "Conectar" again.
+     */
+    const loadEvolutionStatus = useCallback(async (connections?: WhatsappConnectionView[]) => {
+        let list = connections
+        if (!list) {
+            const res = await getWhatsappIntegrationAction()
+            if (!res.success || !res.data) return
+            list = res.data.allConnections || []
+        }
+
+        const evo = list.find(
+            (c) => c.provider === "evolution" && c.storeId === currentStoreId
+        ) || list.find(
+            (c) => c.provider === "evolution" && c.storeId === null
+        ) || null
+
+        setEvoConnection(evo)
+        if (!evo) {
+            setEvoStatus("disconnected")
+            setEvoPhoneNumber(null)
+            return
+        }
+
+        setEvoStatus(evo.status)
+        if (evo.phoneNumber) setEvoPhoneNumber(evo.phoneNumber)
+
+        try {
+            const live = await getEvolutionStatusAction(currentStoreId)
+            if (live.success && live.data) {
+                setEvoStatus(live.data.status)
+                if (live.data.phoneNumber) setEvoPhoneNumber(live.data.phoneNumber)
+            }
+        } catch {
+            // Keep the DB status if the live check fails
+        }
+    }, [currentStoreId])
+
     useEffect(() => {
         if (!evoModalOpen) return
         isEvolutionConfiguredAction().then((res) => {
             if (res.success && res.data) setEvoConfigured(res.data.configured)
         })
-        const fetchStatus = async () => {
-            const res = await getWhatsappIntegrationAction()
-            if (res.success && res.data) {
-                const evo = res.data.allConnections?.find(
-                    (c) => c.provider === "evolution" && c.storeId === currentStoreId
-                ) || res.data.allConnections?.find(
-                    (c) => c.provider === "evolution" && c.storeId === null
-                ) || null
-                setEvoConnection(evo)
-                if (evo) {
-                    setEvoStatus(evo.status)
-                    setEvoPhoneNumber(evo.phoneNumber)
-                } else {
-                    setEvoStatus("disconnected")
-                    setEvoPhoneNumber(null)
-                }
-            }
-        }
-        fetchStatus()
-    }, [evoModalOpen, currentStoreId])
+        loadEvolutionStatus()
+    }, [evoModalOpen, loadEvolutionStatus])
 
     useEffect(() => {
         if (evoConnection?.phoneNumber) setEvoPhoneNumber(evoConnection.phoneNumber)
@@ -584,12 +612,11 @@ export const IntegrationsSubPage = ({
     }, [evoPhoneNumber])
 
     useEffect(() => {
-        if (evoConnection) {
-            const isPairingActive = evoPairingInitiated.current &&
-                (evoStatus === "connected" || evoStatus === "qr_pending" || evoStatus === "connecting")
-            if (!isPairingActive) setEvoStatus(evoConnection.status)
-        }
-    }, [evoConnection, evoStatus])
+        if (!evoConnection) return
+        const isPairingActive = evoPairingInitiated.current &&
+            (evoStatusRef.current === "connected" || evoStatusRef.current === "qr_pending" || evoStatusRef.current === "connecting")
+        if (!isPairingActive) setEvoStatus(evoConnection.status)
+    }, [evoConnection])
 
     useEffect(() => {
         if (!evoModalOpen || (evoStatus !== "qr_pending" && evoStatus !== "connecting")) return
@@ -719,8 +746,8 @@ export const IntegrationsSubPage = ({
     const handleEvoModalClose = () => {
         if (evoStatusRef.current === "qr_pending" || evoStatusRef.current === "connecting") {
             resetEvolutionPairingStatusAction(currentStoreId).catch(() => { })
+            setEvoStatus("disconnected")
         }
-        setEvoStatus("disconnected")
         setEvoQrCode(null)
         setEvoModalOpen(false)
     }
@@ -741,28 +768,15 @@ export const IntegrationsSubPage = ({
             const res = await getWhatsappIntegrationAction()
             if (res.success && res.data) {
                 setWaConnection(res.data.connection)
-                // Sync Evolution status for card display (the modal's useEffect
-                // only runs when evoModalOpen, so without this the card always
-                // shows "Desconectado" until the modal is opened).
-                // Prefer store-specific connection, fall back to partner-level.
-                const evo = res.data.allConnections?.find(
-                    (c) => c.provider === "evolution" && c.storeId === currentStoreId
-                ) || res.data.allConnections?.find(
-                    (c) => c.provider === "evolution" && c.storeId === null
-                ) || null
-                setEvoConnection(evo)
-                if (evo) {
-                    setEvoStatus(evo.status)
-                    setEvoPhoneNumber(evo.phoneNumber)
-                } else {
-                    setEvoStatus("disconnected")
-                    setEvoPhoneNumber(null)
-                }
+                // Sync Evolution status for the card display. The modal's
+                // useEffect only runs when evoModalOpen, so this also reconciles
+                // the card with the live Evolution API status on page load.
+                await loadEvolutionStatus(res.data.allConnections || [])
             }
         } catch (err) {
             console.error("Error fetching WA status:", err)
         }
-    }, [currentStoreId])
+    }, [loadEvolutionStatus])
 
     const handleWaConnectClick = () => {
         if (!hasMinimumPlan(planSlug, "escalar")) {
@@ -2687,33 +2701,35 @@ export const IntegrationsSubPage = ({
                                             }
                                         />
 
-                                        <div className="rounded-xl border border-brand-border dark:border-dark-border p-4">
-                                            <h3 className="text-sm font-bold text-brand-dark dark:text-dark-heading">Testar envio</h3>
-                                            <p className="text-xs text-brand-inactive-text dark:text-dark-body mt-1 leading-relaxed">
-                                                Envia uma mensagem real de WhatsApp pelo número conectado. Use o seu próprio número para confirmar que a API está funcionando.
-                                            </p>
-                                            <div className="flex flex-col gap-2 mt-3">
-                                                <PhoneInput
-                                                    value={evoTestPhone}
-                                                    onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setEvoTestPhone(e.target.value)}
-                                                    disabled={evoTestSending}
-                                                    placeholder="(11) 99876-5432"
-                                                />
-                                                <Button
-                                                    variant="outline"
-                                                    onClick={handleEvoTest}
-                                                    disabled={evoTestSending || !evoTestPhone.trim()}
-                                                    className="w-full h-[42px]"
-                                                >
-                                                    {evoTestSending ? "Enviando..." : "Enviar teste"}
-                                                </Button>
-                                            </div>
-                                            {evoTestResult && (
-                                                <p className={`text-xs mt-2 leading-relaxed ${evoTestResult.ok ? "text-brand-green" : "text-brand-red"}`}>
-                                                    {evoTestResult.message}
+                                        {SHOW_WHATSAPP_TEST_SEND && (
+                                            <div className="rounded-xl border border-brand-border dark:border-dark-border p-4">
+                                                <h3 className="text-sm font-bold text-brand-dark dark:text-dark-heading">Testar envio</h3>
+                                                <p className="text-xs text-brand-inactive-text dark:text-dark-body mt-1 leading-relaxed">
+                                                    Envia uma mensagem real de WhatsApp pelo número conectado. Use o seu próprio número para confirmar que a API está funcionando.
                                                 </p>
-                                            )}
-                                        </div>
+                                                <div className="flex flex-col gap-2 mt-3">
+                                                    <PhoneInput
+                                                        value={evoTestPhone}
+                                                        onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setEvoTestPhone(e.target.value)}
+                                                        disabled={evoTestSending}
+                                                        placeholder="(11) 99876-5432"
+                                                    />
+                                                    <Button
+                                                        variant="outline"
+                                                        onClick={handleEvoTest}
+                                                        disabled={evoTestSending || !evoTestPhone.trim()}
+                                                        className="w-full h-[42px]"
+                                                    >
+                                                        {evoTestSending ? "Enviando..." : "Enviar teste"}
+                                                    </Button>
+                                                </div>
+                                                {evoTestResult && (
+                                                    <p className={`text-xs mt-2 leading-relaxed ${evoTestResult.ok ? "text-brand-green" : "text-brand-red"}`}>
+                                                        {evoTestResult.message}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
 
                                         <Button variant="destructive" onClick={() => setConfirmEvoDisconnectOpen(true)} disabled={evoIsLoading} className="w-full h-[42px]">
                                             Desconectar WhatsApp

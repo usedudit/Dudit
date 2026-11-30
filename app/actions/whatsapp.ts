@@ -810,6 +810,69 @@ export async function disconnectEvolutionAction(storeId?: string | null): Promis
     }
 }
 
+/**
+ * Finds the Evolution connection that should back a status query.
+ *
+ * Unlike getActiveWhatsappConnection, this also considers inactive rows. The
+ * DB row can be left stale (missed CONNECTION_UPDATE webhook, pairing reset,
+ * etc.) while the instance is actually paired on the Evolution API — in that
+ * case the UI wrongly shows "Desconectado" until the user clicks "Conectar".
+ */
+async function findEvolutionConnectionForStatus(
+    partnerId: string,
+    storeId?: string | null,
+): Promise<PartnerWhatsappConnection | null> {
+    const admin = getAdminClient()
+    const { data } = await admin
+        .from("partner_whatsapp_connections")
+        .select("*")
+        .eq("partner_id", partnerId)
+        .eq("provider", "evolution")
+        .order("updated_at", { ascending: false })
+
+    const rows = (data || []) as PartnerWhatsappConnection[]
+    if (rows.length === 0) return null
+
+    if (storeId) {
+        const scoped = rows.filter((r) => r.store_id === storeId)
+        return (
+            scoped.find((r) => r.is_active) ||
+            rows.find((r) => r.store_id === null && r.is_active) ||
+            scoped[0] ||
+            rows.find((r) => r.store_id === null) ||
+            null
+        )
+    }
+
+    return (
+        rows.find((r) => r.store_id === null && r.is_active) ||
+        rows.find((r) => r.store_id === null) ||
+        null
+    )
+}
+
+/**
+ * Heals a stale DB row when the Evolution API reports the instance as live.
+ * This keeps the card/switch truthful even when the webhook never delivered
+ * the connection update.
+ */
+async function healEvolutionConnectionStatus(
+    connection: PartnerWhatsappConnection,
+    phoneNumber: string | null,
+): Promise<void> {
+    const admin = getAdminClient()
+    const now = new Date().toISOString()
+    const update: Record<string, unknown> = {
+        status: "connected",
+        is_active: true,
+        updated_at: now,
+    }
+    if (!connection.connected_at) update.connected_at = now
+    if (phoneNumber && phoneNumber !== connection.phone_number) update.phone_number = phoneNumber
+
+    await admin.from("partner_whatsapp_connections").update(update).eq("id", connection.id)
+}
+
 export async function getEvolutionStatusAction(storeId?: string | null): Promise<
     ActionResponse<{
         status: string
@@ -823,7 +886,7 @@ export async function getEvolutionStatusAction(storeId?: string | null): Promise
         if (!context) return { success: false, error: "Contexto ERP não encontrado" }
         await requireIntegrationsAccess(context.partnerId)
 
-        const connection = await getActiveWhatsappConnection(context.partnerId, storeId, "evolution")
+        const connection = await findEvolutionConnectionForStatus(context.partnerId, storeId)
         if (!connection) {
             return {
                 success: true,
@@ -840,6 +903,12 @@ export async function getEvolutionStatusAction(storeId?: string | null): Promise
                 // If API is close (disconnected) but DB is in a pairing state, preserve the pairing state
                 if (result.status === "disconnected" && (connection.status === "qr_pending" || connection.status === "connecting")) {
                     status = connection.status
+                }
+
+                // The instance is really paired: reconcile a stale/inactive DB row
+                // so the switch shows "Conectado" and messages keep flowing.
+                if (result.status === "connected" && (connection.status !== "connected" || !connection.is_active)) {
+                    await healEvolutionConnectionStatus(connection, result.phoneNumber ?? null)
                 }
 
                 return {

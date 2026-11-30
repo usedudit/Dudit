@@ -1,5 +1,5 @@
 import { MetadataRoute } from 'next'
-import { getSupabaseServerClient } from "@/lib/supabase/request-client"
+import { getAdminClient } from "@/lib/supabase/admin"
 import { getStoreUrl, getProductUrl, getServiceUrl } from "@/lib/utils/url-generator"
 import { getProductDisplayImages, PLACEHOLDER } from "@/lib/utils/product-display-images"
 import { helpCategories } from "@/lib/help-data"
@@ -46,7 +46,12 @@ const ESTADOS = [
 ]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-    const supabase = await getSupabaseServerClient()
+    let supabase: ReturnType<typeof getAdminClient> | null = null
+    try {
+        supabase = getAdminClient()
+    } catch (error) {
+        console.warn("Sitemap: Supabase admin client unavailable:", error)
+    }
 
     const now = new Date()
 

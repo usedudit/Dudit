@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import {
     ChevronRightIcon, CreditCardIcon, XIcon, CheckCircleIcon, ClockIcon, AlertCircleIcon, MoneyIcon,
-    WhatsappIcon, TruckIcon, ReturnIcon, RepeatIcon, MotorbikeIcon
+    WhatsappIcon, TruckIcon, ReturnIcon, RepeatIcon, MotorbikeIcon, MultiplePaymentsIcon
 } from '@/lib/icons';
 import { motion } from 'framer-motion';
 import { Button, Spinner, FormSection, ListItem, Tabs, TabsList, TabsTrigger, TabsContent, Input, FormDropdown, Checkbox, Badge, DefaultModal, QuantitySelector, ThreeDotsLoader, IconPlaceholder, Tooltip, InfoCard, AlertModal, FormTextarea } from '@/components/reusable';
@@ -26,6 +26,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/ui/use-toast';
 import { formatCurrency, formatDate, formatFullDate, formatTime, formatQuantityWithUnit, formatUnitPriceWithUnit, isStoreDeleted, resolveTimelineActorName, humanizeTimelineChangeLine, isInternalStockTimelineLine, isInternalErpIntegrationTimelineEntry, isInternalErpIntegrationTimelineLine, isInternalMpStatusLine } from '@/lib/utils';
 import { formatPaymentMethodLabel } from '@/lib/utils/payment-method-label';
+import { getActivePaymentBreakdownEntries } from '@/lib/orders/order-utils';
 import { ReportReturnModal } from '@/components/marketplace/ReportReturnModal';
 import { MarketplaceExchangeProductPicker, type MarketplaceSelectedExchangeItem } from '@/components/marketplace/MarketplaceExchangeProductPicker';
 import { BuyerReturnRequestTab } from '@/components/marketplace/BuyerReturnRequestTab';
@@ -998,21 +999,127 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
         return fromBreakdown > 0.009 ? fromBreakdown : 0;
     })();
 
+    const activePaymentEntries = getActivePaymentBreakdownEntries(order.payment_breakdown, {
+        totalAmount: Number(order.total_amount || 0),
+    });
+
+    type MarketplacePaymentLeg = {
+        key: string;
+        label: string;
+        amount: number;
+        installmentNumber: number;
+        isStoreCredit: boolean;
+        isExchangeCredit: boolean;
+        isMercadoPago: boolean;
+        description: string;
+    };
+
+    const marketplacePaymentLegs: MarketplacePaymentLeg[] = (() => {
+        if (activePaymentEntries.length === 0) return [];
+        const grouped = new Map<string, MarketplacePaymentLeg>();
+
+        for (const entry of activePaymentEntries) {
+            const rawMethod = String(entry?.method || "").trim();
+            if (!rawMethod) continue;
+
+            const lowerMethod = rawMethod.toLowerCase();
+            const isExchange =
+                lowerMethod === "exchange" ||
+                lowerMethod.includes("crédito de troca") ||
+                lowerMethod.includes("credito de troca");
+            const isStoreCredit = !isExchange && isStoreCreditMethodString(lowerMethod);
+            const isSubscription =
+                lowerMethod.includes("assinatura") ||
+                lowerMethod.includes("subscription");
+            const providerStr = String(entry?.provider || "").toLowerCase();
+            const isMpLeg =
+                !isStoreCredit &&
+                !isExchange &&
+                !isSubscription &&
+                (providerStr.includes("mercado pago") ||
+                    lowerMethod.includes("mercado pago") ||
+                    (!providerStr && order.payment_provider === "Mercado Pago"));
+
+            const baseLabel = (() => {
+                if (isExchange) return "Crédito de Troca";
+                if (isStoreCredit) return "Crédito do cliente";
+                if (isSubscription) return "Assinatura (Créditos)";
+                const formatted = formatPaymentMethodLabel(rawMethod, null);
+                return formatted || rawMethod;
+            })();
+
+            const installmentNumber = Math.max(1, Number(entry?.installmentNumber || 1));
+            const label =
+                installmentNumber > 1 && !/\s+-\s*\d+x\s*$/i.test(baseLabel)
+                    ? `${baseLabel} - ${installmentNumber}x`
+                    : baseLabel;
+
+            const rawEffective = Number(entry?.effectiveAmount ?? 0);
+            const rawAmount = Number(entry?.amount ?? 0);
+            const rawReceived = Number(entry?.amountReceived ?? 0);
+            const amount =
+                rawEffective > 0.009
+                    ? rawEffective
+                    : rawAmount > 0.009
+                        ? rawAmount
+                        : rawReceived;
+
+            const key = `${label.toLowerCase()}::${isMpLeg ? "mp" : "direct"}::${installmentNumber}`;
+            const existing = grouped.get(key);
+            if (existing) {
+                existing.amount = Math.round((existing.amount + amount) * 100) / 100;
+            } else {
+                const providerLabel = isExchange
+                    ? "Crédito de troca aplicado"
+                    : isStoreCredit
+                        ? "Saldo em loja utilizado"
+                        : isSubscription
+                            ? "Créditos de assinatura"
+                            : isMpLeg
+                                ? "Mercado Pago"
+                                : "Pagamento direto";
+                const description =
+                    installmentNumber > 1 && amount > 0.009
+                        ? `${providerLabel} • ${installmentNumber}x de ${formatCurrency(amount / installmentNumber)}`
+                        : providerLabel;
+                grouped.set(key, {
+                    key,
+                    label,
+                    amount: Math.round(amount * 100) / 100,
+                    installmentNumber,
+                    isStoreCredit,
+                    isExchangeCredit: isExchange,
+                    isMercadoPago: isMpLeg,
+                    description,
+                });
+            }
+        }
+
+        return Array.from(grouped.values()).map((leg) => {
+            if (leg.installmentNumber > 1 && leg.amount > 0.009) {
+                const baseDesc = leg.description.split(" • ")[0];
+                return {
+                    ...leg,
+                    description: `${baseDesc} • ${leg.installmentNumber}x de ${formatCurrency(leg.amount / leg.installmentNumber)}`,
+                };
+            }
+            return leg;
+        });
+    })();
+
+    const hasMultiplePaymentMethods = marketplacePaymentLegs.length > 1;
+
     const getPaymentTypeLabel = () => {
         if (order.payment_method === "Assinatura (Créditos)") {
             return "Assinatura (Créditos)";
         }
+        if (hasMultiplePaymentMethods) {
+            return "Múltiplos meios";
+        }
         let baseLabel = "Pix";
-        const breakdown = Array.isArray(order.payment_breakdown) ? order.payment_breakdown : [];
-        const methodEntries = breakdown.filter((e: any) => e?.method);
-        const paidMethodEntries = methodEntries.filter((e: any) => Number(e?.amountReceived ?? e?.amount ?? 0) > 0.009);
-        const paidLabels = Array.from(new Set(paidMethodEntries.map((e: any) => String(e?.method || "").toLowerCase().trim()).filter(Boolean)));
-        const hasMultiplePaidMethods = paidLabels.length > 1;
-
-        if (hasMultiplePaidMethods) {
-            baseLabel = "Múltiplos meios";
-        } else if (paidMethodEntries.length === 1 || methodEntries.length === 1) {
-            const rawMethod = (paidMethodEntries[0] || methodEntries[0]).method;
+        const singleLeg = activePaymentEntries[0] || null;
+        if (singleLeg) {
+            const rawMethod = singleLeg.method;
             const m = String(rawMethod || "").toLowerCase();
             if (isStoreCreditMethodString(m)) baseLabel = "Crédito em loja";
             else if (m === "pix" || m === "bank_transfer") baseLabel = "Pix";
@@ -1031,20 +1138,18 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
             else if (pm.includes("boleto") || pm.includes("bolbradesco") || pm === "ticket") baseLabel = "Boleto";
             else baseLabel = order.payment_method || order.payment_provider || "Pix";
         }
-        if (!hasMultiplePaidMethods) {
-            const paymentEntry = paidMethodEntries[0] || methodEntries[0] || null;
-            const installmentCount = paymentEntry?.installmentNumber || order.installments || 1;
-            if (installmentCount > 1) {
-                baseLabel = `${baseLabel} - ${installmentCount}x`;
-            }
-        }
-        if (hasMultiplePaidMethods) {
-            return baseLabel;
+        const installmentCount = singleLeg?.installmentNumber || order.installments || 1;
+        if (installmentCount > 1) {
+            baseLabel = `${baseLabel} - ${installmentCount}x`;
         }
         if (order.payment_method === "Assinatura (Créditos)") {
             return baseLabel;
         }
-        if (hasReceivedMpPayment(order) && !baseLabel.toLowerCase().includes("mercado pago")) {
+        if (
+            hasReceivedMpPayment(order) &&
+            !isStoreCreditMethodString(baseLabel) &&
+            !baseLabel.toLowerCase().includes("mercado pago")
+        ) {
             return `Mercado Pago (${baseLabel})`;
         }
         return baseLabel;
@@ -1096,13 +1201,27 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
         !isPaymentExpired &&
         (isPixPayment || isBoletoPayment || hasUnspecifiedMpCharge || order.situation === "payment_failed");
     const isStoreCreditPaymentOrder = isStoreCreditMethodString(paymentMethodName) || (storeCreditUsed > 0.009 && storeCreditUsed >= Number(order.total_amount || 0) - 0.009);
-    const PaymentIconEl = (() => {
+    const renderPaymentMethodIcon = (
+        methodLabel: string,
+        opts?: {
+            isMp?: boolean;
+            isVoucher?: boolean;
+            isMultiple?: boolean;
+        },
+    ) => {
         const icons: React.ReactNode[] = [];
-        const nameLower = paymentMethodName.toLowerCase();
+        const nameLower = methodLabel.toLowerCase();
+
+        if (opts?.isMultiple || nameLower.includes("múltiplo") || nameLower.includes("multiplo")) {
+            return (
+                <div className="flex items-center gap-1.5">
+                    <MultiplePaymentsIcon size={20} className="text-brand-dark dark:text-dark-heading shrink-0" />
+                </div>
+            );
+        }
+
         const isVoucherType =
-            isExchangeCreditPayment ||
-            isStoreCreditPaymentOrder ||
-            isStoreCreditMethodString(order.payment_method) ||
+            Boolean(opts?.isVoucher) ||
             nameLower.includes("assinatura") ||
             nameLower.includes("subscription") ||
             nameLower.includes("vale-compra") ||
@@ -1115,7 +1234,7 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
             nameLower.includes("credito em loja") ||
             nameLower.includes("voucher");
 
-        const showMpIcon = isMercadoPago && !isVoucherType;
+        const showMpIcon = Boolean(opts?.isMp) && !isVoucherType;
         if (showMpIcon) {
             icons.push(
                 <img key="mp" src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-5 h-5 object-contain shrink-0" />
@@ -1124,7 +1243,7 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
 
         if (isVoucherType) {
             icons.push(
-                <img key="vc" src="https://img.dudit.com.br/static/icons/payments/Voucher.png" alt={paymentMethodName} className="w-5 h-5 object-contain shrink-0" />
+                <img key="vc" src="https://img.dudit.com.br/static/icons/payments/Voucher.png" alt={methodLabel} className="w-5 h-5 object-contain shrink-0" />
             );
         } else if (nameLower.includes("pix")) {
             icons.push(<img key="pix" src="https://img.dudit.com.br/static/icons/payments/Pix.png" alt="Pix" className="w-5 h-5 object-contain shrink-0" />);
@@ -1138,7 +1257,17 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
             icons.push(<CreditCardIcon key="default" size={20} className="text-brand-dark dark:text-dark-heading shrink-0" />);
         }
         return <div className="flex items-center gap-1.5">{icons}</div>;
-    })();
+    };
+
+    const PaymentIconEl = renderPaymentMethodIcon(paymentMethodName, {
+        isMp: isMercadoPago,
+        isVoucher:
+            !hasMultiplePaymentMethods &&
+            (isExchangeCreditPayment ||
+                isStoreCreditPaymentOrder ||
+                isStoreCreditMethodString(order.payment_method)),
+        isMultiple: hasMultiplePaymentMethods,
+    });
 
     const renderPaymentExpirationCard = () => {
         if (isPendingExchangeShortfall) return null;
@@ -1222,13 +1351,23 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
         0
     );
     const couponDiscountVal = Math.max(0, Number(pricingSnapshot?.couponDiscount ?? order.discount_amount ?? order.discount_total ?? 0));
+    const promotionDiscountVal = (() => {
+        const colVal = Math.max(0, Number(order.campaign_discount_amount || 0));
+        if (colVal > 0.009) return colVal;
+        const applied = Array.isArray(order.promotions_applied) ? order.promotions_applied : [];
+        const fromApplied = applied.reduce((sum: number, p: any) => sum + Math.max(0, Number(p?.discount_amount || 0)), 0);
+        return fromApplied > 0.009 ? Math.round((fromApplied + Number.EPSILON) * 100) / 100 : 0;
+    })();
+    const appliedPromotionNames = Array.isArray(order.promotions_applied)
+        ? order.promotions_applied.map((p: any) => String(p?.name || "").trim()).filter(Boolean)
+        : [];
     const paymentMethodDiscountVal = Math.max(0, Number(pricingSnapshot?.paymentMethodDiscount ?? order.payment_method_discount_amount ?? 0));
     const shippingVal = Math.max(0, Number(pricingSnapshot?.deliveryFee ?? order.delivery_fee ?? order.shipping_total ?? 0));
     const subtotalVal = Number(pricingSnapshot?.subtotal ?? order.subtotal_original ?? itemsSubtotal);
     const totalVal = Number(order.total_amount || 0);
 
     // Effective payment fees: prefer breakdown explicit fields over stale column
-    const breakdownEntries = Array.isArray(order?.payment_breakdown) ? order.payment_breakdown.filter((e: any) => e?.method && !e?.checkoutPricing) : [];
+    const breakdownEntries = Array.isArray(order?.payment_breakdown) ? order.payment_breakdown.filter((e: any) => e?.method) : [];
     const hasDetailedBreakdownFees = breakdownEntries.some((e: any) => e.interestAmount !== undefined || e.feeAmount !== undefined || e.fixedFeeAmount !== undefined);
     const customerVisibleTotals = hasDetailedBreakdownFees
         ? breakdownEntries.reduce((acc: any, e: any) => {
@@ -1325,6 +1464,15 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
                     <div className="flex justify-between text-sm text-brand-green">
                         <span>Desconto do cupom</span>
                         <span className="font-medium">-{formatCurrency(couponDiscountVal)}</span>
+                    </div>
+                )}
+                {promotionDiscountVal > 0 && (
+                    <div className="flex justify-between text-sm text-brand-green">
+                        <span>
+                            Desconto de promoção
+                            {appliedPromotionNames.length > 0 ? ` (${appliedPromotionNames.join(", ")})` : ""}
+                        </span>
+                        <span className="font-medium">-{formatCurrency(promotionDiscountVal)}</span>
                     </div>
                 )}
                 {paymentMethodDiscountVal > 0 && (
@@ -2241,7 +2389,57 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
                                                         }
                                                     />
                                                 )}
-                                            {!isDepositOrder && (
+                                            {!isDepositOrder && hasMultiplePaymentMethods && (
+                                                <div className="space-y-2">
+                                                    <ListItem
+                                                        icon={PaymentIconEl}
+                                                        title={
+                                                            <span className="text-sm lg:text-md font-bold text-brand-dark dark:text-dark-heading">
+                                                                {paymentMethodName}
+                                                            </span>
+                                                        }
+                                                        description={
+                                                            <span className="text-xs lg:text-sm text-brand-inactive-text dark:text-dark-body font-normal">
+                                                                {`${marketplacePaymentLegs.length} formas de pagamento`}
+                                                            </span>
+                                                        }
+                                                        className="border-none px-0 py-2 !bg-transparent shadow-none hover:border-none cursor-default"
+                                                        right={
+                                                            <span className="font-bold text-brand-dark dark:text-dark-heading">
+                                                                {formatCurrency(isExchangeOrder && exchangeShortfall > 0 ? exchangeShortfall : totalAmount)}
+                                                            </span>
+                                                        }
+                                                    />
+                                                    <div className="pl-4 border-l-2 border-brand-border dark:border-dark-border space-y-1">
+                                                        {marketplacePaymentLegs.map((leg) => (
+                                                            <ListItem
+                                                                key={leg.key}
+                                                                icon={renderPaymentMethodIcon(leg.label, {
+                                                                    isMp: leg.isMercadoPago,
+                                                                    isVoucher: leg.isStoreCredit || leg.isExchangeCredit,
+                                                                })}
+                                                                title={
+                                                                    <span className="text-sm font-semibold text-brand-dark dark:text-dark-heading">
+                                                                        {leg.label}
+                                                                    </span>
+                                                                }
+                                                                description={
+                                                                    <span className="text-xs text-brand-inactive-text dark:text-dark-body font-normal">
+                                                                        {leg.description}
+                                                                    </span>
+                                                                }
+                                                                className="border-none px-0 py-1.5 !bg-transparent shadow-none hover:border-none cursor-default"
+                                                                right={
+                                                                    <span className="text-sm font-bold text-brand-dark dark:text-dark-heading">
+                                                                        {formatCurrency(leg.amount)}
+                                                                    </span>
+                                                                }
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {!isDepositOrder && !hasMultiplePaymentMethods && (
                                                 <ListItem
                                                     icon={PaymentIconEl}
                                                     title={

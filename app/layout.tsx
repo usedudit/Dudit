@@ -50,11 +50,11 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
     metadataBase: new URL("https://dudit.com.br"),
     title: {
-        default: "Dudit | Descubra. Anuncie. Organize.",
+        default: "Dudit | Comprou, Vendeu, Resolveu!",
         template: "%s | Dudit",
     },
     description:
-        "Sistema de gestão comercial e vendas com 0% de comissão: PDV, catálogo digital, Tiny ERP e Bling, agendamento, OS e envios locais ou nacionais.",
+        "Compre produtos, agende serviços e encontre lojas perto de você ou no Brasil inteiro. Para negócios: catálogo online, PDV, Tiny ERP, Bling e 0% de comissão.",
     authors: [{ name: "Dudit" }],
     creator: "Dudit",
     publisher: "Dudit",
@@ -74,15 +74,15 @@ export const metadata: Metadata = {
         locale: "pt_BR",
         url: "https://dudit.com.br",
         siteName: "Dudit",
-        title: "Dudit | Descubra. Anuncie. Organize.",
+        title: "Dudit | Comprou, Vendeu, Resolveu!",
         description:
-            "Sistema de gestão comercial e vendas com 0% de comissão: PDV, catálogo digital, Tiny ERP, agendamento, OS e envios locais ou para todo o Brasil.",
+            "Compre produtos, agende serviços e descubra lojas perto de você ou com envio nacional. Para negócios: vendas e gestão com 0% de comissão.",
         images: [
             {
                 url: "https://dudit.com.br/og-image.png",
                 width: 1200,
                 height: 630,
-                alt: "Dudit - Gestão Comercial e Vendas Locais e Nacionais",
+                alt: "Dudit - Comprou, Vendeu, Resolveu!",
             },
         ],
     },
@@ -90,9 +90,9 @@ export const metadata: Metadata = {
         card: "summary_large_image",
         site: "@usedudit",
         creator: "@usedudit",
-        title: "Dudit | Descubra. Anuncie. Organize.",
+        title: "Dudit | Comprou, Vendeu, Resolveu!",
         description:
-            "Sistema de gestão comercial e vendas com 0% de comissão: PDV, catálogo digital, Tiny ERP, agendamento, OS e envios locais ou para todo o Brasil.",
+            "Compre produtos, agende serviços e descubra lojas perto de você ou com envio nacional. Para negócios: vendas e gestão com 0% de comissão.",
         images: ["https://dudit.com.br/og-image.png"],
     },
     verification: {
@@ -134,12 +134,16 @@ const jsonLd = {
             url: "https://dudit.com.br",
             logo: "https://img.dudit.com.br/static/Icon.png",
             description:
-                "A Dudit é uma plataforma brasileira de software de gestão comercial e vendas (ERP, PDV e Marketplace) com 0% de comissão por venda. Permite vendas locais (retirada e motoboy) e envios nacionais para todo o Brasil via transportadoras e Correios com cálculo integrado de frete.",
+                "A Dudit é uma plataforma brasileira que une marketplace local e nacional (para comprar produtos, contratar e agendar serviços diretamente de lojas e profissionais) com sistema de gestão comercial (ERP e PDV) de 0% de comissão da plataforma.",
             areaServed: {
                 "@type": "Country",
                 name: "Brasil",
             },
             knowsAbout: [
+                "Marketplace de Produtos e Serviços Locais e Nacionais",
+                "Compras Online com Retirada, Entrega Local e Frete Nacional",
+                "Descoberta de Lojas e Prestadores de Serviços por Cidade",
+                "Agendamento Online de Serviços",
                 "Sistema de Gestão Comercial (ERP)",
                 "Integração com Tiny ERP e Bling",
                 "Sincronização de Estoque e Pedidos via ERP",
@@ -149,7 +153,6 @@ const jsonLd = {
                 "Catálogo Digital sem Comissão",
                 "Controle de Estoque e Variações",
                 "Ordens de Serviço e Orçamentos",
-                "Agendamento Online de Serviços",
                 "Controle Financeiro e Fechamento de Caixa",
             ],
             sameAs: [
@@ -173,7 +176,7 @@ const jsonLd = {
             name: "Dudit",
             alternateName: ["Dudit Plataforma", "Dudit Brasil"],
             description:
-                "Sistema de gestão comercial, catálogo digital e plataforma de vendas locais e nacionais com 0% de comissão.",
+                "Marketplace para comprar produtos, agendar serviços e encontrar lojas perto de você ou no Brasil inteiro, além de gestão e vendas com 0% de comissão para negócios.",
             publisher: {
                 "@id": "https://dudit.com.br/#organization",
             },

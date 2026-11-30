@@ -206,6 +206,8 @@ export default function CreateOrder({
     const [originalSubtotal, setOriginalSubtotal] = useState(0)
     const [originalDiscountAmount, setOriginalDiscountAmount] = useState(0)
     const [originalCouponDiscountAmount, setOriginalCouponDiscountAmount] = useState(0)
+    const [originalPromotionDiscountAmount, setOriginalPromotionDiscountAmount] = useState(0)
+    const [originalPromotionNames, setOriginalPromotionNames] = useState<string[]>([])
 
     // Form State
     const [selectedCustomer, setSelectedCustomer] = useState<any>(null)
@@ -379,6 +381,14 @@ export default function CreateOrder({
         ? pricingPreview.couponDiscountAmount
         : couponDiscountAmount
 
+    const effectivePromotionDiscountAmount = pricingPreview.promotionDiscountAmount || 0
+    const effectiveAppliedPromotionNames = useMemo(() => {
+        if ((pricingPreview.appliedPromotionIds || []).length === 0) return []
+        return pricingPreview.appliedPromotionIds
+            .map((id) => orderPromotions.find((p) => p.id === id)?.name || "")
+            .filter(Boolean)
+    }, [pricingPreview.appliedPromotionIds, orderPromotions])
+
     const totalAmount = useMemo(() => {
         return pricingPreview.finalTotal
     }, [pricingPreview])
@@ -541,6 +551,16 @@ export default function CreateOrder({
                 setOriginalSubtotal(Number(order.subtotal_value || 0))
                 setOriginalDiscountAmount(Number(order.discount_value || 0))
                 setOriginalCouponDiscountAmount(Number(order.coupon_discount_amount || 0))
+                const savedPromoDiscount = Number(order.campaign_discount_amount || 0)
+                const savedPromos = Array.isArray(order.promotions_applied) ? order.promotions_applied : []
+                setOriginalPromotionDiscountAmount(
+                    savedPromoDiscount > 0.009
+                        ? savedPromoDiscount
+                        : savedPromos.reduce((s: number, p: any) => s + Math.max(0, Number(p?.discount_amount || 0)), 0),
+                )
+                setOriginalPromotionNames(
+                    savedPromos.map((p: any) => String(p?.name || "").trim()).filter(Boolean),
+                )
                 const hasCoupon = !!order.coupon_id && !!order.coupons;
                 const couponData = order.coupons;
                 setCouponId(order.coupon_id || null);
@@ -2029,6 +2049,8 @@ export default function CreateOrder({
                                             couponCode={couponCode}
                                             setCouponCode={setCouponCode}
                                             couponDiscountAmount={isPaidOrder ? originalCouponDiscountAmount : effectiveCouponDiscountAmount}
+                                            promotionDiscountAmount={isPaidOrder ? originalPromotionDiscountAmount : effectivePromotionDiscountAmount}
+                                            appliedPromotionNames={isPaidOrder ? originalPromotionNames : effectiveAppliedPromotionNames}
                                             onApplyCoupon={handleApplyCoupon}
                                             onOpenDiscount={canDiscount ? () => setIsDiscountModalOpen(true) : undefined}
                                             onOpenShipping={handleOpenShippingSheet}
@@ -2239,6 +2261,20 @@ export default function CreateOrder({
                                                             <div className="flex justify-between items-start text-[14px] gap-4">
                                                                 <span className="text-brand-inactive-text dark:text-dark-body font-medium">Desconto por Cupom</span>
                                                                 <span className="text-brand-green font-bold">- {formatCurrency(effectiveCouponDiscountAmount)}</span>
+                                                            </div>
+                                                        )}
+
+                                                        {(isPaidOrder ? originalPromotionDiscountAmount : effectivePromotionDiscountAmount) > 0 && (
+                                                            <div className="flex justify-between items-start text-[14px] gap-4">
+                                                                <span className="text-brand-inactive-text dark:text-dark-body font-medium">
+                                                                    Desconto de Promoção
+                                                                    {(isPaidOrder ? originalPromotionNames : effectiveAppliedPromotionNames).length > 0
+                                                                        ? ` (${(isPaidOrder ? originalPromotionNames : effectiveAppliedPromotionNames).join(", ")})`
+                                                                        : ""}
+                                                                </span>
+                                                                <span className="text-brand-green font-bold">
+                                                                    - {formatCurrency(isPaidOrder ? originalPromotionDiscountAmount : effectivePromotionDiscountAmount)}
+                                                                </span>
                                                             </div>
                                                         )}
 

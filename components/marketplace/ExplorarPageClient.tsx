@@ -1072,22 +1072,8 @@ export function ExplorarPageClient({
             })
         } else {
             // Relevância padrão: sempre segue o ranqueamento unificado do marketplace
-            // (marketplace_score + popularidade + frescor + avaliação + reputação + relevância textual)
-            // com diversidade de vendedores em todas as seções (locais, vitrines e anéis distantes).
-            const ranked = rankMarketplaceItems(filtered)
-            if (maxDistanceKm && userCoords) {
-                const band = (d: number | null): number => {
-                    if (d === null) return 3
-                    if (d <= 2) return 0
-                    if (d <= 10) return 1
-                    return 2
-                }
-                return ranked
-                    .map((item, idx) => ({ item, idx, b: band(getItemDistanceKm(item, userCoords)) }))
-                    .sort((a, b) => (a.b !== b.b ? a.b - b.b : a.idx - b.idx))
-                    .map((e) => e.item)
-            }
-            return ranked
+            // (sem reordenar por faixas de distância que derrubam lojas reais sem lat/lng ou >2km).
+            return rankMarketplaceItems(filtered)
         }
         return filtered
     }, [selectedCategories, minPrice, maxPrice, promoOn, selectedCondition, onlyShipping, minRating, deliveryFilter, maxDistanceKm, showcaseOnly, sortBy, selectedSection, isUncategorized, userCoords, filterConfig, selectedCitySlug, resolvedCityName])

@@ -6,6 +6,7 @@ export type RankableItem = {
   id: string
   partner_id?: string
   store_id?: string
+  itemType?: string
   partners?: { id?: string; store_id?: string; marketplace_reputation?: number; seller_reputation?: number } | null
   stores?: { id?: string; partner_id?: string; marketplace_reputation?: number } | null
   marketplace_score?: number
@@ -16,81 +17,160 @@ export type RankableItem = {
   _searchRank?: number
 }
 
-/** Freshness boost: 0-7d +25%, 8-30d +10%, 30+d normal */
-export function freshnessFactor(createdAt: string | undefined | null): number {
-  if (!createdAt) return 1
-  const ageMs = Date.now() - new Date(createdAt).getTime()
-  const days = ageMs / (1000 * 60 * 60 * 24)
-  if (days <= 7) return 1.25
-  if (days <= 30) return 1.1
-  return 1
+function logNorm(value: number, cap: number): number {
+  const safeVal = Math.max(0, Number(value) || 0)
+  const safeCap = Math.max(1, Number(cap) || 1)
+  return Math.min(Math.log(1 + safeVal) / Math.log(1 + safeCap), 1)
 }
 
-/** Homepage trending: 40% recent activity, 20% views, 15% favorites, 15% freshness, 10% rating */
+/**
+ * Moderate additive freshness bonus (cold-start without overriding real sales):
+ * 0-7d +0.05, 8-30d +0.025, 30+d 0
+ */
+export function freshnessBonus(createdAt: string | undefined | null): number {
+  if (!createdAt) return 0
+  const ageMs = Date.now() - new Date(createdAt).getTime()
+  if (!Number.isFinite(ageMs) || ageMs < 0) return 0
+  const days = ageMs / (1000 * 60 * 60 * 24)
+  if (days <= 7) return 0.05
+  if (days <= 30) return 0.025
+  return 0
+}
+
+/** Legacy helper kept for compatibility (mild factor: 0-7d 1.05, 8-30d 1.025, 30+d 1.0) */
+export function freshnessFactor(createdAt: string | undefined | null): number {
+  return 1 + freshnessBonus(createdAt)
+}
+
+/**
+ * Unified meritocratic item score [0..1] mirroring SQL `calc_marketplace_item_score`:
+ * - 42% recent 30d sales/bookings/signups (logarithmic)
+ * - 10% recent 7d momentum (logarithmic)
+ * - 10% lifetime sales/bookings/signups (logarithmic)
+ * - 15% real rating (0..5)
+ * - 10% engagement (6% views + 4% favorites, logarithmic)
+ * - 8% store reputation
+ * - 5% moderate additive freshness (never overrides real sales)
+ */
 export function calcTrendingScore(item: {
   sales_last_30_days?: number
+  sales_last_7_days?: number
+  total_sales?: number
   bookings_last_30_days?: number
+  bookings_last_7_days?: number
+  total_bookings?: number
   signups_last_30_days?: number
+  signups_last_7_days?: number
+  total_signups?: number
   views_count?: number
   views_last_30_days?: number
   favorites_count?: number
   rating?: number
+  seller_reputation?: number
+  marketplace_reputation?: number
+  partners?: { marketplace_reputation?: number; seller_reputation?: number } | null
+  stores?: { marketplace_reputation?: number } | null
   created_at?: string
   itemType?: string
 }): number {
-  const recent =
+  const isPlan = item.itemType === "plano"
+  const recent30d =
     Number(item.sales_last_30_days || 0) ||
     Number(item.bookings_last_30_days || 0) ||
     Number(item.signups_last_30_days || 0)
+  const recent7d =
+    Number(item.sales_last_7_days || 0) ||
+    Number(item.bookings_last_7_days || 0) ||
+    Number(item.signups_last_7_days || 0)
+  const totalSales =
+    Number(item.total_sales || 0) ||
+    Number(item.total_bookings || 0) ||
+    Number(item.total_signups || 0)
 
   const views = Number(item.views_last_30_days ?? item.views_count ?? 0)
   const favorites = Number(item.favorites_count ?? 0)
-  const rating = Number(item.rating ?? 0)
-  const fresh = freshnessFactor(item.created_at)
+  const rating = Math.min(Math.max(Number(item.rating ?? 0), 0), 5)
+  const sellerRep = Math.min(
+    Math.max(
+      Number(
+        item.seller_reputation ??
+        item.marketplace_reputation ??
+        item.partners?.marketplace_reputation ??
+        item.partners?.seller_reputation ??
+        item.stores?.marketplace_reputation ??
+        0
+      ),
+      0
+    ),
+    1
+  )
 
-  return (
-    0.4 * Math.min(recent, 100) / 100 +
-    0.2 * Math.min(views, 1000) / 1000 +
-    0.15 * Math.min(favorites, 50) / 50 +
-    0.15 * (fresh > 1 ? 1 : fresh > 1.05 ? 0.6 : 0.3) +
-    0.1 * Math.min(rating, 5) / 5
-  ) * fresh
+  const score =
+    0.42 * logNorm(recent30d, isPlan ? 20 : 30) +
+    0.10 * logNorm(recent7d, 10) +
+    0.10 * logNorm(totalSales, isPlan ? 50 : 100) +
+    0.15 * (rating / 5) +
+    0.06 * logNorm(views, 300) +
+    0.04 * logNorm(favorites, 20) +
+    0.08 * sellerRep +
+    freshnessBonus(item.created_at)
+
+  return Math.min(Math.max(score, 0), 1)
 }
 
-/** Category browse: 50% popularity, 20% relevance placeholder, 15% freshness, 10% rating, 5% seller rep */
+/**
+ * Marketplace browse score [0..1] for products, services, plans, and stores.
+ * - Stores/vitrines: 75% store reputation + 25% real rating (no freshness penalty on mature stores).
+ * - Products/services/plans: trusts DB `marketplace_score` (or falls back to `calcTrendingScore`)
+ *   with a light seller-reputation tie-in and NO double/triple freshness multiplication.
+ */
 export function calcCategoryBrowseScore(
   item: RankableItem & {
     marketplace_score?: number
     seller_reputation?: number
     marketplace_reputation?: number
     sales_last_30_days?: number
+    sales_last_7_days?: number
+    total_sales?: number
     bookings_last_30_days?: number
+    bookings_last_7_days?: number
+    total_bookings?: number
+    signups_last_30_days?: number
+    signups_last_7_days?: number
+    total_signups?: number
     views_last_30_days?: number
     views_count?: number
     favorites_count?: number
     itemType?: string
   },
 ): number {
-  const dbScore = Number(item.marketplace_score ?? 0)
-  const trending = calcTrendingScore(item)
-  const popularity = Math.max(dbScore, trending)
-  const rating = Number(item.rating ?? 0)
-  const sellerRep = Number(
-    item.seller_reputation ??
-    item.marketplace_reputation ??
-    (item.partners as any)?.marketplace_reputation ??
-    (item.stores as any)?.marketplace_reputation ??
-    0
+  const sellerRep = Math.min(
+    Math.max(
+      Number(
+        item.seller_reputation ??
+        item.marketplace_reputation ??
+        (item.partners as any)?.marketplace_reputation ??
+        (item.stores as any)?.marketplace_reputation ??
+        0
+      ),
+      0
+    ),
+    1
   )
-  const fresh = freshnessFactor(item.created_at)
+  const ratingNorm = Math.min(Math.max(Number(item.rating ?? 0), 0), 5) / 5
 
-  return (
-    0.5 * Math.min(popularity, 1) +
-    0.2 * 0.5 + // category relevance applied client-side when filtering
-    0.15 * (fresh > 1 ? 1 : 0.5) +
-    0.1 * Math.min(rating, 5) / 5 +
-    0.05 * Math.min(sellerRep, 1)
-  ) * fresh
+  // Stores/vitrines rank strictly by store reputation + real rating (never penalized for being established)
+  if (item.itemType === "loja" || item.itemType === "vitrine") {
+    const rep = Math.max(sellerRep, Math.min(Math.max(Number(item.marketplace_score ?? 0), 0), 1))
+    return Math.min(Math.max(rep > 0 ? rep * 0.8 + ratingNorm * 0.2 : ratingNorm * 0.2, 0), 1)
+  }
+
+  const dbScore = Math.min(Math.max(Number(item.marketplace_score ?? 0), 0), 1)
+  const computed = calcTrendingScore(item)
+  const baseScore = dbScore > 0 ? Math.max(dbScore, computed) : computed
+
+  // Blend base merit score (92%) with store reputation (8%) — single, non-inflated scale [0..1]
+  return Math.min(Math.max(0.92 * baseScore + 0.08 * sellerRep, 0), 1)
 }
 
 function getPartnerId(item: RankableItem): string | null {
@@ -122,33 +202,45 @@ export function applySellerDiversity<T extends RankableItem>(items: T[], maxCons
   const result: T[] = []
   const deferred: T[] = []
 
-  for (const item of items) {
-    const sid = getStoreId(item)
-    if (!sid) {
-      result.push(item)
-      continue
-    }
-
-    let consecutive = 0
+  const countTailConsecutive = (sid: string | null): number => {
+    if (!sid) return 0
+    let count = 0
     for (let i = result.length - 1; i >= 0; i--) {
-      if (getStoreId(result[i]) === sid) consecutive++
+      if (getStoreId(result[i]) === sid) count++
       else break
     }
+    return count
+  }
 
-    if (consecutive >= maxConsecutive) {
-      const swapIdx = deferred.findIndex((d) => getStoreId(d) !== sid)
-      if (swapIdx >= 0) {
-        const swap = deferred.splice(swapIdx, 1)[0]
-        result.push(swap)
-        deferred.push(item)
-      } else {
-        deferred.push(item)
+  // Drain highest-ranked deferred items as soon as the consecutive cap allows
+  const drainDeferred = () => {
+    let placed = true
+    while (placed && deferred.length > 0) {
+      placed = false
+      for (let i = 0; i < deferred.length; i++) {
+        const sid = getStoreId(deferred[i])
+        if (countTailConsecutive(sid) < maxConsecutive) {
+          result.push(deferred.splice(i, 1)[0])
+          placed = true
+          break
+        }
       }
-    } else {
-      result.push(item)
     }
   }
 
+  for (const item of items) {
+    drainDeferred()
+
+    const sid = getStoreId(item)
+    if (!sid || countTailConsecutive(sid) < maxConsecutive) {
+      result.push(item)
+      drainDeferred()
+    } else {
+      deferred.push(item)
+    }
+  }
+
+  drainDeferred()
   return [...result, ...deferred]
 }
 

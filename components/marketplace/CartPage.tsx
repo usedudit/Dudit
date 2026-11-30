@@ -5,13 +5,13 @@ import { useSupabase } from "@/providers/supabase-provider"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { getStoreUrl, getProductUrl, getServiceUrl, getPlanUrl } from "@/lib/utils/url-generator"
-import { TrashIcon, ChevronUpIcon, ChevronDownIcon, FireIcon } from "@/lib/icons"
+import { TrashIcon, ChevronUpIcon, ChevronDownIcon, FireIcon, TagIcon } from "@/lib/icons"
 import { QuantitySelector } from "@/components/reusable/QuantitySelector"
 import { AnimatePresence, motion } from "framer-motion"
 import { MarketplaceHeader } from "./MarketplaceHeader"
 import { MarketplaceFooter } from "./MarketplaceFooter"
 import { updateCartQuantityAction, removeFromCartAction, toggleCartSelectionAction, toggleCartPartnerSelectionAction, switchCartItemVariantAction } from "@/app/actions/marketplace/cart"
-import { Button, Checkbox, IconPlaceholder, AlertModal, DefaultModal, Badge, RadioButton, Spinner, InfoCard } from "@/components/reusable"
+import { Button, Checkbox, IconPlaceholder, AlertModal, DefaultModal, Badge, RadioButton, Spinner, InfoCard, Tooltip } from "@/components/reusable"
 import { AddressFormModal } from "@/components/reusable/AddressFormModal"
 import { getR2ImageUrl } from "@/lib/utils/get-r2-image-url"
 import { useNotification } from "@/hooks/use-notification"
@@ -20,7 +20,7 @@ import { formatCurrency, formatDateToBR, formatDeliveryDaysRange } from "@/lib/u
 import { parseTimeToMinutes } from "@/lib/utils/opening-hours"
 import { useTransitionDirection } from "@/providers/transition-provider"
 import { useCSRFToken, fetchCSRFTokenSingleton } from "@/hooks/use-csrf-token"
-import { computeItemDisplayPrice } from "@/lib/services/pricing-engine"
+import { computeItemDisplayPrice, findApplicableBuyXPayYPromotion } from "@/lib/services/pricing-engine"
 import { validateServiceBookingAvailabilityAction } from "@/app/actions/marketplace/services"
 import { getAddressesAction, setDefaultAddressAction } from "@/app/actions/shared/addresses"
 import { quoteDeliveryFeeAction, checkServiceAttendanceAction } from "@/app/actions/shared/delivery"
@@ -312,6 +312,51 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
     }
 
     const getItemBestPrice = (item: any, promotions: any[]) => getItemPricingContext(item, promotions).bestPrice
+
+    const getItemBuyXPayYPromo = (item: any, promotions: any[]) => {
+        const isService = item.item_type === "service_booking"
+        return findApplicableBuyXPayYPromotion(promotions || [], {
+            productId: isService ? undefined : item.product_id || item.products?.id,
+            serviceId: isService ? item.service_id || item.services?.id : undefined,
+            categoryId: isService ? undefined : item.products?.category_id || undefined,
+        })
+    }
+
+    const getPartnerBuyXPayYSummary = (items: any[], promotions: any[]) => {
+        const selectedItems = items.filter((item: any) => !isItemOutOfStock(item) && getItemSelected(item))
+        if (selectedItems.length === 0 || !Array.isArray(promotions) || promotions.length === 0) {
+            return { discount: 0, labels: [] as string[] }
+        }
+        let totalDiscount = 0
+        const labels = new Set<string>()
+        const buyXPromos = promotions.filter((p: any) => p?.promotionType === "buy_x_pay_y" && Number(p.buyQuantity || 0) > Number(p.payQuantity || 0))
+        for (const promo of buyXPromos) {
+            const buyQty = Number(promo.buyQuantity || 0)
+            const payQty = Number(promo.payQuantity || 0)
+            const unitPrices: number[] = []
+            for (const item of selectedItems) {
+                const match = getItemBuyXPayYPromo(item, [promo])
+                if (!match) continue
+                const qty = getItemQuantity(item)
+                const unitPrice = getItemBestPrice(item, promotions)
+                for (let q = 0; q < qty; q++) unitPrices.push(unitPrice)
+            }
+            if (unitPrices.length >= buyQty) {
+                unitPrices.sort((a, b) => a - b)
+                const freeCount = Math.floor(unitPrices.length / buyQty) * (buyQty - payQty)
+                let promoDisc = 0
+                for (let i = 0; i < freeCount; i++) promoDisc += unitPrices[i]
+                if (promoDisc > 0.009) {
+                    totalDiscount += promoDisc
+                    labels.add(`Leve ${buyQty}, Pague ${payQty}`)
+                }
+            }
+        }
+        return {
+            discount: Math.round((totalDiscount + Number.EPSILON) * 100) / 100,
+            labels: Array.from(labels),
+        }
+    }
 
     const getPartnerDisplayTotal = (storeKey: string, items: any[]) => {
         const promos = itemsByPartner[storeKey]?.promotions || []
@@ -1289,8 +1334,10 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                                 const partnerId = data.partnerId || storeKey
                                 const partnerPromos = data.promotions || []
                                 const partnerItemsTotal = getPartnerSelectedTotal(data.items, storeKey)
-                                const partnerDeliveryFee = getPartnerDeliveryFee(data, partnerItemsTotal, storeKey)
-                                const partnerTotalWithDelivery = partnerItemsTotal > 0 ? partnerItemsTotal + partnerDeliveryFee : 0
+                                const partnerBuyXSummary = getPartnerBuyXPayYSummary(data.items, partnerPromos)
+                                const partnerItemsNetTotal = Math.max(0, Math.round((partnerItemsTotal - partnerBuyXSummary.discount + Number.EPSILON) * 100) / 100)
+                                const partnerDeliveryFee = getPartnerDeliveryFee(data, partnerItemsNetTotal, storeKey)
+                                const partnerTotalWithDelivery = partnerItemsTotal > 0 ? partnerItemsNetTotal + partnerDeliveryFee : 0
                                 const expanded = isExpanded(storeKey)
                                 const inStockItems = data.items.filter((item: any) => !isItemOutOfStock(item))
                                 const allSelected = inStockItems.length > 0 && inStockItems.every((item: any) => getItemSelected(item))
@@ -1424,6 +1471,18 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                                                                                 const isVariantSoldOut = isOutOfStock && Boolean(item.variant_id && item.product_variants);
                                                                                 const isServiceUnavailable = item.item_type === "service_booking" && Boolean(serviceAvailability[item.id]?.checked && !serviceAvailability[item.id]?.available);
                                                                                 const showLowStock = !isOutOfStock && !exceedsStock && !isSellWithoutStock && maxStock <= 5 && maxStock > 0;
+                                                                                const itemBuyXPromo = !isOutOfStock ? getItemBuyXPayYPromo(item, partnerPromos) : null;
+                                                                                const itemBuyXTooltip = itemBuyXPromo
+                                                                                    ? (() => {
+                                                                                        const freeUnits = Math.floor(itemQty / itemBuyXPromo.buyQuantity) * (itemBuyXPromo.buyQuantity - itemBuyXPromo.payQuantity);
+                                                                                        if (freeUnits > 0) {
+                                                                                            const unitP = getItemBestPrice(item, partnerPromos);
+                                                                                            return `${itemBuyXPromo.label} • ${freeUnits} unidade(s) grátis (-${formatCurrency(freeUnits * unitP)})`;
+                                                                                        }
+                                                                                        const needed = itemBuyXPromo.buyQuantity - (itemQty % itemBuyXPromo.buyQuantity);
+                                                                                        return `Promoção ${itemBuyXPromo.label} — adicione mais ${needed} unidade(s) para ganhar ${itemBuyXPromo.buyQuantity - itemBuyXPromo.payQuantity} grátis`;
+                                                                                    })()
+                                                                                    : null;
                                                                                 return (
                                                                                     <div className="flex flex-col">
                                                                                         <div className={`flex md:hidden gap-3 ${isOutOfStock ? "opacity-75" : ""}`}>
@@ -1458,13 +1517,20 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
 
                                                                                             <div className="flex-1 min-w-0">
                                                                                                 <div className="flex items-start justify-between gap-2">
-                                                                                                    <Link
-                                                                                                        href={getItemUrl(item, data.partner)}
-                                                                                                        prefetch={false}
-                                                                                                        className="text-[14px] font-medium text-brand-dark dark:text-dark-heading line-clamp-2 cursor-pointer hover:text-brand-green leading-snug"
-                                                                                                    >
-                                                                                                        {getItemName(item)}
-                                                                                                    </Link>
+                                                                                                    <div className="flex items-center gap-1.5 min-w-0">
+                                                                                                        <Link
+                                                                                                            href={getItemUrl(item, data.partner)}
+                                                                                                            prefetch={false}
+                                                                                                            className="text-[14px] font-medium text-brand-dark dark:text-dark-heading line-clamp-2 cursor-pointer hover:text-brand-green leading-snug"
+                                                                                                        >
+                                                                                                            {getItemName(item)}
+                                                                                                        </Link>
+                                                                                                        {itemBuyXTooltip && (
+                                                                                                            <Tooltip text={itemBuyXTooltip}>
+                                                                                                                <Badge variant="orange" icon={<TagIcon />} className="shrink-0 scale-90" />
+                                                                                                            </Tooltip>
+                                                                                                        )}
+                                                                                                    </div>
                                                                                                     <Button
                                                                                                         variant="ghostred"
                                                                                                         onClick={() => setDeleteModal({ open: true, cartItemId: item.id })}
@@ -1635,6 +1701,18 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                                                                                 const isVariantSoldOut = isOutOfStock && Boolean(item.variant_id && item.product_variants);
                                                                                 const isServiceUnavailable = item.item_type === "service_booking" && Boolean(serviceAvailability[item.id]?.checked && !serviceAvailability[item.id]?.available);
                                                                                 const showLowStock = !isOutOfStock && !exceedsStock && !isSellWithoutStock && maxStock <= 5 && maxStock > 0;
+                                                                                const itemBuyXPromo = !isOutOfStock ? getItemBuyXPayYPromo(item, partnerPromos) : null;
+                                                                                const itemBuyXTooltip = itemBuyXPromo
+                                                                                    ? (() => {
+                                                                                        const freeUnits = Math.floor(itemQty / itemBuyXPromo.buyQuantity) * (itemBuyXPromo.buyQuantity - itemBuyXPromo.payQuantity);
+                                                                                        if (freeUnits > 0) {
+                                                                                            const unitP = getItemBestPrice(item, partnerPromos);
+                                                                                            return `${itemBuyXPromo.label} • ${freeUnits} unidade(s) grátis (-${formatCurrency(freeUnits * unitP)})`;
+                                                                                        }
+                                                                                        const needed = itemBuyXPromo.buyQuantity - (itemQty % itemBuyXPromo.buyQuantity);
+                                                                                        return `Promoção ${itemBuyXPromo.label} — adicione mais ${needed} unidade(s) para ganhar ${itemBuyXPromo.buyQuantity - itemBuyXPromo.payQuantity} grátis`;
+                                                                                    })()
+                                                                                    : null;
                                                                                 return (
                                                                                     <div className="hidden md:block">
                                                                                         <div className="flex gap-4">
@@ -1669,13 +1747,20 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                                                                                                 </div>
 
                                                                                                 <div className="flex-1">
-                                                                                                    <Link
-                                                                                                        href={getItemUrl(item, data.partner)}
-                                                                                                        prefetch={false}
-                                                                                                        className="text-[16px] font-medium text-brand-dark dark:text-dark-heading mb-1 line-clamp-2 cursor-pointer hover:text-brand-green block"
-                                                                                                    >
-                                                                                                        {getItemName(item)}
-                                                                                                    </Link>
+                                                                                                    <div className="flex items-center gap-2 mb-1">
+                                                                                                        <Link
+                                                                                                            href={getItemUrl(item, data.partner)}
+                                                                                                            prefetch={false}
+                                                                                                            className="text-[16px] font-medium text-brand-dark dark:text-dark-heading line-clamp-2 cursor-pointer hover:text-brand-green block"
+                                                                                                        >
+                                                                                                            {getItemName(item)}
+                                                                                                        </Link>
+                                                                                                        {itemBuyXTooltip && (
+                                                                                                            <Tooltip text={itemBuyXTooltip}>
+                                                                                                                <Badge variant="orange" icon={<TagIcon />} className="shrink-0 scale-90" />
+                                                                                                            </Tooltip>
+                                                                                                        )}
+                                                                                                    </div>
 
                                                                                                     {isVariantSoldOut && item.available_alternatives && item.available_alternatives.length > 0 && (
                                                                                                         <div className="mt-1.5 mb-2">
@@ -1845,6 +1930,17 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                                                                         <span className="text-brand-inactive-text dark:text-dark-body">Total dos itens</span>
                                                                         <span className="font-semibold text-brand-dark dark:text-dark-heading">{formatCurrency(partnerItemsTotal)}</span>
                                                                     </div>
+                                                                    {partnerBuyXSummary.discount > 0.009 && (
+                                                                        <div className="flex justify-between items-center text-sm text-brand-green font-semibold">
+                                                                            <span className="flex items-center gap-1.5">
+                                                                                <span>Desconto de promoção</span>
+                                                                                <Tooltip text={partnerBuyXSummary.labels.join(" · ")}>
+                                                                                    <Badge variant="orange" icon={<TagIcon />} className="scale-90" />
+                                                                                </Tooltip>
+                                                                            </span>
+                                                                            <span>-{formatCurrency(partnerBuyXSummary.discount)}</span>
+                                                                        </div>
+                                                                    )}
                                                                     {getDeliveryLabel(data, partnerItemsTotal, storeKey) !== null && (
                                                                         <div className="flex justify-between items-center text-sm">
                                                                             <span className="text-brand-inactive-text dark:text-dark-body">{hasOnlyServices(data.items) ? "Deslocamento" : "Entrega"}</span>
@@ -1897,6 +1993,17 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                                                                         <span className="text-brand-inactive-text dark:text-dark-body">Total dos itens</span>
                                                                         <span className="text-brand-dark dark:text-dark-heading">{formatCurrency(partnerItemsTotal)}</span>
                                                                     </div>
+                                                                    {partnerBuyXSummary.discount > 0.009 && (
+                                                                        <div className="flex justify-between items-center text-sm font-medium text-brand-green">
+                                                                            <span className="flex items-center gap-1.5">
+                                                                                <span>Desconto de promoção</span>
+                                                                                <Tooltip text={partnerBuyXSummary.labels.join(" · ")}>
+                                                                                    <Badge variant="orange" icon={<TagIcon />} className="scale-90" />
+                                                                                </Tooltip>
+                                                                            </span>
+                                                                            <span>-{formatCurrency(partnerBuyXSummary.discount)}</span>
+                                                                        </div>
+                                                                    )}
                                                                     {getDeliveryLabel(data, partnerItemsTotal, storeKey) !== null && (
                                                                         <div className="flex justify-between items-center text-sm font-medium">
                                                                             <span className="text-brand-inactive-text dark:text-dark-body">{hasOnlyServices(data.items) ? "Deslocamento" : "Entrega"}</span>

@@ -72,7 +72,9 @@ import {
 } from "@/lib/payments/order-financial-state";
 import {
   cleanOrderNotes,
+  getActivePaymentBreakdownEntries,
   normalizeOrderSource,
+  resolveOrderPaymentIndicatorLabel,
 } from "@/lib/orders/order-utils";
 import {
   DeliveryStatusTimeline,
@@ -531,9 +533,8 @@ export default function OrderDetailView({
     breakdown.find(
       (e: any) =>
         e?.method &&
-        !e?.checkoutPricing &&
         String(e?.paymentKind || "").toLowerCase() !== "deposit",
-    ) || breakdown.find((e: any) => e?.method && !e?.checkoutPricing);
+    ) || breakdown.find((e: any) => e?.method);
   const installmentCount = paymentEntry?.installmentNumber || 1;
   const mpLegs = breakdown.filter(
     (e: any) =>
@@ -607,46 +608,8 @@ export default function OrderDetailView({
   };
 
   const isMercadoPago = hasReceivedMpPayment(order);
-  const paymentMethodIndicatorLabel: string | null = (() => {
-    const methodEntries = breakdown.filter(
-      (b: any) => b?.method && !b?.checkoutPricing,
-    );
-    // Mirror the order list/grid: consider every received leg (including the
-    // sinal) so a sinal paid via Mercado Pago plus a manual balance payment is
-    // correctly shown as "Múltiplos meios".
-    const paidMethodEntries = methodEntries.filter(
-      (b: any) => Number(b?.amountReceived ?? b?.amount ?? 0) > 0.009,
-    );
-    const paidLabels = Array.from(
-      new Set(
-        paidMethodEntries
-          .map((b: any) =>
-            String(b?.method || "")
-              .toLowerCase()
-              .trim(),
-          )
-          .filter(Boolean),
-      ),
-    );
-    let pmLabel: string | null = null;
-
-    if (paidLabels.length > 1) {
-      pmLabel = "Múltiplos meios";
-    } else if (paidMethodEntries.length === 1) {
-      pmLabel = paidMethodEntries[0]?.method || order.payment_method || null;
-    } else {
-      pmLabel = methodEntries[0]?.method || order.payment_method || null;
-    }
-
-    if (
-      pmLabel &&
-      methodEntries.length === 1 &&
-      methodEntries[0]?.installmentNumber > 1
-    ) {
-      pmLabel = `${pmLabel} - ${methodEntries[0].installmentNumber}x`;
-    }
-    return pmLabel;
-  })();
+  const paymentMethodIndicatorLabel: string | null =
+    resolveOrderPaymentIndicatorLabel(order);
 
   const getPaymentStatusDisplay = (situation: string) => {
     switch (situation) {
@@ -776,6 +739,21 @@ export default function OrderDetailView({
     0,
     Number(order.coupon_discount_amount || 0),
   );
+  const promotionDiscountAmount = (() => {
+    const colVal = Math.max(0, Number(order.campaign_discount_amount || 0));
+    if (colVal > 0.009) return colVal;
+    const applied = Array.isArray(order.promotions_applied) ? order.promotions_applied : [];
+    const fromApplied = applied.reduce(
+      (sum: number, p: any) => sum + Math.max(0, Number(p?.discount_amount || 0)),
+      0,
+    );
+    return fromApplied > 0.009 ? Math.round((fromApplied + Number.EPSILON) * 100) / 100 : 0;
+  })();
+  const appliedPromotionNames = Array.isArray(order.promotions_applied)
+    ? order.promotions_applied
+        .map((p: any) => String(p?.name || "").trim())
+        .filter(Boolean)
+    : [];
   const paymentMethodDiscountAmount = Math.max(
     0,
     Number(order.payment_method_discount_amount || 0),
@@ -873,6 +851,7 @@ export default function OrderDetailView({
       Number(order.additional_costs || 0) +
       Number(order.discount_value || 0) +
       couponDiscountAmount +
+      promotionDiscountAmount +
       paymentMethodDiscountAmount -
       effectivePaymentMethodExtraAmount;
   const getLegSettledAmount = (entry: any): number => {
@@ -1210,9 +1189,9 @@ export default function OrderDetailView({
     </div>
   );
 
-  const receivedPaymentLegs = paymentBreakdown.filter(
-    (entry: any) =>
-      Number(entry.amountReceived ?? entry.amount ?? 0) > 0.009,
+  const receivedPaymentLegs = getActivePaymentBreakdownEntries(
+    paymentBreakdown,
+    { totalAmount: effectiveOrderTotal },
   );
   const sinalPaymentLegs = receivedPaymentLegs.filter((entry: any) =>
     isSinalPaymentLeg(entry, depositSummary),
@@ -1557,6 +1536,21 @@ export default function OrderDetailView({
           value={
             <span className="text-brand-green font-bold">
               - {formatCurrency(couponDiscountAmount)}
+            </span>
+          }
+        />
+      )}
+      {promotionDiscountAmount > 0 && (
+        <PaymentRow
+          label="Desconto de Promoção"
+          value={
+            <span className="text-brand-green font-bold inline-flex items-center gap-1.5 justify-end flex-wrap">
+              {appliedPromotionNames.length > 0 && (
+                <span className="text-xs font-normal text-brand-inactive-text dark:text-dark-body">
+                  ({appliedPromotionNames.join(", ")})
+                </span>
+              )}
+              <span>- {formatCurrency(promotionDiscountAmount)}</span>
             </span>
           }
         />

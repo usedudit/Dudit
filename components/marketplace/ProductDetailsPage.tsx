@@ -10,9 +10,10 @@ import { useRouter } from "next/navigation"
 import { MarketplaceHeader } from "./MarketplaceHeader"
 import { getR2ImageUrl } from "@/lib/utils/get-r2-image-url"
 import { filterUnflaggedImages } from "@/lib/utils/product-display-images"
-import { Button, Input, FormDropdown, DefaultModal, Separator, FormSection, Spinner, RadioButton, Badge, ListItem, Checkbox, CepInput } from "@/components/reusable"
+import { Button, Input, FormDropdown, DefaultModal, Separator, FormSection, Spinner, RadioButton, Badge, ListItem, Checkbox, CepInput, InfoCard } from "@/components/reusable"
 import { AddressFormModal } from "@/components/reusable/AddressFormModal"
 import { formatCurrency, formatQuantityWithUnit, formatDeliveryDaysRange } from "@/lib/utils"
+import { getCarrierBrandIcon } from "@/lib/utils/carrier-brand"
 import { isStoreOpen } from "@/lib/utils/opening-hours"
 import { ShareModal } from "./ShareModal"
 import { AddToCollectionModal } from "./AddToCollectionModal"
@@ -23,7 +24,6 @@ import { ReviewsSection } from "./ReviewsSection"
 import { addToCartAction } from "@/app/actions/marketplace/cart"
 import { trackEvent } from "@/lib/analytics"
 import { prepareProductBuyNowCheckoutAction, getGiftItemDetailsAction, checkCanUserBuyFromStoreAction } from "@/app/actions/marketplace/cart-extensions"
-import { InfoCard } from "@/components/reusable/InfoCard"
 import { useNotification } from "@/hooks/use-notification"
 import { invalidateCartCache } from "@/hooks/use-cart"
 import { computeOrderPreparationEstimate } from "@/lib/utils/order-preparation"
@@ -44,7 +44,7 @@ import { useModalLayer } from "@/lib/modal-stack"
 import { getStoreUrl, getProductUrl, formatCityStateSlug } from "@/lib/utils/url-generator"
 import { createCategorySlug } from "@/lib/utils/slugify"
 import { listActivePromotionsForMarketplaceAction } from "@/app/actions/shared/promotions"
-import { computeItemDisplayPrice } from "@/lib/services/pricing-engine"
+import { computeItemDisplayPrice, findApplicableBuyXPayYPromotion } from "@/lib/services/pricing-engine"
 import { SponsoredAdDetailSlot } from "@/components/marketplace/ads/SponsoredAdsSlot"
 import type { SponsoredAd } from "@/lib/ads/types"
 import { extractSpecifications } from "@/lib/utils/specifications"
@@ -363,6 +363,13 @@ export function ProductDetailsPageClient({
             if (promo.applyScope === "specific_products" && promo.applicableProductIds?.includes(product.id)) return true
             if (promo.applyScope === "category" && product.category_id && promo.applicableCategoryIds?.includes(product.category_id)) return true
             return false
+        })
+    }, [activePromotions, product.id, product.category_id])
+
+    const activeBuyXPayYPromo = useMemo(() => {
+        return findApplicableBuyXPayYPromotion(activePromotions, {
+            productId: product.id,
+            categoryId: product.category_id || undefined,
         })
     }, [activePromotions, product.id, product.category_id])
 
@@ -823,9 +830,13 @@ export function ProductDetailsPageClient({
     // Modalidades declaradas pelo produto. O envio nacional (transportadora) só
     // existe quando o produto realmente oferece "shipping" - nunca é inferido da
     // integração da loja.
+    // Para produtos digitais, o fallback é apenas "pickup" (entrega digital/download)
     const productFulfillmentModes = useMemo(
-        () => normalizeFulfillmentModes(product?.fulfillment_modes ?? (product as any)?.fulfillmentModes, ["delivery", "pickup"]),
-        [product?.fulfillment_modes, (product as any)?.fulfillmentModes],
+        () => normalizeFulfillmentModes(
+            product?.fulfillment_modes ?? (product as any)?.fulfillmentModes,
+            product.product_type?.toLowerCase() === "digital" ? ["pickup"] : ["delivery", "pickup"]
+        ),
+        [product?.fulfillment_modes, (product as any)?.fulfillmentModes, product.product_type],
     )
     const productAllowsShipping = productFulfillmentModes.includes("shipping")
 
@@ -1447,6 +1458,13 @@ export function ProductDetailsPageClient({
 
             {/* Price */}
             <div className="mb-6">
+                {showPrice && activeBuyXPayYPromo && (
+                    <div className="mb-2.5">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] bg-brand-orange text-white text-xs font-bold tracking-tight shadow-xs">
+                            {activeBuyXPayYPromo.label}
+                        </span>
+                    </div>
+                )}
                 {!showPrice ? (
                     <div className="space-y-1">
                         <p className="text-2xl lg:text-3xl leading-none font-bold text-brand-dark dark:text-dark-heading">
@@ -1650,12 +1668,12 @@ export function ProductDetailsPageClient({
                                     <div className="flex items-center gap-2">
                                         <span>Complementos</span>
                                         {requiredUnsatisfied && (
-                                            <Badge variant="red" className="scale-90">
+                                            <Badge variant="red" className="scale-90" icon={null}>
                                                 Obrigatório
                                             </Badge>
                                         )}
                                         {hasSelections && !requiredUnsatisfied && (
-                                            <Badge variant="green" className="scale-90">
+                                            <Badge variant="green" className="scale-90" icon={null}>
                                                 {selectedAddonsList.length} selecionado{selectedAddonsList.length > 1 ? "s" : ""}
                                             </Badge>
                                         )}
@@ -1673,7 +1691,7 @@ export function ProductDetailsPageClient({
                                     </div>
                                 }
                                 onClick={openAddonsModal}
-                                className="px-4 py-3 !cursor-pointer"
+                                className="px-4 py-3"
                             />
                         )
                     })()}
@@ -1951,8 +1969,21 @@ export function ProductDetailsPageClient({
 
                             {!loadingAddresses && <Separator className="opacity-60" />}
 
+                            {/* Digital Product - Digital Delivery */}
+                            {product.product_type?.toLowerCase() === "digital" && (
+                                <div className="py-4">
+                                    <div className="flex items-center gap-3">
+                                        <PackagePlusIcon className="w-6 h-6 text-brand-green flex-shrink-0" />
+                                        <div>
+                                            <p className="text-sm text-brand-dark dark:text-dark-heading font-medium leading-snug">Entrega digital</p>
+                                            <p className="text-xs text-brand-inactive-text dark:text-dark-body">Download imediato após confirmação do pagamento</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
                             {/* Delivery Option if configured */}
-                            {(deliveryConfig?.settings?.isDeliveryEnabled !== false || deliveryFee !== null) ? (
+                            {(product.product_type?.toLowerCase() !== "digital" && (deliveryConfig?.settings?.isDeliveryEnabled !== false || deliveryFee !== null)) ? (
                                 <>
                                     {(() => {
                                         const isFreeByThreshold = (deliveryConfig?.settings?.freeDeliveryThreshold ?? deliveryConfig?.settings?.free_delivery_threshold ?? 0) > 0 && (pricing.total || Number(product.price || 0)) >= (deliveryConfig?.settings?.freeDeliveryThreshold ?? deliveryConfig?.settings?.free_delivery_threshold ?? 0)
@@ -1980,35 +2011,55 @@ export function ProductDetailsPageClient({
                                                     {carrierQuoteLoading ? (
                                                         <p className="text-xs text-brand-inactive-text dark:text-dark-body animate-pulse">Calculando opções de entrega...</p>
                                                     ) : (
-                                                        <div className="space-y-2">
-                                                            {carrierOptions.map((opt) => (
-                                                                <div
-                                                                    key={opt.serviceId}
-                                                                    className="w-full flex items-center justify-between gap-3 rounded-xl border border-brand-border dark:border-dark-border p-3 text-left bg-transparent"
-                                                                >
-                                                                    <span className="flex flex-col">
-                                                                        <span className="text-sm font-medium text-brand-dark dark:text-dark-heading">
-                                                                            {opt.companyName ? `${opt.companyName} - ${opt.serviceName}` : opt.serviceName}
-                                                                        </span>
-                                                                        <span className="text-xs text-brand-inactive-text dark:text-dark-body">
-                                                                            {formatDeliveryDaysRange(opt.deliveryMinDays, opt.deliveryMaxDays)}
-                                                                        </span>
-                                                                    </span>
-                                                                    <span className="text-sm font-semibold text-brand-dark dark:text-dark-heading">
-                                                                        {opt.isFreeShipping || Number(opt.price) === 0 ? (
-                                                                            <span className="flex items-center gap-1.5 justify-end">
-                                                                                {opt.originalPrice != null && Number(opt.originalPrice) > 0 && (
-                                                                                    <span className="text-xs line-through text-brand-inactive-text dark:text-dark-body font-normal">{formatCurrency(Number(opt.originalPrice))}</span>
+                                                        <>
+                                                            <div className="space-y-2">
+                                                                {carrierOptions.map((opt) => (
+                                                                    <ListItem
+                                                                        key={opt.serviceId}
+                                                                        icon={
+                                                                            <img
+                                                                                src={getCarrierBrandIcon(opt.companyName, opt.serviceName)}
+                                                                                alt={opt.companyName || "Transportadora"}
+                                                                                className="w-6 h-6 object-contain"
+                                                                            />
+                                                                        }
+                                                                        title={opt.companyName ? `${opt.companyName} - ${opt.serviceName}` : opt.serviceName}
+                                                                        description={formatDeliveryDaysRange(opt.deliveryMinDays, opt.deliveryMaxDays)}
+                                                                        className="px-4 py-3"
+                                                                        right={
+                                                                            <div className="flex items-center gap-3 shrink-0">
+                                                                                {opt.isFreeShipping || Number(opt.price) === 0 ? (
+                                                                                    <span className="flex items-center gap-1.5 justify-end">
+                                                                                        {opt.originalPrice != null && Number(opt.originalPrice) > 0 && (
+                                                                                            <span className="text-sm line-through text-brand-inactive-text dark:text-dark-body font-normal">
+                                                                                                {formatCurrency(Number(opt.originalPrice))} |
+                                                                                            </span>
+                                                                                        )}
+                                                                                        <span className="text-sm font-bold text-brand-green">Grátis</span>
+                                                                                    </span>
+                                                                                ) : (
+                                                                                    <span className="text-sm font-bold text-brand-dark dark:text-dark-heading">
+                                                                                        {formatCurrency(Number(opt.price))}
+                                                                                    </span>
                                                                                 )}
-                                                                                <span className="text-brand-green font-bold">Grátis</span>
-                                                                            </span>
-                                                                        ) : (
-                                                                            formatCurrency(Number(opt.price))
-                                                                        )}
-                                                                    </span>
-                                                                </div>
-                                                            ))}
-                                                        </div>
+                                                                            </div>
+                                                                        }
+                                                                    />
+                                                                ))}
+                                                            </div>
+                                                            {Number(product.availability_value || 0) > 0 && (
+                                                                <InfoCard
+                                                                    color="orange"
+                                                                    message={
+                                                                        <span>
+                                                                            <strong>+{product.availability_value} {product.availability_unit === "Dias" ? "dias úteis" : product.availability_unit.toLowerCase()}{" "}
+                                                                            </strong>
+                                                                            de produção (sob encomenda)
+                                                                        </span>
+                                                                    }
+                                                                />
+                                                            )}
+                                                        </>
                                                     )}
                                                 </div>
                                             )
@@ -2079,19 +2130,23 @@ export function ProductDetailsPageClient({
                                 </>
                             ) : (
                                 <>
-                                    <div className="flex justify-between items-start py-4">
-                                        <div>
-                                            <p className="text-sm text-brand-dark dark:text-dark-heading font-medium leading-snug">Entrega a combinar</p>
-                                            <p className="text-xs text-brand-inactive-text dark:text-dark-body">Consulte os detalhes com o vendedor</p>
-                                        </div>
-                                        <p className="text-sm font-bold text-brand-dark dark:text-dark-heading">A combinar</p>
-                                    </div>
-                                    {(deliveryConfig?.settings?.isPickupEnabled !== false) && <Separator className="opacity-60" />}
+                                    {product.product_type?.toLowerCase() !== "digital" && (
+                                        <>
+                                            <div className="flex justify-between items-start py-4">
+                                                <div>
+                                                    <p className="text-sm text-brand-dark dark:text-dark-heading font-medium leading-snug">Entrega a combinar</p>
+                                                    <p className="text-xs text-brand-inactive-text dark:text-dark-body">Consulte os detalhes com o vendedor</p>
+                                                </div>
+                                                <p className="text-sm font-bold text-brand-dark dark:text-dark-heading">A combinar</p>
+                                            </div>
+                                            {(deliveryConfig?.settings?.isPickupEnabled !== false) && <Separator className="opacity-60" />}
+                                        </>
+                                    )}
                                 </>
                             )}
 
-                            {/* Retirar no local - Only show if enabled (defaults to true) */}
-                            {(deliveryConfig?.settings?.isPickupEnabled !== false) && (
+                            {/* Retirar no local - Only show if enabled (defaults to true) - Hide for digital products */}
+                            {(deliveryConfig?.settings?.isPickupEnabled !== false && product.product_type?.toLowerCase() !== "digital") && (
                                 <div className="flex justify-between items-start py-4">
                                     <div>
                                         <p className="text-sm text-brand-dark dark:text-dark-heading font-medium leading-snug">Retirar no local</p>
@@ -3014,11 +3069,11 @@ export function ProductDetailsPageClient({
                                 )
                             ) : (
                                 <>
-                                    <Button variant="outline" className="w-12 h-12 rounded-full border-brand-green text-brand-green"
+                                    <Button variant="outline" className="w-12 h-12"
                                         disabled={isOutOfStock || loading || partner.isShowcaseActive === false || isClosedAndBlocking} onClick={handleAddToCart}>
                                         <ShoppingCartIcon size={20} />
                                     </Button>
-                                    <Button className="flex-1 rounded-full" disabled={isOutOfStock || loading || partner.isShowcaseActive === false || isClosedAndBlocking} onClick={handleBuyNow}>
+                                    <Button className="flex-1" disabled={isOutOfStock || loading || partner.isShowcaseActive === false || isClosedAndBlocking} onClick={handleBuyNow}>
                                         {partner.isShowcaseActive === false ? "Vitrine Inativa" : isClosedAndBlocking ? "Loja Fechada" : isOutOfStock ? "Esgotado" : "Comprar Agora"}
                                     </Button>
                                 </>

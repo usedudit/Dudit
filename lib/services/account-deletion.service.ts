@@ -751,7 +751,19 @@ export class AccountDeletionService {
 
     anonymizedCount += (boughtOrders?.length || 0)
 
-    // 2. Anonymize Audit Logs (change_lines cannot be null per DB constraint)
+    // 2. Anonymize buyer return_requests across other partners (keep accounting/dispute record without buyer PII)
+    await admin
+      .from("return_requests")
+      .update({
+        customer_user_id: null,
+        customer_name_snapshot: "[CLIENTE ANONIMIZADO]",
+        customer_email_snapshot: null,
+      })
+      .eq("customer_user_id", userId)
+
+    // 3. Anonymize Audit Logs (change_lines cannot be null per DB constraint;
+    // authoritative update also runs inside SECURITY DEFINER execute_account_deletion_db
+    // because audit_logs/admin_audit_logs immutability triggers require postgres role)
     await admin
       .from("audit_logs")
       .update({
@@ -760,9 +772,31 @@ export class AccountDeletionService {
         actor_name: "[DADOS ANONIMIZADOS]",
         actor_email: null,
         change_lines: ["[DADOS ANONIMIZADOS - CONTA EXCLUÍDA]"],
-        new_values: null
+        old_values: null,
+        new_values: null,
+        metadata: null,
       })
       .or(`user_id.eq.${userId},actor_user_id.eq.${userId}`)
+
+    if (partnerId) {
+      await admin
+        .from("audit_logs")
+        .update({
+          user_id: null,
+          actor_user_id: null,
+          partner_id: null,
+          store_id: null,
+          actor_name: "[DADOS ANONIMIZADOS]",
+          actor_email: null,
+          partner_name: null,
+          store_name: null,
+          change_lines: ["[DADOS ANONIMIZADOS - CONTA EXCLUÍDA]"],
+          old_values: null,
+          new_values: null,
+          metadata: null,
+        })
+        .eq("partner_id", partnerId)
+    }
 
     await admin
       .from("admin_audit_logs")

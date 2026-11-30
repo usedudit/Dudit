@@ -1241,16 +1241,25 @@ export async function listActivePromotionsForPartnersAction(partnerIds: string[]
   return promoMap
 }
 
-export async function getPromotionScopeDataAction(partnerId: string) {
+export async function getPromotionScopeDataAction(partnerId: string, storeId?: string | null) {
   await requireUser()
   await requirePermission(partnerId, "coupons", "view")
   const supabase = await getSupabaseServerClient()
 
+  // Produtos elegíveis: somente os da loja atual
+  let productsQuery = supabase
+    .from("products")
+    .select("id, name, category:product_categories!category_id(name), category_id, price, sku, images, is_active, store_id")
+    .eq("partner_id", partnerId)
+    .is("deleted_at", null)
+    .in("status", ["ativo", "active"])
+
+  if (storeId) {
+    productsQuery = productsQuery.eq("store_id", storeId)
+  }
+
   const [{ data: products }, { data: services }, { data: categories }, { data: serviceCategories }, { data: customers }, { data: stores }] = await Promise.all([
-    supabase
-      .from("products")
-      .select("id, name, category:product_categories!category_id(name), category_id, price, sku, images, is_active, store_id")
-      .eq("partner_id", partnerId)
+    productsQuery
       .order("name")
       .limit(200),
     supabase

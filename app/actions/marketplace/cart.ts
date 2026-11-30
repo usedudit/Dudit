@@ -1794,6 +1794,7 @@ export async function checkoutCartAction(
       method: "store_credit",
       amount: appliedStoreCredit,
       effectiveAmount: appliedStoreCredit,
+      amountReceived: appliedStoreCredit,
       netAmount: appliedStoreCredit,
     })
   }
@@ -1875,6 +1876,12 @@ export async function checkoutCartAction(
       payment_breakdown: finalPaymentBreakdown,
       payment_provider: isFullyPaidWithStoreCredit ? null : (useMercadoPago ? "Mercado Pago" : null),
       situation: finalSituation,
+      ...(appliedStoreCredit > 0
+        ? {
+            paid_amount: appliedStoreCredit,
+            amount_paid: appliedStoreCredit,
+          }
+        : {}),
       ...(isFullyPaidWithStoreCredit ? { paid_at: new Date().toISOString() } : {}),
       notes: sanitizeNotes(notes),
       finance_account_id: financeAccountId,

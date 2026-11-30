@@ -22,6 +22,8 @@ import { useSidebar } from "@/lib/sidebar-context"
 import { useUserProfile } from "@/hooks/use-user-profile"
 import BottomSheet from "@/components/BottomSheet"
 import { NotificationBell } from "@/components/notifications/NotificationBell"
+import { NotificationsSheet } from "@/components/notifications/NotificationsSheet"
+import { useNotifications } from "@/hooks/use-notifications"
 import { Switch } from "@/components/reusable/Switch"
 import { logLogoutAction } from "@/app/actions/auth/audit"
 import { getCurrentAdminRoleAction } from "@/app/actions/admin/admin-user"
@@ -84,6 +86,10 @@ export function AdminHeader({
     const [userEmail, setUserEmail] = useState(userProfile?.email || "")
     const imageUrl = null
     const [isProfileOpen, setIsProfileOpen] = useState(false)
+    // Controller no nível do header: o botão do mobile vive dentro da sheet do
+    // perfil, que desmonta ao abrir as notificações. Se o estado ficasse no
+    // botão, a sheet de notificações fecharia junto com o menu do perfil.
+    const notifications = useNotifications()
     const [currentRole, setCurrentRole] = useState<string>(adminRole || "Administrador")
 
     let sidebarContext: ReturnType<typeof useSidebar> | null = null
@@ -268,7 +274,7 @@ export function AdminHeader({
 
                     <div className="flex items-center gap-3">
                         <div className="hidden md:flex items-center gap-3">
-                            <NotificationBell variant="admin" />
+                            <NotificationBell variant="admin" controller={notifications} showSheet={false} />
                             <div className="h-6 w-px bg-brand-border dark:border-dark-border" />
                         </div>
 
@@ -376,7 +382,7 @@ export function AdminHeader({
                             <p className="text-xs text-brand-inactive-text dark:text-dark-body truncate mt-0.5">{userEmail}</p>
                         </div>
                         <div className="shrink-0" onClick={() => setIsProfileOpen(false)}>
-                            <NotificationBell variant="admin" />
+                            <NotificationBell variant="admin" controller={notifications} showSheet={false} />
                         </div>
                     </div>
 
@@ -422,6 +428,12 @@ export function AdminHeader({
                     </div>
                 </div>
             </BottomSheet>
+
+            <NotificationsSheet
+                isOpen={notifications.panelOpen}
+                onClose={() => notifications.setPanelOpen(false)}
+                notifications={notifications}
+            />
         </header>
     )
 }

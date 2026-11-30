@@ -3470,13 +3470,13 @@ const PaymentModal = ({
                                             title="Método escolhido pelo cliente no checkout"
                                             description={formatPaymentMethodToFullLabel(currentLockedMethod || originalPaymentMethod || "")}
                                             className="px-4 py-3"
-                                            left={
+                                            right={
                                                 canChangePaymentMethod && orderId && !isAlreadyFullyPaid ? (
                                                     <Button
-                                                        variant="outline"
+                                                        variant="link"
                                                         size="sm"
                                                         onClick={() => setShowChangeMethodModal(true)}
-                                                        className="shrink-0 text-xs h-9"
+                                                        className="shrink-0 h-9"
                                                     >
                                                         Alterar método
                                                     </Button>

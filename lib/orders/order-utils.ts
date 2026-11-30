@@ -55,6 +55,117 @@ interface PaymentMethodSource {
   payment_method?: string | null
   payment_breakdown?: unknown
   checkout_fulfillment?: Record<string, unknown> | null
+  total_amount?: number | null
+}
+
+const INACTIVE_PAYMENT_LEG_STATUSES = new Set([
+  "rejected",
+  "cancelled",
+  "canceled",
+  "expired",
+  "refunded",
+  "charged_back",
+])
+
+/**
+ * Returns the active payment legs from `payment_breakdown`.
+ *
+ * Unlike legacy callers that mistakenly filtered out `!leg?.checkoutPricing`,
+ * marketplace checkout attaches `checkoutPricing` directly onto real payment
+ * legs (e.g. Pix or Cartão alongside `store_credit`), so every entry with a
+ * `method` is considered.
+ *
+ * Rules:
+ * - Received/settled legs (`amountReceived ?? amount > 0.009`) are always kept.
+ * - Unpaid/pending legs (`amountReceived === 0` with `effectiveAmount ?? amount > 0.009`
+ *   and status not rejected/cancelled/expired) are also kept when no received leg
+ *   exists yet OR when the received legs do not yet cover the order total
+ *   (e.g. `store_credit` paid + `Pix` via Mercado Pago awaiting payment).
+ */
+export function getActivePaymentBreakdownEntries(
+  breakdown: unknown,
+  options?: { totalAmount?: number | null },
+): any[] {
+  if (!Array.isArray(breakdown)) return []
+
+  const methodEntries = breakdown.filter(
+    (leg: any) => leg && typeof leg === "object" && Boolean(String(leg?.method || "").trim()),
+  )
+  if (methodEntries.length === 0) return []
+
+  const receivedEntries = methodEntries.filter(
+    (leg: any) => Number(leg?.amountReceived ?? leg?.amount ?? 0) > 0.009,
+  )
+
+  const pendingEntries = methodEntries.filter((leg: any) => {
+    const received = Number(leg?.amountReceived ?? leg?.amount ?? 0)
+    if (received > 0.009) return false
+    const planned = Number(leg?.effectiveAmount ?? leg?.amount ?? 0)
+    if (planned <= 0.009) return false
+    const status = String(leg?.mpPaymentStatus ?? leg?.paymentStatus ?? "").trim().toLowerCase()
+    if (status && INACTIVE_PAYMENT_LEG_STATUSES.has(status)) return false
+    return true
+  })
+
+  if (receivedEntries.length > 0) {
+    if (pendingEntries.length === 0) return receivedEntries
+
+    const totalAmount = Number(options?.totalAmount ?? 0)
+    const receivedSum = receivedEntries.reduce(
+      (sum: number, leg: any) => sum + Number(leg?.amountReceived ?? leg?.effectiveAmount ?? leg?.amount ?? 0),
+      0,
+    )
+    if (totalAmount > 0.009 && receivedSum >= totalAmount - 0.009) {
+      return receivedEntries
+    }
+
+    return [...receivedEntries, ...pendingEntries]
+  }
+
+  return pendingEntries.length > 0 ? pendingEntries : methodEntries
+}
+
+/**
+ * Resolves the raw display label for `PaymentMethodIndicator` (preserving
+ * installment suffixes like " - 2x" for single-method orders and returning
+ * "Múltiplos meios" whenever 2+ distinct active payment methods exist).
+ */
+export function resolveOrderPaymentIndicatorLabel(
+  order?: PaymentMethodSource | null,
+): string | null {
+  const activeEntries = getActivePaymentBreakdownEntries(order?.payment_breakdown, {
+    totalAmount: order?.total_amount,
+  })
+  const distinctKeys = new Set(
+    activeEntries
+      .map((leg: any) => {
+        const formatted = formatPaymentMethodLabel(String(leg?.method || ""), null)
+        return (formatted || String(leg?.method || "")).toLowerCase().trim()
+      })
+      .filter(Boolean),
+  )
+
+  let pmLabel: string | null = null
+  if (distinctKeys.size > 1) {
+    return "Múltiplos meios"
+  }
+
+  if (activeEntries.length >= 1) {
+    pmLabel = activeEntries[0]?.method || order?.payment_method || null
+  } else {
+    pmLabel = order?.payment_method || null
+  }
+
+  if (
+    pmLabel &&
+    activeEntries.length === 1 &&
+    Number(activeEntries[0]?.installmentNumber || 0) > 1 &&
+    !/\s+-\s*\d+x\s*$/i.test(pmLabel)
+  ) {
+    pmLabel = `${pmLabel} - ${activeEntries[0].installmentNumber}x`
+  }
+
+  return pmLabel
 }
 
 /**
@@ -63,16 +174,21 @@ interface PaymentMethodSource {
  * normalizes it ("credit_card" -> "Cartão de Crédito", drops " - 2x", etc).
  */
 export function resolveOrderPaymentMethodLabel(order?: PaymentMethodSource | null): string {
-  const breakdown = Array.isArray(order?.payment_breakdown) ? (order?.payment_breakdown as any[]) : []
-  const entries = breakdown.filter((leg) => leg?.method && !leg?.checkoutPricing)
-  const paidEntries = entries.filter((leg) => Number(leg?.amountReceived ?? leg?.amount ?? 0) > 0.009)
-  const paidKeys = new Set(
-    paidEntries.map((leg) => String(leg?.method || "").toLowerCase().trim()).filter(Boolean),
+  const activeEntries = getActivePaymentBreakdownEntries(order?.payment_breakdown, {
+    totalAmount: order?.total_amount,
+  })
+  const distinctKeys = new Set(
+    activeEntries
+      .map((leg: any) => {
+        const formatted = formatPaymentMethodLabel(String(leg?.method || ""), null)
+        return (formatted || String(leg?.method || "")).toLowerCase().trim()
+      })
+      .filter(Boolean),
   )
 
-  if (paidKeys.size > 1) return "Múltiplos meios"
+  if (distinctKeys.size > 1) return "Múltiplos meios"
 
-  const source = paidEntries[0]?.method || entries[0]?.method || order?.payment_method || ""
+  const source = activeEntries[0]?.method || order?.payment_method || ""
   const cleaned = String(source)
     .trim()
     .replace(/\s+-\s*\d+x\s*$/i, "")

@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest"
-import { normalizeOrderSource, resolveOrderPaymentMethodLabel, areTimestampsEquivalent } from "@/lib/orders/order-utils"
+import {
+    normalizeOrderSource,
+    resolveOrderPaymentMethodLabel,
+    resolveOrderPaymentIndicatorLabel,
+    getActivePaymentBreakdownEntries,
+    areTimestampsEquivalent,
+} from "@/lib/orders/order-utils"
 import { canonicalDeliveryStatus } from "@/lib/orders/status"
 
 describe("normalizeOrderSource", () => {
@@ -84,6 +90,80 @@ describe("resolveOrderPaymentMethodLabel", () => {
         expect(resolveOrderPaymentMethodLabel({ payment_method: "" })).toBe("Não informado")
         expect(resolveOrderPaymentMethodLabel({})).toBe("Não informado")
         expect(resolveOrderPaymentMethodLabel(null)).toBe("Não informado")
+    })
+
+    it("detects multiple methods for store_credit + direct Pix even when Pix carries checkoutPricing", () => {
+        const order = {
+            total_amount: 115,
+            payment_method: "Vale-compra (R$ 95,00) + Pix",
+            payment_breakdown: [
+                { method: "store_credit", amount: 95, effectiveAmount: 95, netAmount: 95 },
+                {
+                    method: "pix",
+                    amount: 20,
+                    effectiveAmount: 20,
+                    checkoutPricing: { subtotal: 110, deliveryFee: 5, finalTotal: 115 },
+                },
+            ],
+        }
+        expect(getActivePaymentBreakdownEntries(order.payment_breakdown, { totalAmount: 115 })).toHaveLength(2)
+        expect(resolveOrderPaymentMethodLabel(order)).toBe("Múltiplos meios")
+        expect(resolveOrderPaymentIndicatorLabel(order)).toBe("Múltiplos meios")
+    })
+
+    it("detects multiple methods for store_credit + pending Mercado Pago Pix with checkoutPricing", () => {
+        const order = {
+            total_amount: 115,
+            payment_method: "Vale-compra (R$ 95,00) + Pix",
+            payment_breakdown: [
+                { method: "store_credit", amount: 95, effectiveAmount: 95, netAmount: 95 },
+                {
+                    method: "Pix",
+                    amount: 20,
+                    effectiveAmount: 20,
+                    amountReceived: 0,
+                    provider: "Mercado Pago",
+                    mpPaymentStatus: "pending",
+                    checkoutPricing: { subtotal: 110, deliveryFee: 5, finalTotal: 115 },
+                },
+            ],
+        }
+        expect(getActivePaymentBreakdownEntries(order.payment_breakdown, { totalAmount: 115 })).toHaveLength(2)
+        expect(resolveOrderPaymentMethodLabel(order)).toBe("Múltiplos meios")
+        expect(resolveOrderPaymentIndicatorLabel(order)).toBe("Múltiplos meios")
+    })
+
+    it("detects multiple methods for store_credit + approved Mercado Pago Pix with checkoutPricing", () => {
+        const order = {
+            total_amount: 115,
+            payment_method: "Múltiplos meios",
+            payment_breakdown: [
+                { method: "store_credit", amount: 95, effectiveAmount: 95, netAmount: 95 },
+                {
+                    method: "Pix",
+                    amount: 20,
+                    effectiveAmount: 20,
+                    amountReceived: 20,
+                    provider: "Mercado Pago",
+                    mpPaymentStatus: "approved",
+                    checkoutPricing: { subtotal: 110, deliveryFee: 5, finalTotal: 115 },
+                },
+            ],
+        }
+        expect(resolveOrderPaymentMethodLabel(order)).toBe("Múltiplos meios")
+        expect(resolveOrderPaymentIndicatorLabel(order)).toBe("Múltiplos meios")
+    })
+
+    it("ignores rejected unpaid legs when store_credit covers the order or another leg is paid", () => {
+        const order = {
+            total_amount: 100,
+            payment_breakdown: [
+                { method: "Pix", amount: 100, amountReceived: 100 },
+                { method: "Cartão de Crédito", amount: 100, amountReceived: 0, mpPaymentStatus: "rejected" },
+            ],
+        }
+        expect(getActivePaymentBreakdownEntries(order.payment_breakdown, { totalAmount: 100 })).toHaveLength(1)
+        expect(resolveOrderPaymentMethodLabel(order)).toBe("Pix")
     })
 })
 

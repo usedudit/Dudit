@@ -1,8 +1,8 @@
 "use client"
 
-import React, { useMemo, useState } from "react"
-import { SearchIcon, PlusIcon, XIcon, CheckCircleIcon, BoxIcon } from "@/lib/icons"
-import { Badge, Button, Input, IconPlaceholder, Tabs, TabsList, TabsTrigger } from "@/components/reusable"
+import React, { useEffect, useMemo, useState } from "react"
+import { SearchIcon, XIcon, BoxIcon } from "@/lib/icons"
+import { Button, Checkbox, Input, IconPlaceholder } from "@/components/reusable"
 import Portal from "@/components/Portal"
 import BottomSheet from "@/components/BottomSheet"
 import { useMediaQuery } from "@/components/erp/hooks"
@@ -27,9 +27,6 @@ export interface ScopeItem {
   sku?: string | null
   category?: string | null
   price?: number | null
-  storeId?: string | null
-  storeIds?: string[] | null
-  storeName?: string | null
 }
 
 interface SelectPromotionProductsSheetProps {
@@ -37,10 +34,8 @@ interface SelectPromotionProductsSheetProps {
   onClose: () => void
   products: ScopeItem[]
   selectedIds: string[]
-  onToggle: (id: string) => void
+  onSave: (ids: string[]) => void
   isLoading?: boolean
-  stores?: Array<{ id: string; name: string }>
-  selectedStoreIds?: string[]
 }
 
 function ProductRowSkeleton() {
@@ -60,54 +55,44 @@ export default function SelectPromotionProductsSheet({
   onClose,
   products,
   selectedIds,
-  onToggle,
+  onSave,
   isLoading = false,
-  stores = [],
-  selectedStoreIds = [],
 }: SelectPromotionProductsSheetProps) {
   const [search, setSearch] = useState("")
-  const [storeTab, setStoreTab] = useState("all")
+  // Seleção local: só é aplicada na campanha ao clicar em "Salvar".
+  const [draftIds, setDraftIds] = useState<string[]>(selectedIds)
   const isMobile = useMediaQuery("(max-width: 1023px)")
 
   // z-index dinâmico: esta sheet abre acima de tudo que já estava aberto.
   const zIndex = useModalLayer(isOpen)
 
-  // Filter available store tabs based on campaign selected stores if any
-  const availableStores = useMemo(() => {
-    if (!selectedStoreIds || selectedStoreIds.length === 0) return stores
-    return stores.filter((s) => selectedStoreIds.includes(s.id))
-  }, [stores, selectedStoreIds])
+  // Ao abrir, parte da seleção atual da campanha (descartando alterações não salvas).
+  useEffect(() => {
+    if (!isOpen) return
+    setDraftIds(selectedIds)
+    setSearch("")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen])
+
+  const toggleDraft = (id: string) => {
+    setDraftIds((prev) => (prev.includes(id) ? prev.filter((itemId) => itemId !== id) : [...prev, id]))
+  }
+
+  const handleSave = () => {
+    onSave(draftIds)
+    onClose()
+  }
 
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase()
 
-    let list = products.filter((item) => {
-      // If campaign has specific store selected, check item store
-      if (selectedStoreIds && selectedStoreIds.length > 0) {
-        const itemStores = item.storeIds && item.storeIds.length > 0 ? item.storeIds : item.storeId ? [item.storeId] : []
-        if (itemStores.length > 0) {
-          const match = itemStores.some((id) => selectedStoreIds.includes(id))
-          if (!match) return false
-        }
-      }
-
-      // Filter by active store tab in sheet
-      if (storeTab !== "all") {
-        const itemStores = item.storeIds && item.storeIds.length > 0 ? item.storeIds : item.storeId ? [item.storeId] : []
-        if (itemStores.length > 0 && !itemStores.includes(storeTab)) {
-          return false
-        }
-      }
-
+    const list = products.filter((item) => {
+      // Somente produtos realmente ativos (exclui inativos, arquivados e excluídos)
+      if (item.isActive === false) return false
       return true
     })
 
-    const sorted = [...list].sort((a, b) => {
-      const aInactive = a.isActive === false ? 1 : 0
-      const bInactive = b.isActive === false ? 1 : 0
-      if (aInactive !== bInactive) return aInactive - bInactive
-      return a.name.localeCompare(b.name)
-    })
+    const sorted = [...list].sort((a, b) => a.name.localeCompare(b.name))
 
     if (!term) return sorted
 
@@ -118,7 +103,7 @@ export default function SelectPromotionProductsSheet({
         String(item.sku || "").toLowerCase().includes(term)
       )
     })
-  }, [products, search, storeTab, selectedStoreIds])
+  }, [products, search])
 
   const content = (
     <Div className="flex h-full flex-col bg-white dark:bg-dark-surface">
@@ -128,21 +113,6 @@ export default function SelectPromotionProductsSheet({
           <XIcon className="h-5 w-5" />
         </Button>
       </Header>
-
-      {availableStores.length > 1 && (
-        <Div className="z-10 shrink-0 border-b border-brand-border bg-white px-6 pt-3 dark:border-dark-border dark:bg-dark-surface overflow-x-auto">
-          <Tabs value={storeTab} onValueChange={setStoreTab}>
-            <TabsList className="bg-transparent p-0 gap-4 justify-start border-b-0">
-              <TabsTrigger value="all">Todas as Lojas</TabsTrigger>
-              {availableStores.map((s) => (
-                <TabsTrigger key={s.id} value={s.id}>
-                  {s.name}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        </Div>
-      )}
 
       <Div className="z-10 shrink-0 border-b border-brand-border bg-white p-6 dark:border-dark-border dark:bg-dark-surface">
         <Input
@@ -167,34 +137,37 @@ export default function SelectPromotionProductsSheet({
         ) : filteredProducts.length > 0 ? (
           <Div className="flex flex-col px-2 pb-2">
             {filteredProducts.map((product) => {
-              const disabled = product.isActive === false
-              const isSelected = selectedIds.includes(product.id)
+              const isSelected = draftIds.includes(product.id)
               const imageUrl = getR2ImageUrl(product.image || null, "thumbnail") || PLACEHOLDER_IMAGE
 
               return (
                 <Div
                   key={product.id}
-                  role={disabled ? undefined : "button"}
-                  tabIndex={disabled ? undefined : 0}
-                  onClick={disabled ? undefined : () => onToggle(product.id)}
-                  onKeyDown={
-                    disabled
-                      ? undefined
-                      : (e: React.KeyboardEvent) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault()
-                            onToggle(product.id)
-                          }
-                        }
-                  }
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => toggleDraft(product.id)}
+                  onKeyDown={(e: React.KeyboardEvent) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault()
+                      toggleDraft(product.id)
+                    }
+                  }}
                   className={`group flex items-center gap-4 border-b border-brand-border p-3.5 transition-colors last:border-0 dark:border-dark-border ${
-                    disabled
-                      ? "cursor-not-allowed opacity-55"
-                      : isSelected
+                    isSelected
                       ? "bg-brand-primary/5 dark:bg-brand-primary/10"
                       : "cursor-pointer hover:bg-gray-50 dark:hover:bg-dark-border/40"
                   }`}
                 >
+                  <Div
+                    className="flex shrink-0 items-center"
+                    onClick={(e: { stopPropagation: () => any }) => e.stopPropagation()}
+                    onKeyDown={(e: { stopPropagation: () => any }) => e.stopPropagation()}
+                  >
+                    <Checkbox
+                      checked={isSelected}
+                      onChange={() => toggleDraft(product.id)}
+                    />
+                  </Div>
                   <Img
                     src={imageUrl}
                     alt={product.name}
@@ -207,12 +180,6 @@ export default function SelectPromotionProductsSheet({
                       <Span className="truncate text-sm font-bold text-brand-dark dark:text-dark-heading">
                         {product.name}
                       </Span>
-                      <Badge variant={product.isActive === false ? "gray" : "green"} className="whitespace-nowrap scale-90 shrink-0">
-                        {product.isActive === false ? "Inativo" : "Ativo"}
-                      </Badge>
-                      <Badge variant="blue" className="whitespace-nowrap scale-90 shrink-0">
-                        {product.storeName || "Toda a Rede"}
-                      </Badge>
                     </Div>
                     <P className="truncate text-sm font-medium text-brand-inactive-text dark:text-dark-body">
                       {product.sku ? `SKU: ${product.sku}` : "Sem SKU"}
@@ -221,17 +188,6 @@ export default function SelectPromotionProductsSheet({
                     <P className="truncate text-sm font-medium text-brand-inactive-text dark:text-dark-body">
                       {product.price != null ? formatCurrency(product.price) : "Sem valor"}
                     </P>
-                  </Div>
-                  <Div className="flex shrink-0 items-center gap-2">
-                    {!disabled && isSelected ? (
-                      <Div className="flex h-8 w-8 items-center justify-center text-brand-green">
-                        <CheckCircleIcon size={18} />
-                      </Div>
-                    ) : !disabled ? (
-                      <Div className="flex h-8 w-8 items-center justify-center text-brand-inactive-text opacity-0 transition-opacity group-hover:opacity-100">
-                        <PlusIcon size={18} />
-                      </Div>
-                    ) : null}
                   </Div>
                 </Div>
               )
@@ -242,16 +198,19 @@ export default function SelectPromotionProductsSheet({
             <IconPlaceholder
               icon={BoxIcon}
               title="Nenhum produto encontrado"
-              subtitle="Tente outro termo de busca ou troque a aba de loja."
+              subtitle="Tente outro termo de busca."
             />
           </Div>
         )}
       </Div>
 
       <footer className="shrink-0 border-t border-brand-border bg-white p-4 dark:border-dark-border dark:bg-dark-surface">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" type="button" className="h-12 w-full" onClick={onClose}>
-            Fechar
+        <div className="flex items-center gap-4">
+          <Button variant="outline" type="button" className="h-12 flex-1" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button variant="filled" type="button" className="h-12 flex-1" onClick={handleSave}>
+            Salvar{draftIds.length > 0 ? ` (${draftIds.length})` : ""}
           </Button>
         </div>
       </footer>

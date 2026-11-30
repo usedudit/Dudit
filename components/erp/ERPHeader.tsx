@@ -16,6 +16,8 @@ import { useSidebar } from "@/lib/sidebar-context"
 import { useUserProfile } from "@/hooks/use-user-profile"
 import BottomSheet from "../BottomSheet"
 import { NotificationBell } from "@/components/notifications/NotificationBell"
+import { NotificationsSheet } from "@/components/notifications/NotificationsSheet"
+import { useNotifications } from "@/hooks/use-notifications"
 import { SubscriptionStatusButton, type SubscriptionStatusButtonProps } from "./SubscriptionStatusButton"
 import { Switch } from "../reusable/Switch"
 import { GeneralFeedbackModal } from "@/components/feedback/GeneralFeedbackModal"
@@ -56,6 +58,10 @@ export function ERPHeader({ sidebarOpen, setSidebarOpen, pageTitle = "", backHre
     const imageUrl = null
     const [isProfileOpen, setIsProfileOpen] = useState(false)
     const [isFeedbackOpen, setIsFeedbackOpen] = useState(false)
+    // Controller no nível do header: o botão do mobile vive dentro da sheet do
+    // perfil, que desmonta ao abrir as notificações. Se o estado ficasse no
+    // botão, a sheet de notificações fecharia junto com o menu do perfil.
+    const notifications = useNotifications()
     const { partnerId, planSlug, role, businessInfo } = usePermissions()
     const isDesapego = normalizeBusinessInfo(businessInfo).mode === "desapego"
     const { setIsMobileOpen, headerOverride } = useSidebar()
@@ -301,7 +307,7 @@ export function ERPHeader({ sidebarOpen, setSidebarOpen, pageTitle = "", backHre
                             </button>
                         )}
                         <div className="hidden md:flex items-center gap-3">
-                            <NotificationBell variant="erp" />
+                            <NotificationBell variant="erp" controller={notifications} showSheet={false} />
                             <div className="h-6 w-px bg-brand-border dark:border-dark-border" />
                         </div>
 
@@ -409,7 +415,7 @@ export function ERPHeader({ sidebarOpen, setSidebarOpen, pageTitle = "", backHre
                             <p className="text-xs text-brand-inactive-text dark:text-dark-body truncate mt-0.5">{userEmail}</p>
                         </div>
                         <div className="shrink-0" onClick={() => setIsProfileOpen(false)}>
-                            <NotificationBell variant="erp" />
+                            <NotificationBell variant="erp" controller={notifications} showSheet={false} />
                         </div>
                     </div>
 
@@ -455,6 +461,12 @@ export function ERPHeader({ sidebarOpen, setSidebarOpen, pageTitle = "", backHre
                     </div>
                 </div>
             </BottomSheet>
+
+            <NotificationsSheet
+                isOpen={notifications.panelOpen}
+                onClose={() => notifications.setPanelOpen(false)}
+                notifications={notifications}
+            />
 
             <GeneralFeedbackModal
                 isOpen={isFeedbackOpen}

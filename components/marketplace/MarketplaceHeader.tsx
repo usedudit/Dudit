@@ -20,6 +20,8 @@ import { useAddressSync } from "@/lib/utils/address-sync"
 import { useTransitionDirection } from "@/providers/transition-provider"
 import { useLocationRedirect } from "@/hooks/use-location-redirect"
 import { NotificationBell } from "@/components/notifications/NotificationBell"
+import { NotificationsSheet } from "@/components/notifications/NotificationsSheet"
+import { useNotifications } from "@/hooks/use-notifications"
 import { getCitiesData } from "@/lib/data/cities-loader"
 import { ESTADO_MAP } from "@/components/marketplace/explorar-constants"
 import { IconPlaceholder, InfoCard } from "../reusable"
@@ -194,6 +196,10 @@ const Header: React.FC<HeaderProps> = ({
     const { theme, setTheme } = useTheme()
     const [isMobileUserMenuOpen, setIsMobileUserMenuOpen] = useState(false)
     const [isMobileCategoryMenuOpen, setIsMobileCategoryMenuOpen] = useState(false)
+    // Controller no nível do header: o sino do menu mobile vive dentro de uma
+    // BottomSheet, que desmonta ao abrir as notificações. Se o estado ficasse
+    // no botão, a sheet de notificações fecharia junto com o menu.
+    const notifications = useNotifications()
     const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false)
     const [isScrolled, setIsScrolled] = useState(false)
     const [isPending, startTransition] = useTransition()
@@ -1227,6 +1233,9 @@ const Header: React.FC<HeaderProps> = ({
                                 {getUserInitials(fullName)}
                             </div>
                             <h3 className="text-[16px] font-bold text-brand-dark dark:text-dark-heading">{userName}</h3>
+                            <div className="ml-auto shrink-0" onClick={() => setIsMobileUserMenuOpen(false)}>
+                                <NotificationBell variant="erp" controller={notifications} showSheet={false} />
+                            </div>
                         </div>
 
                         <div className="py-2">
@@ -1479,7 +1488,7 @@ const Header: React.FC<HeaderProps> = ({
                             )}
                         </div>
 
-                        {user && <NotificationBell variant="marketplace" />}
+                        {user && <NotificationBell variant="marketplace" controller={notifications} showSheet={false} />}
 
                         <IntentPrefetchLink href="/pedidos" aria-label="Meus pedidos" className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity text-white">
                             <Package size={18} aria-hidden="true" />
@@ -1527,6 +1536,12 @@ const Header: React.FC<HeaderProps> = ({
                     </button>
                 </div>
             </header>
+
+            <NotificationsSheet
+                isOpen={notifications.panelOpen}
+                onClose={() => notifications.setPanelOpen(false)}
+                notifications={notifications}
+            />
 
             <QuickAnnounceModal
                 isOpen={isAnnounceModalOpen}

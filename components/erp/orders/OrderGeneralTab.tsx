@@ -30,6 +30,7 @@ import { getCarrierStatusLabel } from "@/lib/orders/carrier-status"
 import { PaymentMethodIndicator } from "@/components/erp/transactions/PaymentMethodIndicator"
 import { ProductSearchResultItem } from "@/components/erp/shared/ProductSearchResultItem"
 import { formatPaymentMethodLabel } from "@/lib/utils/payment-method-label"
+import { getActivePaymentBreakdownEntries, resolveOrderPaymentMethodLabel } from "@/lib/orders/order-utils"
 import { usePermissions } from "@/lib/permission-context"
 
 function formatLocalISODate(date: Date) {
@@ -136,6 +137,8 @@ interface OrderGeneralTabProps {
     originalPaidAmount?: number
     paymentMethodDiscountAmount?: number
     paymentMethodExtraAmount?: number
+    promotionDiscountAmount?: number
+    appliedPromotionNames?: string[]
     originalDeliveryPayer?: string
     originalDeliverySubsidy?: number
     role?: string
@@ -146,6 +149,7 @@ export const OrderGeneralTab: React.FC<OrderGeneralTabProps> = ({
     items, searchQuery, isProductSearchOpen, isSearching, searchResults,
     subtotal, discountAmount, discountValue, discountType, shippingFee, otherCosts, totalAmount,
     couponCode = "", couponDiscountAmount = 0,
+    promotionDiscountAmount = 0, appliedPromotionNames = [],
     selectedCustomer, orderDate, salesChannel, deliveryMethod, paymentStatus, deliveryStatus, financeAccountId, accountOptions, isSaving,
     sellerPartnerUserId, setSellerPartnerUserId, responsibleOptions,
     isCarrierDelivery = false,
@@ -272,13 +276,11 @@ export const OrderGeneralTab: React.FC<OrderGeneralTabProps> = ({
         ? (customerVisibleFeeTotal > 0.009 ? paymentMethodExtraAmount : 0)
         : paymentMethodExtraAmount
     const friendlyMethod = useMemo(() => {
-        const methodEntries = paymentBreakdown.filter((e: any) => e?.method)
-        const paidMethodEntries = methodEntries.filter((e: any) => Number(e?.amountReceived ?? e?.amount ?? 0) > 0.009)
-        const paidLabels = Array.from(new Set(paidMethodEntries.map((e: any) => String(e?.method || "").toLowerCase().trim()).filter(Boolean)))
-        if (paidLabels.length > 1) return "Múltiplos meios"
-        const preferred = paidMethodEntries[0] || methodEntries[0]
-        const raw = preferred?.method || originalPaymentMethod
-        return raw && raw !== "Não informado" ? formatPaymentMethodLabel(raw, null) : ""
+        const resolved = resolveOrderPaymentMethodLabel({
+            payment_method: originalPaymentMethod,
+            payment_breakdown: paymentBreakdown,
+        })
+        return resolved && resolved !== "Não informado" ? resolved : ""
     }, [paymentBreakdown, originalPaymentMethod])
     const paymentMethodLabel = friendlyMethod || "Não informado"
     const searchRef = useRef<HTMLDivElement>(null);
@@ -791,7 +793,7 @@ export const OrderGeneralTab: React.FC<OrderGeneralTabProps> = ({
                                 />
 
                                 {(() => {
-                                    const paidBreakdown = paymentBreakdown.filter((entry: any) => Number(entry.amountReceived ?? entry.amount ?? 0) > 0.009)
+                                    const paidBreakdown = getActivePaymentBreakdownEntries(paymentBreakdown)
                                     if (paidBreakdown.length <= 1 && !(paidBreakdown.length === 1 && Number(originalPaidAmount || 0) > 0.009 && remainingPaymentAmount > 0.009)) return null
 
                                     // Build payment lines grouped by method, similar to OrderDetailView
@@ -897,6 +899,22 @@ export const OrderGeneralTab: React.FC<OrderGeneralTabProps> = ({
                                     <PaymentRow
                                         label="Desconto por Cupom"
                                         value={<span className="text-brand-green">- {formatCurrency(couponDiscountAmount)}</span>}
+                                    />
+                                )}
+
+                                {promotionDiscountAmount > 0 && (
+                                    <PaymentRow
+                                        label="Desconto de Promoção"
+                                        value={
+                                            <span className="text-brand-green inline-flex items-center gap-1.5 flex-wrap">
+                                                {appliedPromotionNames.length > 0 && (
+                                                    <span className="text-xs font-normal text-brand-inactive-text dark:text-dark-body">
+                                                        ({appliedPromotionNames.join(", ")})
+                                                    </span>
+                                                )}
+                                                <span>- {formatCurrency(promotionDiscountAmount)}</span>
+                                            </span>
+                                        }
                                     />
                                 )}
 
@@ -1465,7 +1483,7 @@ export const OrderGeneralTab: React.FC<OrderGeneralTabProps> = ({
                             />
 
                             {(() => {
-                                const paidBreakdown = paymentBreakdown.filter((entry: any) => Number(entry.amountReceived ?? entry.amount ?? 0) > 0.009)
+                                const paidBreakdown = getActivePaymentBreakdownEntries(paymentBreakdown)
                                 if (paidBreakdown.length <= 1 && !(paidBreakdown.length === 1 && Number(originalPaidAmount || 0) > 0.009 && remainingPaymentAmount > 0.009)) return null
 
                                 // Build payment lines grouped by method
@@ -1571,6 +1589,22 @@ export const OrderGeneralTab: React.FC<OrderGeneralTabProps> = ({
                                 <PaymentRow
                                     label="Desconto por Cupom"
                                     value={<span className="text-brand-green">- {formatCurrency(couponDiscountAmount)}</span>}
+                                />
+                            )}
+
+                            {promotionDiscountAmount > 0 && (
+                                <PaymentRow
+                                    label="Desconto de Promoção"
+                                    value={
+                                        <span className="text-brand-green inline-flex items-center gap-1.5 flex-wrap">
+                                            {appliedPromotionNames.length > 0 && (
+                                                <span className="text-xs font-normal text-brand-inactive-text dark:text-dark-body">
+                                                    ({appliedPromotionNames.join(", ")})
+                                                </span>
+                                            )}
+                                            <span>- {formatCurrency(promotionDiscountAmount)}</span>
+                                        </span>
+                                    }
                                 />
                             )}
 

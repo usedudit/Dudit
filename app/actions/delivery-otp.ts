@@ -84,22 +84,57 @@ export async function checkDeliveryOtpRequirementAction(params: {
   try {
     await requireUser()
     const admin = getAdminClient()
-    const { data: links, error } = await admin
-      .from("delivery_orders")
-      .select("order_id, orders(id, order_number, customer_name)")
-      .eq("delivery_id", params.deliveryId)
+    const [linksRes, deliveryRes, groupAssignmentRes] = await Promise.all([
+      admin
+        .from("delivery_orders")
+        .select("order_id, orders(id, order_number, customer_name, total_amount, situation, delivery_status, delivery_type, delivery_breakdown, partner_id, buyer_id, customer_id, order_source)")
+        .eq("delivery_id", params.deliveryId),
+      admin
+        .from("deliveries")
+        .select("id, delivery_person_id, partner_id")
+        .eq("id", params.deliveryId)
+        .maybeSingle(),
+      admin
+        .from("delivery_assignments")
+        .select("id, status, driver_id")
+        .eq("delivery_id", params.deliveryId)
+        .neq("status", "cancelled")
+        .order("created_at", { ascending: false })
+        .limit(1),
+    ])
 
-    if (error || !links || links.length === 0) {
+    const links = linksRes.data
+    if (linksRes.error || !links || links.length === 0) {
       return { success: true, requiresOtp: false, otpOrderCount: 0 }
     }
+
+    const deliveryData = deliveryRes.data || null
+    const groupAssignment = groupAssignmentRes.data?.[0] || null
+    const partnerId = deliveryData?.partner_id || (Array.isArray((links[0] as any)?.orders) ? (links[0] as any).orders[0]?.partner_id : (links[0] as any)?.orders?.partner_id) || null
+    const settingsRes = partnerId
+      ? await admin
+          .from("delivery_settings")
+          .select("otp_min_order_amount")
+          .eq("partner_id", partnerId)
+          .maybeSingle()
+      : { data: null }
+    const threshold = settingsRes.data?.otp_min_order_amount != null ? Number(settingsRes.data.otp_min_order_amount) : null
 
     const checks = await Promise.all(
       links.map(async (link: any) => {
         const orderId = String(link?.order_id || "")
         if (!orderId) return null
-        const status = await getOrderDeliveryOtpStatus(orderId)
+        const order = Array.isArray(link.orders) ? link.orders[0] : link.orders
+        const status = await getOrderDeliveryOtpStatus(orderId, {
+          adminClient: admin,
+          orderData: order || undefined,
+          deliveryId: params.deliveryId,
+          deliveryData,
+          hasDeliveryGroupAssignment: Boolean(groupAssignment),
+          deliveryGroupAssignmentDriverId: groupAssignment?.driver_id ?? null,
+          deliverySettingsThreshold: threshold,
+        })
         if (status.requiresOtp && !status.isConfirmed) {
-          const order = Array.isArray(link.orders) ? link.orders[0] : link.orders
           return {
             orderId,
             orderNumber: order?.order_number || null,

@@ -224,7 +224,7 @@ export function BalancePaymentCollector({
     })
     if (matches.length > 0) {
       selectSingleMethod(matches[0])
-    } else if (driverMode) {
+    } else {
       const fallback: PartnerPaymentMethod = {
         id: "",
         name: lockedMethodLabel,

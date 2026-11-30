@@ -57,7 +57,15 @@ const MAX_ATTEMPTS = 5
  */
 export async function doesOrderRequireDeliveryOtp(
   orderId: string,
-  options?: { adminClient?: any; orderData?: any }
+  options?: {
+    adminClient?: any
+    orderData?: any
+    deliveryId?: string | null
+    deliveryData?: { id?: string; delivery_person_id?: string | null; partner_id?: string | null } | null
+    hasDeliveryGroupAssignment?: boolean
+    deliveryGroupAssignmentDriverId?: string | null
+    deliverySettingsThreshold?: number | null
+  }
 ): Promise<DeliveryOtpRequirement> {
   const admin = options?.adminClient || getAdminClient()
 
@@ -94,13 +102,28 @@ export async function doesOrderRequireDeliveryOtp(
     let hasDuditAccount = false
 
     if (candidateIds.length > 0) {
+      const [customerResults, profileRes] = await Promise.all([
+        Promise.all(
+          candidateIds.map((cid) =>
+            admin
+              .from("customers")
+              .select("id, user_id, marketplace_user_id")
+              .eq("id", cid)
+              .maybeSingle()
+          )
+        ),
+        order.buyer_id
+          ? admin
+              .from("user_profiles")
+              .select("user_id")
+              .eq("user_id", order.buyer_id)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+      ])
+
       let matchedCustomerRow = false
-      for (const cid of candidateIds) {
-        const { data: cust } = await admin
-          .from("customers")
-          .select("id, user_id, marketplace_user_id")
-          .eq("id", cid)
-          .maybeSingle()
+      for (const res of customerResults) {
+        const cust = res?.data
         if (cust) {
           matchedCustomerRow = true
           if (cust.user_id || cust.marketplace_user_id) {
@@ -111,15 +134,8 @@ export async function doesOrderRequireDeliveryOtp(
       }
 
       // If buyer_id wasn't a customers.id row, check if it directly references a Dudit user profile
-      if (!hasDuditAccount && !matchedCustomerRow && order.buyer_id) {
-        const { data: profile } = await admin
-          .from("user_profiles")
-          .select("user_id")
-          .eq("user_id", order.buyer_id)
-          .maybeSingle()
-        if (profile?.user_id) {
-          hasDuditAccount = true
-        }
+      if (!hasDuditAccount && !matchedCustomerRow && profileRes?.data?.user_id) {
+        hasDuditAccount = true
       }
     }
 
@@ -158,12 +174,30 @@ export async function doesOrderRequireDeliveryOtp(
     }
   }
 
-  const { data: shipments } = await admin
-    .from("order_shipments")
-    .select("id")
-    .eq("order_id", orderId)
-    .limit(1)
+  // Run independent order-level lookups in parallel
+  const [shipmentsRes, assignmentsRes, deliveryOrderRes] = await Promise.all([
+    admin
+      .from("order_shipments")
+      .select("id")
+      .eq("order_id", orderId)
+      .limit(1),
+    admin
+      .from("delivery_assignments")
+      .select("id, status, driver_id")
+      .eq("order_id", orderId)
+      .neq("status", "cancelled")
+      .order("created_at", { ascending: false })
+      .limit(1),
+    options?.deliveryId !== undefined
+      ? Promise.resolve({ data: options.deliveryId ? { delivery_id: options.deliveryId } : null })
+      : admin
+          .from("delivery_orders")
+          .select("delivery_id")
+          .eq("order_id", orderId)
+          .maybeSingle(),
+  ])
 
+  const shipments = shipmentsRes?.data
   if (shipments && shipments.length > 0) {
     return {
       requiresOtp: false,
@@ -175,15 +209,7 @@ export async function doesOrderRequireDeliveryOtp(
   }
 
   // 3. Dudit Platform Delivery check
-  const { data: assignments } = await admin
-    .from("delivery_assignments")
-    .select("id, status, driver_id")
-    .eq("order_id", orderId)
-    .neq("status", "cancelled")
-    .order("created_at", { ascending: false })
-    .limit(1)
-
-  const activeAssignment = assignments?.[0]
+  const activeAssignment = assignmentsRes?.data?.[0]
   if (activeAssignment) {
     return {
       requiresOtp: true,
@@ -196,23 +222,52 @@ export async function doesOrderRequireDeliveryOtp(
   }
 
   // Also check if order is part of a delivery assigned to Dudit platform driver
-  const { data: deliveryOrder } = await admin
-    .from("delivery_orders")
-    .select("delivery_id")
-    .eq("order_id", orderId)
-    .maybeSingle()
+  const resolvedDeliveryId = deliveryOrderRes?.data?.delivery_id ?? null
+  let storeDelivery: any = options?.deliveryData ?? null
 
-  let storeDelivery: any = null
+  if (resolvedDeliveryId) {
+    const needGroupCheck = options?.hasDeliveryGroupAssignment === undefined
+    const needDeliveryFetch = !storeDelivery
+    const needSettingsFetch = options?.deliverySettingsThreshold === undefined && Boolean(order.partner_id)
 
-  if (deliveryOrder?.delivery_id) {
-    const { data: deliveryGroupAssignment } = await admin
-      .from("delivery_assignments")
-      .select("id, status, driver_id")
-      .eq("delivery_id", deliveryOrder.delivery_id)
-      .neq("status", "cancelled")
-      .order("created_at", { ascending: false })
-      .limit(1)
+    const [groupAssignmentRes, fetchedDeliveryRes, preSettingsRes] = await Promise.all([
+      needGroupCheck
+        ? admin
+            .from("delivery_assignments")
+            .select("id, status, driver_id")
+            .eq("delivery_id", resolvedDeliveryId)
+            .neq("status", "cancelled")
+            .order("created_at", { ascending: false })
+            .limit(1)
+        : Promise.resolve({ data: null }),
+      needDeliveryFetch
+        ? admin
+            .from("deliveries")
+            .select("id, delivery_person_id, partner_id")
+            .eq("id", resolvedDeliveryId)
+            .maybeSingle()
+        : Promise.resolve({ data: storeDelivery }),
+      needSettingsFetch
+        ? admin
+            .from("delivery_settings")
+            .select("otp_min_order_amount")
+            .eq("partner_id", order.partner_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ])
 
+    if (options?.hasDeliveryGroupAssignment === true) {
+      return {
+        requiresOtp: true,
+        modality: "dudit_platform",
+        reason: "Entregas realizadas pela Rede Dudit exigem código de confirmação obrigatoriamente.",
+        eligibleAmount,
+        hasActiveDriver: Boolean(options.deliveryGroupAssignmentDriverId),
+        driverType: "dudit_platform",
+      }
+    }
+
+    const deliveryGroupAssignment = groupAssignmentRes?.data
     if (deliveryGroupAssignment?.[0]) {
       return {
         requiresOtp: true,
@@ -224,13 +279,7 @@ export async function doesOrderRequireDeliveryOtp(
       }
     }
 
-    const { data: fetchedStoreDelivery } = await admin
-      .from("deliveries")
-      .select("id, delivery_person_id, partner_id")
-      .eq("id", deliveryOrder.delivery_id)
-      .maybeSingle()
-
-    storeDelivery = fetchedStoreDelivery
+    storeDelivery = fetchedDeliveryRes?.data ?? storeDelivery
 
     // If delivery explicitly assigned to Dudit platform driver or network
     if (
@@ -247,19 +296,24 @@ export async function doesOrderRequireDeliveryOtp(
         driverType: "dudit_platform",
       }
     }
-  }
 
-  // 4. Store Internal Delivery check
-  // An order is store internal delivery if it is assigned to a delivery in `deliveries` (without Dudit platform assignment)
-  if (deliveryOrder?.delivery_id) {
+    // 4. Store Internal Delivery check
     let threshold = DEFAULT_INTERNAL_DELIVERY_THRESHOLD
-    const effectivePartnerId = order.partner_id || storeDelivery?.partner_id
-    if (effectivePartnerId) {
-      const { data: settings } = await admin
-        .from("delivery_settings")
-        .select("otp_min_order_amount")
-        .eq("partner_id", effectivePartnerId)
-        .maybeSingle()
+    if (options?.deliverySettingsThreshold !== undefined) {
+      if (options.deliverySettingsThreshold != null && !Number.isNaN(options.deliverySettingsThreshold) && options.deliverySettingsThreshold >= 0) {
+        threshold = options.deliverySettingsThreshold
+      }
+    } else {
+      let settings = preSettingsRes?.data ?? null
+      const effectivePartnerId = order.partner_id || storeDelivery?.partner_id
+      if (!settings && effectivePartnerId && effectivePartnerId !== order.partner_id) {
+        const { data: fallbackSettings } = await admin
+          .from("delivery_settings")
+          .select("otp_min_order_amount")
+          .eq("partner_id", effectivePartnerId)
+          .maybeSingle()
+        settings = fallbackSettings
+      }
 
       if (settings?.otp_min_order_amount != null) {
         const customVal = Number(settings.otp_min_order_amount)
@@ -721,7 +775,15 @@ export async function invalidateDeliveryOtp(
  */
 export async function getOrderDeliveryOtpStatus(
   orderId: string,
-  options?: { adminClient?: any }
+  options?: {
+    adminClient?: any
+    orderData?: any
+    deliveryId?: string | null
+    deliveryData?: { id?: string; delivery_person_id?: string | null; partner_id?: string | null } | null
+    hasDeliveryGroupAssignment?: boolean
+    deliveryGroupAssignmentDriverId?: string | null
+    deliverySettingsThreshold?: number | null
+  }
 ): Promise<{
   requiresOtp: boolean
   modality: DeliveryModality
@@ -731,7 +793,15 @@ export async function getOrderDeliveryOtpStatus(
   isLocked: boolean
 }> {
   const admin = options?.adminClient || getAdminClient()
-  const requirement = await doesOrderRequireDeliveryOtp(orderId, { adminClient: admin })
+  const requirement = await doesOrderRequireDeliveryOtp(orderId, {
+    adminClient: admin,
+    orderData: options?.orderData,
+    deliveryId: options?.deliveryId,
+    deliveryData: options?.deliveryData,
+    hasDeliveryGroupAssignment: options?.hasDeliveryGroupAssignment,
+    deliveryGroupAssignmentDriverId: options?.deliveryGroupAssignmentDriverId,
+    deliverySettingsThreshold: options?.deliverySettingsThreshold,
+  })
 
   if (!requirement.requiresOtp) {
     return {

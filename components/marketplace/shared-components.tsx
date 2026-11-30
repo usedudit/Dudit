@@ -15,7 +15,7 @@ import { getDefaultBannerSeeded } from "@/lib/utils/banner"
 import { useFavorites } from "@/providers/favorites-provider"
 import { useSupabase } from "@/providers/supabase-provider"
 import { listActivePromotionsInBatch } from "@/app/actions/shared/promotions"
-import { computeItemDisplayPrice } from "@/lib/services/pricing-engine"
+import { computeItemDisplayPrice, findApplicableBuyXPayYPromotion } from "@/lib/services/pricing-engine"
 import { getLocationLabel, normalizeStateUf, type LocationContext } from "@/lib/utils/location-label"
 import { calculateDistance, formatDistanceLabel, estimateAverageDeliveryTime, formatAverageDeliveryTimeFromRange, estimateDeliveryFeeLabel, formatServiceDuration } from "@/lib/services/location.service"
 import { getEffectiveDeliveryRadiusLimit } from "@/lib/delivery/fee"
@@ -607,6 +607,14 @@ export const ItemCard: React.FC<ItemCardProps> = memo(({ product, userCoords, sh
         )
     }, [activePromotions, product.price, product.originalPrice, product.id, itemType, (product as any).category_id, variantLowestPrice, (product as any).product_variants, (product as any).variants, (product as any).fallback_variant_price])
 
+    const buyXPayYPromo = useMemo(() => {
+        return findApplicableBuyXPayYPromotion(activePromotions, {
+            productId: itemType === "produto" ? product.id : undefined,
+            serviceId: itemType === "servico" ? product.id : undefined,
+            categoryId: (product as any).category_id || undefined,
+        })
+    }, [activePromotions, product.id, itemType, (product as any).category_id])
+
     const displayPrice = pricing.bestPrice
     const referencePrice = pricing.referencePrice
     const discountPercent = pricing.discountPercent
@@ -652,6 +660,11 @@ export const ItemCard: React.FC<ItemCardProps> = memo(({ product, userCoords, sh
                         {!hidePromoBadge && showPrice && pricing.badgeVariant && (
                             <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[10px] font-bold uppercase text-white shadow-sm tracking-wider whitespace-nowrap bg-brand-green">
                                 <span>{pricing.discountPercent}% OFF</span>
+                            </div>
+                        )}
+                        {!hidePromoBadge && showPrice && buyXPayYPromo && (
+                            <div className="flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[10px] font-bold uppercase text-white shadow-sm tracking-wider whitespace-nowrap bg-brand-orange">
+                                <span>{buyXPayYPromo.label}</span>
                             </div>
                         )}
                         {timeLeft && (

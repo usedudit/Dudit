@@ -15,12 +15,12 @@ import { ESTADO_MAP } from "@/components/marketplace/explorar-constants"
 
 export const metadata: Metadata = {
     title: {
-        absolute: "Dudit | Descubra. Anuncie. Organize.",
+        absolute: "Dudit | Comprou, Vendeu, Resolveu!",
     },
-    description: "Compre perto de você ou de lojas que enviam para todo o Brasil. Plataforma de vendas e gestão comercial com 0% de comissão para pequenos negócios.",
+    description: "Compre produtos, agende serviços e descubra lojas perto de você ou com envio para todo o Brasil. Para negócios: vitrine online e gestão com 0% de comissão.",
     openGraph: {
-        title: "Dudit | Descubra. Anuncie. Organize.",
-        description: "Compre perto de você ou de lojas que enviam para todo o Brasil. Plataforma de vendas e gestão comercial com 0% de comissão para pequenos negócios.",
+        title: "Dudit | Comprou, Vendeu, Resolveu!",
+        description: "Compre produtos, agende serviços e descubra lojas perto de você ou com envio para todo o Brasil. Para negócios: vitrine online e gestão com 0% de comissão.",
         url: "https://dudit.com.br",
         siteName: "Dudit",
         images: [
@@ -28,6 +28,7 @@ export const metadata: Metadata = {
                 url: "https://dudit.com.br/og-image.png",
                 width: 1200,
                 height: 630,
+                alt: "Dudit - Comprou, Vendeu, Resolveu!",
             },
         ],
         locale: "pt_BR",
@@ -37,8 +38,8 @@ export const metadata: Metadata = {
         card: "summary_large_image",
         site: "@usedudit",
         creator: "@usedudit",
-        title: "Dudit | Descubra. Anuncie. Organize.",
-        description: "Compre perto de você ou de lojas que enviam para todo o Brasil com 0% de comissão.",
+        title: "Dudit | Comprou, Vendeu, Resolveu!",
+        description: "Compre produtos, agende serviços e encontre lojas perto de você ou com envio para todo o Brasil.",
         images: ["https://dudit.com.br/og-image.png"],
     },
     alternates: {

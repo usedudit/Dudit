@@ -403,7 +403,7 @@ export async function getAdminPromotionScopeData(partnerId?: string) {
 
     const admin = getAdminClient()
 
-    let pQuery = admin.from("products").select("id, name, category_id, price, sku, images, is_active, store_id").limit(100)
+    let pQuery = admin.from("products").select("id, name, category_id, price, sku, images, is_active, store_id").is("deleted_at", null).in("status", ["ativo", "active"]).limit(100)
     let sQuery = admin.from("services").select("id, name, category_id, price, sku, images, is_active, store_id").limit(100)
     let cQuery = admin.from("product_categories").select("id, name, is_active, store_ids").is("parent_id", null)
     let scQuery = admin.from("service_categories").select("id, name, is_active, store_ids")

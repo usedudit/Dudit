@@ -3,21 +3,35 @@
 import { NotificationIcon } from "@/lib/icons"
 import { Button } from "@/components/reusable"
 import { NotificationsSheet } from "./NotificationsSheet"
-import { useNotifications } from "@/hooks/use-notifications"
+import { useNotifications, type NotificationsController } from "@/hooks/use-notifications"
 import { cn } from "@/lib/utils"
 
 interface NotificationBellProps {
   className?: string
   buttonClassName?: string
   variant?: "erp" | "marketplace" | "admin"
+  /**
+   * Controller externo, usado quando a sheet e o botão precisam compartilhar o
+   * mesmo estado vivendo em outro lugar da árvore. Necessário quando o botão
+   * fica dentro de outra sheet que pode desmontar (ex.: menu do perfil no
+   * mobile): sem isso, fechar o menu desmonta o botão e leva a sheet junto.
+   */
+  controller?: NotificationsController
+  /** Renderiza a sheet embutida. Desligue quando o host renderiza a própria. */
+  showSheet?: boolean
 }
 
-export function NotificationBell({
+interface NotificationBellViewProps extends Omit<NotificationBellProps, "controller"> {
+  notifications: NotificationsController
+}
+
+function NotificationBellView({
   className,
   buttonClassName,
   variant = "erp",
-}: NotificationBellProps) {
-  const notifications = useNotifications()
+  notifications,
+  showSheet = true,
+}: NotificationBellViewProps) {
   const { user, panelOpen, setPanelOpen, unreadCount } = notifications
 
   if (!user) return null
@@ -58,11 +72,23 @@ export function NotificationBell({
         />
         {badge}
       </button>
-      <NotificationsSheet
-        isOpen={panelOpen}
-        onClose={() => setPanelOpen(false)}
-        notifications={notifications}
-      />
+      {showSheet && (
+        <NotificationsSheet
+          isOpen={panelOpen}
+          onClose={() => setPanelOpen(false)}
+          notifications={notifications}
+        />
+      )}
     </div>
   )
+}
+
+function OwnedNotificationBell(props: Omit<NotificationBellProps, "controller">) {
+  const notifications = useNotifications()
+  return <NotificationBellView {...props} notifications={notifications} />
+}
+
+export function NotificationBell({ controller, ...props }: NotificationBellProps) {
+  if (controller) return <NotificationBellView {...props} notifications={controller} />
+  return <OwnedNotificationBell {...props} />
 }

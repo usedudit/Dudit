@@ -1462,7 +1462,7 @@ async function handler(request: NextRequest) {
     const { resolveSituationFromPaid } = await import("@/lib/payments/order-financial-state")
     const approvedPaidAmount = paymentStatus === "approved"
       ? roundMoney(appliedStoreCredit + chargeAmount)
-      : 0
+      : roundMoney(appliedStoreCredit)
     const orderSituation =
       paymentStatus === "approved"
         ? resolveSituationFromPaid(approvedPaidAmount, fullOrderTotal)
@@ -1606,6 +1606,7 @@ async function handler(request: NextRequest) {
           method: "store_credit",
           amount: appliedStoreCredit,
           effectiveAmount: appliedStoreCredit,
+          amountReceived: appliedStoreCredit,
           netAmount: appliedStoreCredit,
         })
       }

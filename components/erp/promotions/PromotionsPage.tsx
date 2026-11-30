@@ -241,7 +241,7 @@ export default function PromotionsPage({
     async function loadScope() {
       setIsLoadingScope(true)
       try {
-        const res = await getPromotionScopeDataAction(partnerId)
+        const res = await getPromotionScopeDataAction(partnerId, storeId)
         if (res.success) {
           setScopeData({
             products: res.products || [],
@@ -259,7 +259,7 @@ export default function PromotionsPage({
       }
     }
     loadScope()
-  }, [partnerId])
+  }, [partnerId, storeId])
 
   useEffect(() => {
     setPage(1)

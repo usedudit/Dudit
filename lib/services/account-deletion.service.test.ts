@@ -9,6 +9,7 @@ const mockInsert = vi.fn()
 const mockUpdate = vi.fn()
 const mockDelete = vi.fn()
 const mockEq = vi.fn()
+const mockOr = vi.fn()
 const mockNot = vi.fn()
 const mockIn = vi.fn()
 const mockOrder = vi.fn()
@@ -22,6 +23,7 @@ const mockSupabaseClient = {
     chain.update = mockUpdate.mockReturnValue(chain)
     chain.delete = mockDelete.mockReturnValue(chain)
     chain.eq = mockEq.mockReturnValue(chain)
+    chain.or = mockOr.mockReturnValue(chain)
     chain.not = mockNot.mockReturnValue(chain)
     chain.in = mockIn.mockReturnValue(chain)
     chain.order = mockOrder.mockReturnValue(chain)
@@ -203,6 +205,87 @@ describe("AccountDeletionService", () => {
       expect(mockSupabaseClient.rpc).toHaveBeenCalledWith("execute_account_deletion_db", {
         p_user_id: "user-123",
         p_partner_id: "partner-123",
+      })
+    })
+  })
+
+  describe("anonymizeOrdersAndLogs", () => {
+    it("anonymizes orders, buyer return_requests, and audit_logs including old_values and metadata", async () => {
+      mockSupabaseClient.auth.admin.getUserById.mockResolvedValueOnce({
+        data: { user: { email: "user@example.com", user_metadata: { full_name: "Maria Silva" } } },
+        error: null,
+      })
+
+      const updateCalls: Array<{ table: string; payload: Record<string, unknown> }> = []
+      mockSupabaseClient.from.mockImplementation((table: string) => {
+        const chain: any = {}
+        chain.select = vi.fn().mockImplementation(() => {
+          if (table === "orders") return Promise.resolve({ data: [{ id: "ord-1" }], error: null })
+          if (table === "stores") return chain
+          return chain
+        })
+        chain.insert = vi.fn().mockResolvedValue({ data: null, error: null })
+        chain.update = vi.fn().mockImplementation((payload: Record<string, unknown>) => {
+          updateCalls.push({ table, payload })
+          return chain
+        })
+        chain.eq = vi.fn().mockImplementation(() => {
+          if (table === "stores" || table === "partner_integrations" || table === "partner_integration_history") {
+            return Promise.resolve({ data: [], error: null })
+          }
+          return chain
+        })
+        chain.or = vi.fn().mockResolvedValue({ data: null, error: null })
+        chain.order = vi.fn().mockResolvedValue({ data: [], error: null })
+        chain.maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null })
+        return chain
+      })
+
+      const count = await AccountDeletionService.anonymizeOrdersAndLogs(
+        "user-123",
+        "partner-123",
+        "LGPD",
+        "127.0.0.1",
+        "Mozilla/5.0",
+        "BR",
+        "2026-11-30T12:00:00.000Z"
+      )
+
+      expect(count).toBe(2)
+
+      expect(updateCalls).toContainEqual({
+        table: "return_requests",
+        payload: {
+          customer_user_id: null,
+          customer_name_snapshot: "[CLIENTE ANONIMIZADO]",
+          customer_email_snapshot: null,
+        },
+      })
+
+      expect(updateCalls).toContainEqual({
+        table: "audit_logs",
+        payload: expect.objectContaining({
+          user_id: null,
+          actor_user_id: null,
+          actor_name: "[DADOS ANONIMIZADOS]",
+          actor_email: null,
+          old_values: null,
+          new_values: null,
+          metadata: null,
+        }),
+      })
+
+      expect(updateCalls).toContainEqual({
+        table: "audit_logs",
+        payload: expect.objectContaining({
+          partner_id: null,
+          store_id: null,
+          partner_name: null,
+          store_name: null,
+          old_values: null,
+          new_values: null,
+          metadata: null,
+        }),
       })
     })
   })

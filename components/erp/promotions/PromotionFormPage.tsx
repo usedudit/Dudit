@@ -623,7 +623,6 @@ export default function PromotionFormPage({
                                         <tr className="bg-brand-gray dark:bg-dark-border/50 border-b border-brand-border dark:border-dark-border">
                                             <th className="p-3 pl-6 font-semibold text-gray-500 dark:text-dark-body">Produto / SKU</th>
                                             <th className="p-3 font-semibold text-gray-500 dark:text-dark-body">Preço</th>
-                                            <th className="p-3 font-semibold text-gray-500 dark:text-dark-body">Loja a que pertence</th>
                                             <th className="p-3 font-semibold text-gray-500 dark:text-dark-body text-center pr-6 w-20">Ações</th>
                                         </tr>
                                     </thead>
@@ -646,11 +645,6 @@ export default function PromotionFormPage({
                                                     </div>
                                                 </td>
                                                 <td className="p-3 font-semibold text-brand-dark dark:text-dark-heading">{formatCurrency(prod.price)}</td>
-                                                <td className="p-3">
-                                                    <Badge variant="blue" className="whitespace-nowrap">
-                                                        {prod.storeName || "Toda a Rede"}
-                                                    </Badge>
-                                                </td>
                                                 <td className="p-3 text-center pr-6" onClick={(e) => e.stopPropagation()}>
                                                     <Button
                                                         variant="outline"
@@ -704,9 +698,6 @@ export default function PromotionFormPage({
                                         </div>
                                         <div className="flex items-center justify-between border-t border-brand-border dark:border-dark-border pt-2 text-xs">
                                             <span className="font-bold text-brand-dark dark:text-dark-heading">{formatCurrency(prod.price)}</span>
-                                            <Badge variant="blue" className="scale-90">
-                                                {prod.storeName || "Toda a Rede"}
-                                            </Badge>
                                         </div>
                                     </div>
                                 ))}
@@ -1779,15 +1770,13 @@ export default function PromotionFormPage({
                     onClose={() => setIsProductsSheetOpen(false)}
                     products={scopeData.products}
                     selectedIds={editingRuleProductIds}
-                    stores={scopeData.stores || []}
-                    selectedStoreIds={editingStoreIds}
-                    onToggle={(id) => {
+                    onSave={(ids) => {
+                        const unchanged =
+                            ids.length === editingRuleProductIds.length &&
+                            ids.every((id) => editingRuleProductIds.includes(id))
+                        if (unchanged) return
                         markDirty()
-                        if (editingRuleProductIds.includes(id)) {
-                            setEditingRuleProductIds(editingRuleProductIds.filter((pId) => pId !== id))
-                        } else {
-                            setEditingRuleProductIds([...editingRuleProductIds, id])
-                        }
+                        setEditingRuleProductIds(ids)
                     }}
                 />
 
