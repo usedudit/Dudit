@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest"
+import { describe, it, expect, beforeEach, afterEach } from "vitest"
 import { normalizeCpf, generateCpfLookupHash } from "./cpf-hash"
 
 describe("CPF Lookup Hash & Blind Index Service", () => {
@@ -9,6 +9,10 @@ describe("CPF Lookup Hash & Blind Index Service", () => {
       ...originalEnv,
       CPF_LOOKUP_SECRET: "test-secret-salt-dudit-1234567890",
     }
+  })
+
+  afterEach(() => {
+    process.env = originalEnv
   })
 
   describe("normalizeCpf", () => {
@@ -54,6 +58,14 @@ describe("CPF Lookup Hash & Blind Index Service", () => {
       expect(generateCpfLookupHash(undefined)).toBeNull()
       expect(generateCpfLookupHash("")).toBeNull()
       expect(generateCpfLookupHash("12345")).toBeNull()
+    })
+
+    it("throws when CPF_LOOKUP_SECRET is unset even if MASTER_KEY_* are set", () => {
+      delete process.env.CPF_LOOKUP_SECRET
+      process.env.MASTER_KEY_V1 = "legacy-master-key-v1"
+      process.env.MASTER_KEY_V2 = "legacy-master-key-v2"
+
+      expect(() => generateCpfLookupHash("123.456.789-00")).toThrow("CPF_LOOKUP_SECRET is not set")
     })
   })
 

@@ -1989,7 +1989,7 @@ export function ServiceDetailsPageClient({
                                     ) : (
                                         <button
                                             type="button"
-                                            title="Definir como endereço padrão (reflete no ERP de todas as lojas)"
+                                            title="Definir como endereço padrão"
                                             onClick={(e) => {
                                                 e.stopPropagation()
                                                 handleSetDefaultAddress(address.id)
@@ -2350,9 +2350,8 @@ export function ServiceDetailsPageClient({
                                         {specifications.map((spec, i) => (
                                             <div
                                                 key={i}
-                                                className={`flex justify-between items-center px-4 py-3 gap-4 ${
-                                                    i % 2 === 0 ? "bg-brand-gray dark:bg-dark-border/50" : "bg-white dark:bg-dark-surface"
-                                                } ${i < specifications.length - 1 ? "border-b border-brand-border dark:border-dark-border" : ""}`}
+                                                className={`flex justify-between items-center px-4 py-3 gap-4 ${i % 2 === 0 ? "bg-brand-gray dark:bg-dark-border/50" : "bg-white dark:bg-dark-surface"
+                                                    } ${i < specifications.length - 1 ? "border-b border-brand-border dark:border-dark-border" : ""}`}
                                             >
                                                 <span className="text-sm text-brand-inactive-text dark:text-dark-body font-medium break-words">
                                                     {spec.name}

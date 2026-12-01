@@ -289,7 +289,7 @@ export function AddressFormModal({
                 <Checkbox
                     id="address-form-default"
                     name="isDefault"
-                    label="Definir como endereço padrão (reflete no ERP de todas as lojas)"
+                    label="Definir como endereço padrão"
                     checked={isDefaultChecked}
                     disabled={defaultLocked}
                     onChange={checked => setForm(f => ({ ...f, isDefault: checked }))}

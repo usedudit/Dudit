@@ -3,7 +3,16 @@ import fs from "fs"
 import path from "path"
 
 export type KeyVersion = `v${number}`
-export type CryptoContext = "cpf" | "mercadopago" | "whatsapp" | "superfrete" | "nfe_xml"
+export type CryptoContext =
+  | "cpf"
+  | "mercadopago"
+  | "whatsapp"
+  | "superfrete"
+  | "nfe_xml"
+  | "delivery_otp"
+  | "tiny"
+  | "bling"
+  | "compliance"
 
 const ALGORITHM = "aes-256-gcm" as const
 const IV_LENGTH = 12
@@ -17,6 +26,10 @@ const CONTEXT_INFO: Record<CryptoContext, string> = {
   whatsapp: "whatsapp-token-encryption",
   superfrete: "superfrete-token-encryption",
   nfe_xml: "nfe-xml-encryption",
+  delivery_otp: "delivery-otp-encryption",
+  tiny: "tiny-token-encryption",
+  bling: "bling-token-encryption",
+  compliance: "compliance-pii-encryption",
 }
 
 const derivedKeyCache = new Map<string, Buffer>()
@@ -68,11 +81,16 @@ export function getMasterKey(version: KeyVersion): Buffer {
 }
 
 function deriveKey(version: KeyVersion, context: CryptoContext): Buffer {
+  const info = CONTEXT_INFO[context]
+  if (!info) {
+    throw new Error(`Contexto criptográfico não suportado: ${context}`)
+  }
+
   const cacheKey = `${version}:${context}`
   const cached = derivedKeyCache.get(cacheKey)
   if (cached) return cached
   const masterKey = getMasterKey(version)
-  const key = Buffer.from(hkdfSync("sha256", masterKey, HKDF_SALT, CONTEXT_INFO[context], KEY_LENGTH))
+  const key = Buffer.from(hkdfSync("sha256", masterKey, HKDF_SALT, info, KEY_LENGTH))
   derivedKeyCache.set(cacheKey, key)
   return key
 }

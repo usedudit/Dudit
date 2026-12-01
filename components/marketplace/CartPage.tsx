@@ -11,7 +11,7 @@ import { AnimatePresence, motion } from "framer-motion"
 import { MarketplaceHeader } from "./MarketplaceHeader"
 import { MarketplaceFooter } from "./MarketplaceFooter"
 import { updateCartQuantityAction, removeFromCartAction, toggleCartSelectionAction, toggleCartPartnerSelectionAction, switchCartItemVariantAction } from "@/app/actions/marketplace/cart"
-import { Button, Checkbox, IconPlaceholder, AlertModal, DefaultModal, Badge, RadioButton, Spinner, InfoCard, Tooltip } from "@/components/reusable"
+import { Button, Checkbox, IconPlaceholder, AlertModal, DefaultModal, Badge, RadioButton, Spinner, InfoCard, Tooltip, ListItem, FreePriceStack } from "@/components/reusable"
 import { AddressFormModal } from "@/components/reusable/AddressFormModal"
 import { getR2ImageUrl } from "@/lib/utils/get-r2-image-url"
 import { useNotification } from "@/hooks/use-notification"
@@ -25,6 +25,7 @@ import { validateServiceBookingAvailabilityAction } from "@/app/actions/marketpl
 import { getAddressesAction, setDefaultAddressAction } from "@/app/actions/shared/addresses"
 import { quoteDeliveryFeeAction, checkServiceAttendanceAction } from "@/app/actions/shared/delivery"
 import { quoteCarrierFreightAction } from "@/app/actions/marketplace/carrier-shipping"
+import { getCarrierBrandIcon } from "@/lib/utils/carrier-brand"
 import type { CarrierFreightOption } from "@/lib/services/shipping/carrier-checkout"
 import { hasDeliveryRatesConfigured } from "@/lib/delivery/fee"
 import { normalizeFulfillmentModes } from "@/lib/commerce/capabilities"
@@ -1053,6 +1054,21 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
         }))
     }
 
+    // Maior tempo de produção (disponibilidade) entre os itens selecionados da loja.
+    const getPartnerAvailabilityInfo = (storeKey: string): { value: number; unit: string } | null => {
+        const items = (itemsByPartner[storeKey]?.items || []).filter((item: any) => getItemSelected(item))
+        let best: { value: number; unit: string; minutes: number } | null = null
+        for (const item of items) {
+            if ((item.item_type || "product") !== "product") continue
+            const value = Number(item.products?.availability_value || 0)
+            if (!(value > 0)) continue
+            const unit = item.products?.availability_unit || "Minutos"
+            const minutes = unit === "Dias" ? value * 1440 : unit === "Horas" ? value * 60 : value
+            if (!best || minutes > best.minutes) best = { value, unit, minutes }
+        }
+        return best ? { value: best.value, unit: best.unit } : null
+    }
+
     // A transportadora só é válida/exibida quando o frete próprio falhou por
     // raio - a cotação SuperFrete é pré-buscada em paralelo e fica oculta
     // enquanto o frete próprio cobre normalmente.
@@ -1080,27 +1096,40 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
         return (
             <div className="space-y-2">
                 {cq.options.map(opt => (
-                    <button
+                    <ListItem
                         key={opt.serviceId}
-                        type="button"
+                        icon={
+                            <img
+                                src={getCarrierBrandIcon(opt.companyName, opt.serviceName)}
+                                alt={opt.companyName || "Transportadora"}
+                                className="w-6 h-6 object-contain"
+                            />
+                        }
+                        title={opt.companyName ? `${opt.companyName} - ${opt.serviceName}` : opt.serviceName}
+                        description={formatDeliveryDaysRange(opt.deliveryMinDays, opt.deliveryMaxDays)}
                         onClick={() => handleCarrierQuoteSelect(storeKey, opt)}
-                        className={`w-full flex items-center justify-between gap-3 rounded-xl border p-3 text-left transition-all cursor-pointer ${cq.selectedServiceId === opt.serviceId
+                        className={`px-4 py-3 ${cq.selectedServiceId === opt.serviceId
                             ? "border-brand-green bg-green-50/30 dark:bg-green-900/10"
-                            : "border border-brand-border dark:border-dark-border hover:border-brand-dark dark:hover:border-dark-heading bg-transparent hover:bg-brand-slate/50 dark:hover:bg-dark-border/10"
+                            : ""
                             }`}
-                    >
-                        <span className="flex flex-col">
-                            <span className="text-sm font-medium text-brand-dark dark:text-dark-heading">
-                                {opt.companyName ? `${opt.companyName} - ${opt.serviceName}` : opt.serviceName}
-                            </span>
-                            <span className="text-xs text-brand-inactive-text dark:text-dark-body">
-                                {formatDeliveryDaysRange(opt.deliveryMinDays, opt.deliveryMaxDays)}
-                            </span>
-                        </span>
-                        <span className="text-sm font-semibold text-brand-dark dark:text-dark-heading">
-                            {formatCurrency(Number(opt.price))}
-                        </span>
-                    </button>
+                        right={
+                            <div className="flex items-center gap-3 shrink-0">
+                                {opt.isFreeShipping || Number(opt.price) === 0 ? (
+                                    <FreePriceStack originalPrice={opt.originalPrice ?? Number(opt.price)} />
+                                ) : (
+                                    <span className="text-sm font-bold text-brand-dark dark:text-dark-heading">
+                                        {formatCurrency(Number(opt.price))}
+                                    </span>
+                                )}
+                                <RadioButton
+                                    name={`carrierFreightOption-${storeKey}`}
+                                    value={String(opt.serviceId)}
+                                    checked={cq.selectedServiceId === opt.serviceId}
+                                    onChange={() => handleCarrierQuoteSelect(storeKey, opt)}
+                                />
+                            </div>
+                        }
+                    />
                 ))}
                 {cq.loading && (
                     <p className="text-xs text-brand-inactive-text dark:text-dark-body">Calculando opções de entrega...</p>
@@ -1108,6 +1137,23 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                 {cq.error && !cq.loading && (
                     <p className="text-xs text-brand-red">{cq.error}</p>
                 )}
+                {!cq.loading && (() => {
+                    const availability = getPartnerAvailabilityInfo(storeKey)
+                    if (!availability) return null
+                    return (
+                        <InfoCard
+                            color="orange"
+                            message={
+                                <span>
+                                    <strong>
+                                        +{availability.value} {(availability.unit || "Dias") === "Dias" ? "dias úteis" : String(availability.unit).toLowerCase()}{" "}
+                                    </strong>
+                                    de produção (sob encomenda)
+                                </span>
+                            }
+                        />
+                    )
+                })()}
             </div>
         )
     }
@@ -1234,12 +1280,7 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
         if (carrierOption) {
             const carrierPrice = Number(carrierOption.price)
             if (isFreeThreshold) {
-                return (
-                    <span className="flex items-center gap-1.5 justify-end">
-                        {carrierPrice > 0 && <span className="line-through text-brand-inactive-text dark:text-dark-body font-normal">{formatCurrency(carrierPrice)} | </span>}
-                        <span className="text-brand-green font-semibold">Grátis</span>
-                    </span>
-                )
+                return <FreePriceStack originalPrice={carrierPrice} priceClassName="text-brand-green font-semibold" />
             }
             return formatCurrency(carrierPrice)
         }
@@ -1258,24 +1299,14 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
         }
         if (quote?.breakdown?.deliveryPayer === "seller" || settings?.delivery_payer === "seller") {
             const fee = Number(quote?.breakdown?.originalFee || settings?.base_fee || 0)
-            return (
-                <span className="flex items-center gap-1.5 justify-end">
-                    {fee > 0 && <span className="line-through text-brand-inactive-text dark:text-dark-body font-normal">{formatCurrency(fee)} | </span>}
-                    <span className="text-brand-green font-semibold">Grátis</span>
-                </span>
-            )
+            return <FreePriceStack originalPrice={fee} priceClassName="text-brand-green font-semibold" />
         }
         if (settings?.is_delivery_enabled === false) {
             return settings.is_pickup_enabled !== false ? "Apenas retirada (Grátis)" : "Indisponível"
         }
         if (isFreeThreshold) {
             const originalFee = Number(quote?.breakdown?.originalFee || 0)
-            return (
-                <span className="flex items-center gap-1.5 justify-end">
-                    {originalFee > 0 && <span className="line-through text-brand-inactive-text dark:text-dark-body font-normal">{formatCurrency(originalFee)} | </span>}
-                    <span className="text-brand-green font-semibold">Grátis</span>
-                </span>
-            )
+            return <FreePriceStack originalPrice={originalFee} priceClassName="text-brand-green font-semibold" />
         }
         if (quote?.fee != null) {
             if (quote.fee === 0 && quote.breakdown?.hasRatesConfigured && !quote.breakdown?.isEstimate) {
@@ -2098,7 +2129,7 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                                                 ) : (
                                                     <button
                                                         type="button"
-                                                        title="Definir como endereço padrão (reflete no ERP de todas as lojas)"
+                                                        title="Definir como endereço padrão"
                                                         onClick={(e) => handleSetDefaultInCart(e, addr.id)}
                                                         className="text-[11px] font-medium text-brand-green hover:underline ml-auto shrink-0"
                                                     >

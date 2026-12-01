@@ -4,7 +4,7 @@ import type React from "react"
 import { useState, useEffect, useMemo, useRef, useCallback } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { MapPinIcon, PlusIcon, XIcon, MoneyIcon, TagIcon, InfoIcon, FileTextIcon, ChevronLeftIcon, ChevronRightIcon, CheckCircleIcon, LockIcon, CrownIcon, TruckIcon, PackageIcon, WhatsappIcon } from "@/lib/icons"
-import { Button, Spinner, DefaultModal, RadioButton, ListItem, InfoCard, Separator, Badge, Tooltip, FormDropdown, FormSection, MoneyInput, Tabs, TabsList, TabsTrigger, TabsContent, FormTextarea } from "@/components/reusable"
+import { Button, Spinner, DefaultModal, RadioButton, ListItem, InfoCard, FreePriceStack, Separator, Badge, Tooltip, FormDropdown, FormSection, MoneyInput, Tabs, TabsList, TabsTrigger, TabsContent, FormTextarea } from "@/components/reusable"
 import { AddressFormModal } from "@/components/reusable/AddressFormModal"
 import { useNotification } from "@/hooks/use-notification"
 import { getAddressesAction, setDefaultAddressAction } from "@/app/actions/shared/addresses"
@@ -1564,10 +1564,7 @@ export function CheckoutPageClient() {
                         </div>
                         <span className="text-sm font-bold text-brand-dark dark:text-dark-heading shrink-0">
                             {!deliveryQuoteLoading && summaryDeliveryFee === 0 ? (
-                                <span className="flex items-center gap-1.5">
-                                    <span className="line-through text-brand-inactive-text dark:text-dark-body font-normal">{formatCurrency(Number(selectedCarrier.price))}</span>
-                                    <span className="text-brand-green">Grátis</span>
-                                </span>
+                                <FreePriceStack originalPrice={Number(selectedCarrier.price)} priceClassName="text-brand-green" originalClassName="text-xs line-through text-brand-inactive-text dark:text-dark-body font-normal" />
                             ) : formatCurrency(Number(selectedCarrier.price))}
                         </span>
                     </div>,
@@ -2547,12 +2544,7 @@ export function CheckoutPageClient() {
                                     ? "Calculando..."
                                     : (summaryDeliveryFee === 0 && (deliverySettings?.deliveryPayer === "seller" || (deliveryBreakdown as any)?.deliveryPayer === "seller" || hasFreeDeliveryCoupon || (deliveryBreakdown as any)?.isFreeByThreshold))
                                         ? (
-                                            <span className="flex items-center gap-1.5 justify-end">
-                                                {(deliveryBreakdown as any)?.originalFee != null && Number((deliveryBreakdown as any).originalFee) > 0 && (
-                                                    <span className="line-through text-brand-inactive-text dark:text-dark-body font-normal">{formatCurrency(Number((deliveryBreakdown as any).originalFee))} | </span>
-                                                )}
-                                                <span className="text-brand-green font-semibold">Grátis</span>
-                                            </span>
+                                            <FreePriceStack originalPrice={(deliveryBreakdown as any)?.originalFee} priceClassName="text-brand-green font-semibold" />
                                         )
                                         : summaryDeliveryFee > 0
                                             ? formatCurrency(summaryDeliveryFee)
@@ -5098,7 +5090,7 @@ export function CheckoutPageClient() {
                                     ) : (
                                         <button
                                             type="button"
-                                            title="Definir como endereço padrão (reflete no ERP de todas as lojas)"
+                                            title="Definir como endereço padrão"
                                             onClick={(e) => {
                                                 e.stopPropagation()
                                                 handleSetDefaultAddress(address.id)

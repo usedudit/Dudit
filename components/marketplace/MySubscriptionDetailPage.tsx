@@ -479,16 +479,16 @@ export function MySubscriptionDetailPage({ subscription: sub, onBack, onUpdate, 
   }
 
   const handleNewAddressSaved = async (savedAddress: any) => {
-      setUserAddresses(prev => {
-        const withoutSaved = prev.filter(a => a.id !== savedAddress.id)
-        if (savedAddress.is_default || prev.length === 0) {
-          return [savedAddress, ...withoutSaved.map(a => ({ ...a, is_default: false }))]
-        }
-        return [savedAddress, ...withoutSaved]
-      })
-      setAddressFormOpen(false)
-      toast({ title: "Sucesso", description: "Endereço salvo com sucesso!" })
-    }
+    setUserAddresses(prev => {
+      const withoutSaved = prev.filter(a => a.id !== savedAddress.id)
+      if (savedAddress.is_default || prev.length === 0) {
+        return [savedAddress, ...withoutSaved.map(a => ({ ...a, is_default: false }))]
+      }
+      return [savedAddress, ...withoutSaved]
+    })
+    setAddressFormOpen(false)
+    toast({ title: "Sucesso", description: "Endereço salvo com sucesso!" })
+  }
 
   const handleConfirmAddressChange = async (decision: "accept" | "discard") => {
     setActionLoading(true)
@@ -1307,7 +1307,7 @@ export function MySubscriptionDetailPage({ subscription: sub, onBack, onUpdate, 
                         ) : (
                           <button
                             type="button"
-                            title="Definir como endereço padrão (reflete no ERP de todas as lojas)"
+                            title="Definir como endereço padrão"
                             onClick={(e) => {
                               e.stopPropagation()
                               handleSetDefaultAddress(addr.id)

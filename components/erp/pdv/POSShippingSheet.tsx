@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { XIcon, TruckIcon } from "@/lib/icons"
-import { Button, CepInput, CustomerCard, Checkbox, MoneyInput, Input, Tabs, TabsContent, TabsList, TabsTrigger, NumberInputWithCheckbox, StateComboBox, InfoCard, ListItem, FormDropdown, RadioButton } from "@/components/reusable"
+import { Button, CepInput, CustomerCard, Checkbox, MoneyInput, Input, Tabs, TabsContent, TabsList, TabsTrigger, NumberInputWithCheckbox, StateComboBox, InfoCard, ListItem, FormDropdown, RadioButton, FreePriceStack } from "@/components/reusable"
 import Portal from "@/components/Portal"
 import BottomSheet from "@/components/BottomSheet"
 import { useMediaQuery } from "@/components/erp/hooks"
@@ -529,14 +529,7 @@ export default function POSShippingSheet({
                                             right={(
                                                 <div className="flex items-center gap-3">
                                                     {opt.isFreeShipping || Number(opt.price) === 0 ? (
-                                                        <span className="flex items-center gap-1.5">
-                                                            {opt.originalPrice != null && Number(opt.originalPrice) > 0 && (
-                                                                <span className="text-xs line-through text-brand-inactive-text dark:text-dark-body font-normal">
-                                                                    {formatCurrency(Number(opt.originalPrice))}
-                                                                </span>
-                                                            )}
-                                                            <span className="text-sm font-bold text-brand-green">Grátis</span>
-                                                        </span>
+                                                        <FreePriceStack originalPrice={opt.originalPrice} />
                                                     ) : (
                                                         <span className="text-sm font-bold text-brand-dark dark:text-dark-heading">
                                                             {formatCurrency(opt.price)}
@@ -609,10 +602,7 @@ export default function POSShippingSheet({
                                     <span className="text-brand-inactive-text dark:text-dark-body font-semibold">Taxa do envio</span>
                                     <div className="flex items-center justify-end gap-1.5">
                                         {isFreeShipping ? (
-                                            <>
-                                                <s className="text-sm line-through text-brand-inactive-text dark:text-dark-body font-normal">{formatCurrency(calculatedOriginalFee)} | </s>
-                                                <span className="text-sm font-bold text-brand-green">Grátis</span>
-                                            </>
+                                            <FreePriceStack originalPrice={calculatedOriginalFee} />
                                         ) : (
                                             <span className="font-bold text-brand-dark dark:text-dark-heading">R$ {feeToDisplay.toFixed(2)}</span>
                                         )}

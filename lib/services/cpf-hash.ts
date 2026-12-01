@@ -15,11 +15,10 @@ export function normalizeCpf(cpf: string | null | undefined): string | null {
  * Retorna o segredo criptográfico do servidor para a geração do Blind Index HMAC.
  */
 function getCpfHashSecret(): string {
-  const secret =
-    process.env.CPF_LOOKUP_SECRET ||
-    process.env.MASTER_KEY_V2 ||
-    process.env.MASTER_KEY_V1 ||
-    "dudit-cpf-blind-index-default-pepper-v1"
+  const secret = process.env.CPF_LOOKUP_SECRET?.trim()
+  if (!secret) {
+    throw new Error("CPF_LOOKUP_SECRET is not set")
+  }
 
   return secret
 }

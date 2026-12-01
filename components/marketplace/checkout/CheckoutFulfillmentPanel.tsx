@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { Button, FormSection, InfoCard, Tabs, TabsList, TabsTrigger, RadioButton, ListItem, DefaultModal, Spinner } from "@/components/reusable"
+import { Button, FormSection, InfoCard, Tabs, TabsList, TabsTrigger, RadioButton, ListItem, DefaultModal, Spinner, FreePriceStack } from "@/components/reusable"
 import { MapPinIcon, ServiceIcon, TruckIcon } from "@/lib/icons"
 import { formatCurrency, formatDeliveryDaysRange } from "@/lib/utils"
 import { getCarrierBrandIcon } from "@/lib/utils/carrier-brand"
@@ -457,14 +457,7 @@ export function CheckoutFulfillmentPanel({
                   right={
                     <div className="flex items-center gap-3 shrink-0">
                       {deliveryFree || (ownDeliveryBreakdown?.deliveryPayer === "seller") || (ownDeliveryFee === 0 && ownDeliveryBreakdown?.isFreeByThreshold) ? (
-                        <span className="flex items-center gap-1.5 justify-end">
-                          {ownDeliveryBreakdown?.originalFee != null && Number(ownDeliveryBreakdown.originalFee) > 0 && (
-                            <span className="text-sm line-through text-brand-inactive-text dark:text-dark-body font-normal">
-                              {formatCurrency(Number(ownDeliveryBreakdown.originalFee))} |
-                            </span>
-                          )}
-                          <span className="text-sm font-bold text-brand-green">Grátis</span>
-                        </span>
+                        <FreePriceStack originalPrice={ownDeliveryBreakdown?.originalFee} />
                       ) : (
                         <span className="text-sm font-bold text-brand-dark dark:text-dark-heading">
                           {formatCurrency(ownDeliveryFee)}
@@ -505,14 +498,7 @@ export function CheckoutFulfillmentPanel({
                   right={
                     <div className="flex items-center gap-3 shrink-0">
                       {deliveryFree || opt.isFreeShipping || Number(opt.price) === 0 ? (
-                        <span className="flex items-center gap-1.5 justify-end">
-                          {(opt.originalPrice ?? Number(opt.price)) > 0 && (
-                            <span className="text-sm line-through text-brand-inactive-text dark:text-dark-body font-normal">
-                              {formatCurrency(Number(opt.originalPrice ?? opt.price))} |
-                            </span>
-                          )}
-                          <span className="text-sm font-bold text-brand-green">Grátis</span>
-                        </span>
+                        <FreePriceStack originalPrice={opt.originalPrice ?? Number(opt.price)} />
                       ) : (
                         <span className="text-sm font-bold text-brand-dark dark:text-dark-heading">
                           {formatCurrency(Number(opt.price))}

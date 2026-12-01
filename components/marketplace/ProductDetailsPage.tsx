@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation"
 import { MarketplaceHeader } from "./MarketplaceHeader"
 import { getR2ImageUrl } from "@/lib/utils/get-r2-image-url"
 import { filterUnflaggedImages } from "@/lib/utils/product-display-images"
-import { Button, Input, FormDropdown, DefaultModal, Separator, FormSection, Spinner, RadioButton, Badge, ListItem, Checkbox, CepInput, InfoCard } from "@/components/reusable"
+import { Button, Input, FormDropdown, DefaultModal, Separator, FormSection, Spinner, RadioButton, Badge, ListItem, Checkbox, CepInput, InfoCard, FreePriceStack } from "@/components/reusable"
 import { AddressFormModal } from "@/components/reusable/AddressFormModal"
 import { formatCurrency, formatQuantityWithUnit, formatDeliveryDaysRange } from "@/lib/utils"
 import { getCarrierBrandIcon } from "@/lib/utils/carrier-brand"
@@ -2029,14 +2029,7 @@ export function ProductDetailsPageClient({
                                                                         right={
                                                                             <div className="flex items-center gap-3 shrink-0">
                                                                                 {opt.isFreeShipping || Number(opt.price) === 0 ? (
-                                                                                    <span className="flex items-center gap-1.5 justify-end">
-                                                                                        {opt.originalPrice != null && Number(opt.originalPrice) > 0 && (
-                                                                                            <span className="text-sm line-through text-brand-inactive-text dark:text-dark-body font-normal">
-                                                                                                {formatCurrency(Number(opt.originalPrice))} |
-                                                                                            </span>
-                                                                                        )}
-                                                                                        <span className="text-sm font-bold text-brand-green">Grátis</span>
-                                                                                    </span>
+                                                                                    <FreePriceStack originalPrice={opt.originalPrice} />
                                                                                 ) : (
                                                                                     <span className="text-sm font-bold text-brand-dark dark:text-dark-heading">
                                                                                         {formatCurrency(Number(opt.price))}
@@ -2052,7 +2045,7 @@ export function ProductDetailsPageClient({
                                                                     color="orange"
                                                                     message={
                                                                         <span>
-                                                                            <strong>+{product.availability_value} {product.availability_unit === "Dias" ? "dias úteis" : product.availability_unit.toLowerCase()}{" "}
+                                                                            <strong>+{product.availability_value} {(product.availability_unit || "Dias") === "Dias" ? "dias úteis" : String(product.availability_unit).toLowerCase()}{" "}
                                                                             </strong>
                                                                             de produção (sob encomenda)
                                                                         </span>
@@ -2096,12 +2089,7 @@ export function ProductDetailsPageClient({
                                                     ) : deliveryOutsideRadius ? (
                                                         <p className="text-sm font-bold text-brand-dark dark:text-dark-heading">A combinar</p>
                                                     ) : (deliveryBreakdown?.deliveryPayer === "seller" || deliveryConfig?.settings?.deliveryPayer === "seller" || isFreeByThreshold || deliveryBreakdown?.isFreeByThreshold) ? (
-                                                        <div className="flex items-end">
-                                                            {deliveryBreakdown?.originalFee != null && Number(deliveryBreakdown.originalFee) > 0 && (
-                                                                <span className="text-sm line-through text-brand-inactive-text dark:text-dark-body font-normal">{formatCurrency(Number(deliveryBreakdown.originalFee))} | </span>
-                                                            )}
-                                                            <span className="text-sm font-bold text-brand-green"> Grátis</span>
-                                                        </div>
+                                                        <FreePriceStack originalPrice={deliveryBreakdown?.originalFee} />
                                                     ) : isFreeByThreshold || deliveryBreakdown?.isFreeByThreshold || (deliveryFee !== null && deliveryFee === 0 && (deliveryBreakdown?.hasRatesConfigured ?? hasDeliveryRatesConfigured(deliveryConfig?.settings, deliveryConfig?.rules))) ? (
                                                         <span className="text-sm font-bold text-brand-green">Grátis</span>
                                                     ) : deliveryFee !== null && deliveryFee > 0 ? (
@@ -2543,7 +2531,7 @@ export function ProductDetailsPageClient({
                                     ) : (
                                         <button
                                             type="button"
-                                            title="Definir como endereço padrão (reflete no ERP de todas as lojas)"
+                                            title="Definir como endereço padrão"
                                             onClick={(e) => {
                                                 e.stopPropagation()
                                                 handleSetDefaultAddress(address.id)

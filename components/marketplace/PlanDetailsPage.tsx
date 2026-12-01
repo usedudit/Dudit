@@ -933,7 +933,7 @@ export function PlanDetailsPageClient({
                                     ) : (
                                         <button
                                             type="button"
-                                            title="Definir como endereço padrão (reflete no ERP de todas as lojas)"
+                                            title="Definir como endereço padrão"
                                             onClick={(e) => {
                                                 e.stopPropagation()
                                                 handleSetDefaultAddress(address.id)

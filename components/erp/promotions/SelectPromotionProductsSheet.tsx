@@ -152,11 +152,10 @@ export default function SelectPromotionProductsSheet({
                       toggleDraft(product.id)
                     }
                   }}
-                  className={`group flex items-center gap-4 border-b border-brand-border p-3.5 transition-colors last:border-0 dark:border-dark-border ${
-                    isSelected
-                      ? "bg-brand-primary/5 dark:bg-brand-primary/10"
-                      : "cursor-pointer hover:bg-gray-50 dark:hover:bg-dark-border/40"
-                  }`}
+                  className={`group flex items-center gap-4 border-b border-brand-border p-3.5 transition-colors last:border-0 dark:border-dark-border ${isSelected
+                    ? "bg-brand-primary/5 dark:bg-brand-primary/10"
+                    : "cursor-pointer hover:bg-gray-50 dark:hover:bg-dark-border/40"
+                    }`}
                 >
                   <Div
                     className="flex shrink-0 items-center"
@@ -171,9 +170,8 @@ export default function SelectPromotionProductsSheet({
                   <Img
                     src={imageUrl}
                     alt={product.name}
-                    className={`h-12 w-12 shrink-0 rounded-full border border-brand-border dark:border-dark-border ${
-                      product.image ? "object-cover" : "object-contain"
-                    }`}
+                    className={`h-12 w-12 shrink-0 rounded-full border border-brand-border dark:border-dark-border ${product.image ? "object-cover" : "object-contain"
+                      }`}
                   />
                   <Div className="min-w-0 flex-1">
                     <Div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -206,11 +204,11 @@ export default function SelectPromotionProductsSheet({
 
       <footer className="shrink-0 border-t border-brand-border bg-white p-4 dark:border-dark-border dark:bg-dark-surface">
         <div className="flex items-center gap-4">
-          <Button variant="outline" type="button" className="h-12 flex-1" onClick={onClose}>
+          <Button variant="outline" className="h-12 flex-1" onClick={onClose}>
             Cancelar
           </Button>
-          <Button variant="filled" type="button" className="h-12 flex-1" onClick={handleSave}>
-            Salvar{draftIds.length > 0 ? ` (${draftIds.length})` : ""}
+          <Button className="h-12 flex-1" onClick={handleSave}>
+            Salvar {draftIds.length > 0 ? ` (${draftIds.length})` : ""}
           </Button>
         </div>
       </footer>
@@ -233,9 +231,8 @@ export default function SelectPromotionProductsSheet({
         onClick={onClose}
       >
         <Div
-          className={`fixed right-4 top-4 bottom-4 z-[81] w-[450px] overflow-hidden rounded-2xl bg-white shadow-2xl transition-transform duration-300 dark:bg-dark-surface ${
-            isOpen ? "translate-x-0" : "translate-x-[120%]"
-          }`}
+          className={`fixed right-4 top-4 bottom-4 z-[81] w-[450px] overflow-hidden rounded-2xl bg-white shadow-2xl transition-transform duration-300 dark:bg-dark-surface ${isOpen ? "translate-x-0" : "translate-x-[120%]"
+            }`}
           style={{ zIndex: zIndex ? zIndex + 1 : undefined }}
           onClick={(e: { stopPropagation: () => any }) => e.stopPropagation()}
         >
