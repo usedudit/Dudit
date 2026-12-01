@@ -9,7 +9,6 @@ import Pagination from "@/components/reusable/Pagination"
 import { getPrimaryProductDisplayImage } from "@/lib/utils/product-display-images"
 import { formatQuantityWithUnit } from "@/lib/utils/formatters"
 import { ReportModal } from "./ReportModal"
-import { cn } from "@/lib/utils"
 import { FormDropdown } from "@/components/reusable"
 
 interface ReviewItem {
@@ -155,12 +154,21 @@ export function AllReviewsModal({
         return filteredAndSortedReviews.slice(start, start + REVIEWS_PER_PAGE)
     }, [filteredAndSortedReviews, currentPage])
 
-    const sortLabel = SORT_OPTIONS.find(o => o.value === sortBy)?.label || "Ordenar"
-    const filterLabel = RATING_FILTERS.find(o => o.value === ratingFilter)?.label || "Filtro"
-
     // Options for FormDropdown
     const sortOptions = SORT_OPTIONS.map(o => ({ value: o.value, label: o.label }))
-    const filterOptions = RATING_FILTERS.map(o => ({ value: o.value, label: o.label }))
+    const filterOptions = RATING_FILTERS.map(o =>
+        o.value === "todas"
+            ? { value: o.value, label: "Todas" }
+            : {
+                value: o.value,
+                label: (
+                    <span className="flex items-center gap-1.5">
+                        <span>{o.value}</span>
+                        <StarIcon size={13} className="text-brand-green fill-brand-green" strokeWidth={0} />
+                    </span>
+                ),
+            }
+    )
 
     return (
         <>
@@ -172,50 +180,51 @@ export function AllReviewsModal({
                 maxWidth="lg"
                 className="max-h-[90vh]"
                 hideHeader
+                contentClassName="p-0 overflow-hidden"
             >
                 <div className="flex flex-col h-full">
-                    {/* Custom Header with Title, Sort and Filter - OUTSIDE scrollable area */}
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-6 pt-4 pb-3 border-b border-brand-border dark:border-dark-border sticky top-0 bg-white dark:bg-dark-background z-10">
-                        <div className="flex items-center gap-3">
-                            <h3 className="text-xl font-bold text-brand-dark dark:text-dark-heading shrink-0">{title}</h3>
-                            <span className="text-sm text-brand-inactive-text dark:text-dark-body hidden sm:block">
-                                {filteredAndSortedReviews.length} {filteredAndSortedReviews.length === 1 ? "avaliação" : "avaliações"}
-                            </span>
-                        </div>
-
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 w-full sm:w-auto flex-wrap">
-                            {/* Sort and Filter dropdowns - each takes half width with gap */}
-                            <div className="flex flex-col sm:flex-row gap-3 w-full">
-                                <FormDropdown
-                                    label="Ordenar"
-                                    options={sortOptions}
-                                    value={sortBy}
-                                    setValue={(v: string) => setSortBy(v as SortOption)}
-                                    placeholder="Ordenar"
-                                    className="flex-1 min-w-[150px]"
-                                />
-                                <FormDropdown
-                                    label="Filtrar"
-                                    options={filterOptions}
-                                    value={ratingFilter}
-                                    setValue={(v: string) => setRatingFilter(v as RatingFilter)}
-                                    placeholder="Filtrar"
-                                    className="flex-1 min-w-[150px]"
-                                />
+                    {/* Header: title row + sort/filter row - OUTSIDE scrollable area */}
+                    <div className="shrink-0 px-6 pt-4 pb-3 border-b border-brand-border dark:border-dark-border bg-white dark:bg-dark-surface">
+                        {/* Title row: title + count + close */}
+                        <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-baseline gap-2 min-w-0">
+                                <h3 className="text-xl font-bold text-brand-dark dark:text-dark-heading truncate">{title}</h3>
+                                <span className="text-sm text-brand-inactive-text dark:text-dark-body shrink-0">
+                                    {filteredAndSortedReviews.length} {filteredAndSortedReviews.length === 1 ? "avaliação" : "avaliações"}
+                                </span>
                             </div>
+                            <button
+                                onClick={onClose}
+                                className="w-10 h-10 flex items-center justify-center rounded-lg text-brand-inactive-text dark:text-dark-body hover:bg-brand-gray dark:hover:bg-dark-border/30 transition-colors shrink-0 -mt-1 -mr-1"
+                                aria-label="Fechar"
+                            >
+                                <XIcon size={20} />
+                            </button>
                         </div>
 
-                        <button
-                            onClick={onClose}
-                            className="w-10 h-10 flex items-center justify-center rounded-lg text-brand-inactive-text dark:text-dark-body hover:bg-brand-gray dark:hover:bg-dark-border/30 transition-colors shrink-0"
-                            aria-label="Fechar"
-                        >
-                            <XIcon size={20} />
-                        </button>
+                        {/* Sort and Filter dropdowns - below the title, each half width */}
+                        <div className="flex flex-col sm:flex-row gap-3 mt-3">
+                            <FormDropdown
+                                label="Ordenar"
+                                options={sortOptions}
+                                value={sortBy}
+                                setValue={(v: string) => setSortBy(v as SortOption)}
+                                placeholder="Ordenar"
+                                className="flex-1"
+                            />
+                            <FormDropdown
+                                label="Filtrar"
+                                options={filterOptions}
+                                value={ratingFilter}
+                                setValue={(v: string) => setRatingFilter(v as RatingFilter)}
+                                placeholder="Filtrar"
+                                className="flex-1"
+                            />
+                        </div>
                     </div>
 
                     {/* Reviews List - scrollable content */}
-                    <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6 pr-2 custom-scrollbar">
+                    <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-6 pr-2 custom-scrollbar">
                         {filteredAndSortedReviews.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-12 text-center">
                                 <div className="w-16 h-16 bg-brand-gray/50 dark:bg-dark-border/30 rounded-full flex items-center justify-center mb-4">

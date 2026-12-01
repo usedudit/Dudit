@@ -259,6 +259,9 @@ function isItemWithinSearchScope(
         if (itemCity !== normalizePlaceValue(scope.city)) return false
         const itemState = normalizePlaceValue(partner.state ?? item?.state)
         if (itemState && scope.state && itemState !== normalizePlaceValue(scope.state)) return false
+    } else if (scope.state) {
+        const itemState = normalizePlaceValue(partner.state ?? item?.state)
+        if (!itemState || itemState !== normalizePlaceValue(scope.state)) return false
     }
 
     return true
@@ -480,10 +483,15 @@ export const searchMarketplaceDirectFull = cache(async (
         }
     }
 
+    const isStateOnlyScope = Boolean(limits.cidade && limits.cidade.startsWith("estado-"))
+    const scopedStateUF = isStateOnlyScope
+        ? limits.cidade!.replace("estado-", "").toUpperCase()
+        : (localScopeCity?.state ?? null)
+
     const localResults = (localRes.results || []).filter((item: any) =>
         isItemWithinSearchScope(item, {
             city: localScopeCity?.city ?? null,
-            state: localScopeCity?.state ?? null,
+            state: scopedStateUF,
             center: finalCoords,
             radius: limits.radius ?? null,
         })
@@ -656,7 +664,7 @@ export const searchMarketplace = async (
 
     const limitCount =
         type === "tudo"
-            ? (limits.geral ?? 40)
+            ? (limits.geral ?? 60)
             : type === "vitrines"
                 ? (limits.vitrines ?? 40)
                 : type === "produtos"
@@ -898,7 +906,7 @@ async function hydrateMarketplaceSearchHits(
                 id, short_id, name, description, status, moderation_status, moderation_reason, images, show_in_marketplace, partner_id, frequency_type, frequency_interval, created_at,
                 marketplace_score, views_count, signups_last_30_days, signups_last_7_days, total_signups, favorites_count,
                 partners(id, is_showcase_active),
-                stores!left(id, short_id, name, logo_url, banner_url, marketplace_reputation, addresses!store_id!left(city, state, neighborhood, latitude, longitude)),
+                stores!left(id, short_id, name, slug, logo_url, banner_url, marketplace_reputation, addresses!store_id!left(city, state, neighborhood, latitude, longitude)),
                 recurring_plan_items(
                     id, item_type, product_id, variant_id, service_id, quantity, unit_price,
                     products:product_id(id, name, price, images, video_thumbnail),
@@ -1236,7 +1244,7 @@ async function searchMarketplaceByCity(
 
     // Browse mode within city: fetch marketplace items for local partners (no text query)
     const limitCount = type === 'tudo'
-        ? (limits.geral ?? 40)
+        ? (limits.geral ?? 60)
         : type === 'vitrines'
             ? (limits.vitrines ?? 40)
             : type === 'produtos'
@@ -1282,7 +1290,8 @@ async function searchMarketplaceByCity(
         const addr = pickBestAddress(s.addresses, p?.addresses)
         return matchesTargetLocation(addr)
     })
-    let partnerIds = [...new Set(allPartners.map((s: any) => s.partner_id))]
+    let storeIds = [...new Set(allPartners.map((s: any) => s.id).filter(Boolean))] as string[]
+    let partnerIds = [...new Set(allPartners.map((s: any) => s.partner_id).filter(Boolean))] as string[]
 
     // Filtro por Raio
     let centerCoords = limits.centerCoords || null
@@ -1293,7 +1302,7 @@ async function searchMarketplaceByCity(
         centerCoords = await resolveCityCoordsFromSlug(cidadeSlug)
     }
 
-    if (centerCoords && limits.radius && partnerIds.length > 0) {
+    if (centerCoords && limits.radius && storeIds.length > 0) {
         const partnersInRadius = allPartners.filter((s: any) => {
             const p = Array.isArray(s.partners) ? s.partners[0] : s.partners
             const addr = pickBestAddress(s.addresses, p?.addresses)
@@ -1303,7 +1312,8 @@ async function searchMarketplaceByCity(
             }
             return true
         })
-        partnerIds = [...new Set(partnersInRadius.flatMap((p: any) => [p.partner_id, p.id]).filter(Boolean))] as string[]
+        storeIds = [...new Set(partnersInRadius.map((p: any) => p.id).filter(Boolean))] as string[]
+        partnerIds = [...new Set(partnersInRadius.map((p: any) => p.partner_id).filter(Boolean))] as string[]
         filteredPartners = partnersInRadius
     } else {
         filteredPartners = allPartners
@@ -1317,7 +1327,7 @@ async function searchMarketplaceByCity(
 
     const browseFetchLimit = Math.max(limitCount, 60)
 
-    if (partnerIds.length > 0) {
+    if (storeIds.length > 0) {
         const promises = []
         if (type === 'tudo' || type === 'produtos') {
             let pq = supabase
@@ -1337,7 +1347,7 @@ async function searchMarketplaceByCity(
                 .in("status", ["ativo", "active"])
                 .is("deleted_at", null)
                 .eq("show_in_marketplace", true)
-                .in("partner_id", partnerIds)
+                .in("store_id", storeIds)
                 .order("marketplace_score", { ascending: false, nullsFirst: false })
                 .order("created_at", { ascending: false })
                 .limit(type === 'produtos' || type === 'tudo' ? browseFetchLimit : 0)
@@ -1361,7 +1371,7 @@ async function searchMarketplaceByCity(
                 .in("status", ["ativo", "active"])
                 .is("deleted_at", null)
                 .eq("show_in_marketplace", true)
-                .in("partner_id", partnerIds)
+                .in("store_id", storeIds)
                 .order("marketplace_score", { ascending: false, nullsFirst: false })
                 .order("created_at", { ascending: false })
                 .limit(type === 'servicos' || type === 'tudo' ? browseFetchLimit : 0)
@@ -1378,7 +1388,7 @@ async function searchMarketplaceByCity(
                     id, short_id, name, description, status, moderation_status, moderation_reason, images, show_in_marketplace, partner_id, frequency_type, frequency_interval, created_at,
                     marketplace_score, views_count, signups_last_30_days, signups_last_7_days, total_signups, favorites_count,
                     partners!inner(id, is_showcase_active, addresses!partner_id!left(city, state, neighborhood, latitude, longitude, is_default)),
-                    stores!left(id, short_id, name, logo_url, banner_url, marketplace_reputation, addresses!store_id!left(city, state, neighborhood, latitude, longitude, is_default)),
+                    stores!left(id, short_id, name, slug, logo_url, banner_url, marketplace_reputation, addresses!store_id!left(city, state, neighborhood, latitude, longitude, is_default)),
                     recurring_plan_items(
                         id, item_type, product_id, variant_id, service_id, quantity, unit_price,
                         products:product_id(id, name, price, images, video_thumbnail),
@@ -1388,7 +1398,7 @@ async function searchMarketplaceByCity(
                 .eq("status", "active")
                 .eq("show_in_marketplace", true)
                 .or("moderation_status.eq.approved,moderation_status.is.null")
-                .in("partner_id", partnerIds)
+                .in("store_id", storeIds)
                 .order("marketplace_score", { ascending: false, nullsFirst: false })
                 .order("created_at", { ascending: false })
                 .limit(type === 'planos' || type === 'tudo' ? browseFetchLimit : 0)
@@ -1611,11 +1621,11 @@ type BrowseScoreHit = {
 
 async function browseMarketplaceByScore(
     type: 'produtos' | 'servicos' | 'vitrines' | 'tudo' | 'planos',
-    limits: { vitrines?: number; produtos?: number; servicos?: number; planos?: number; geral?: number; cursor?: number; lastId?: string; partnerIds?: string[] } = {},
+    limits: { vitrines?: number; produtos?: number; servicos?: number; planos?: number; geral?: number; cursor?: number; cursorRank?: number; lastId?: string; partnerIds?: string[] } = {},
 ): Promise<{ results: any[]; filteredIds: string[] }> {
     const supabase = getAdminClient()
     const limitCount = type === 'tudo'
-        ? (limits.geral ?? 40)
+        ? (limits.geral ?? 60)
         : type === 'vitrines'
             ? (limits.vitrines ?? 40)
             : type === 'produtos'
@@ -1625,10 +1635,13 @@ async function browseMarketplaceByScore(
                     : (limits.servicos ?? 20)
 
     const rpcType = type
+    const cursorScore = typeof limits.cursorRank === "number" && Number.isFinite(limits.cursorRank)
+        ? limits.cursorRank
+        : null
     const { data: hits, error } = await supabase.rpc("browse_marketplace_by_score", {
         p_type: rpcType,
         p_limit: limitCount,
-        p_cursor_score: limits.cursor ? Number(limits.cursor) : null,
+        p_cursor_score: cursorScore,
         p_cursor_id: limits.lastId ? String(limits.lastId) : null,
         p_partner_ids: limits.partnerIds?.length ? limits.partnerIds : null,
         p_store_ids: null,

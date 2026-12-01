@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-    title: "Sistema para Lojas de Roupas e Calçados: Grade e Etiquetas | Dudit",
-    description: "Controle de estoque por grade de cor e tamanho, etiquetas com código de barras, PDV rápido e vitrine online com 0% de comissão para lojas de moda.",
+    title: "Vitrine Online e Canal de Vendas para Lojas de Roupas e Calçados | Dudit",
+    description: "Venda roupas e calçados na sua cidade e em todo o Brasil com 0% de comissão, sem trocar seu sistema. Integra com Tiny ERP e Bling — e inclui grade, etiquetas e PDV se precisar.",
     openGraph: {
-        title: "Sistema para Lojas de Roupas, Calçados e Varejo de Moda | Dudit",
-        description: "Grade de variações de cor e tamanho, impressão de código de barras, PDV balcão e vitrine online sem taxa de comissão.",
+        title: "Vitrine Online e Canal de Vendas para Lojas de Roupas e Calçados | Dudit",
+        description: "Venda roupas e calçados na sua cidade e em todo o Brasil com 0% de comissão, sem trocar seu sistema. Integra com Tiny ERP e Bling — e inclui grade, etiquetas e PDV se precisar.",
         url: "https://dudit.com.br/segmentos/lojas-de-roupas-e-calcados",
         siteName: "Dudit",
         images: [
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
                 url: "https://dudit.com.br/og-image.png",
                 width: 1200,
                 height: 630,
-                alt: "Sistema Dudit para Lojas de Roupas",
+                alt: "Dudit para Lojas de Roupas e Calçados",
             },
         ],
         locale: "pt_BR",
@@ -21,8 +21,8 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: "summary_large_image",
-        title: "Sistema para Lojas de Roupas e Calçados | Dudit",
-        description: "Grade de cor e tamanho, etiquetas de código de barras e vendas sem taxas.",
+        title: "Vitrine Online e Canal de Vendas para Lojas de Roupas e Calçados | Dudit",
+        description: "Mais um canal de vendas com 0% de comissão, integração com Tiny ERP e Bling, e grade/etiquetas inclusas se precisar.",
         images: ["https://dudit.com.br/og-image.png"],
     },
     alternates: {

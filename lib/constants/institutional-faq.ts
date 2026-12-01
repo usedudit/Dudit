@@ -13,12 +13,16 @@ export const INSTITUTIONAL_FAQ: InstitutionalFaqItem[] = [
         answer: "Não. A Dudit opera com 0% de comissão por venda. Diferente dos marketplaces tradicionais que cobram percentuais sobre o seu faturamento, na Dudit a plataforma é remunerada apenas pela assinatura do plano. Caso você utilize pagamento online integrado, aplicam-se somente as taxas do meio de pagamento escolhido."
     },
     {
+        question: "Já tenho sistema (ERP) na minha loja. Preciso trocar para vender na Dudit?",
+        answer: "Não precisa trocar nem migrar nada. A Dudit funciona perfeitamente apenas como marketplace, vitrine online e mais um canal de vendas com 0% de comissão, somando ao sistema que você já usa no dia a dia. Se você utiliza Tiny ERP ou Bling, ainda pode conectar via integração nativa para sincronizar estoque e exportar pedidos automaticamente. As ferramentas de ERP da Dudit (PDV, estoque e financeiro) ficam inclusas como um bônus opcional, caso um dia você precise."
+    },
+    {
         question: "Como vender pelo WhatsApp usando a Dudit?",
         answer: "Ao criar sua loja gratuita na Dudit, você cadastra seus produtos ou serviços e recebe um link próprio de catálogo digital para compartilhar na bio do Instagram e no WhatsApp. O cliente escolhe itens, variações e entrega direto na vitrine e envia o pedido organizado no seu WhatsApp — ou finaliza pelo checkout integrado — mantendo o seu estoque atualizado automaticamente."
     },
     {
-        question: "A Dudit é apenas um guia/diretório de lojas ou um sistema de gestão completo?",
-        answer: "A Dudit é um ecossistema completo de gestão comercial (ERP e PDV) e vendas. A plataforma oferece frente de caixa (PDV) para vendas no balcão, controle de estoque com variações (cor e tamanho), ordens de serviço (OS) com orçamentos digitais, agendamento de horários para serviços e catálogo online integrado ao WhatsApp e checkout próprio."
+        question: "A Dudit é um marketplace ou um sistema de gestão (ERP)?",
+        answer: "A Dudit é, antes de tudo, um marketplace e vitrine online com 0% de comissão para você vender na sua cidade e em todo o Brasil. Quem já tem sistema pode usar a Dudit só como mais um canal de vendas (inclusive integrando com Tiny ERP e Bling). Além disso, incluímos sem custo extra ferramentas que você só ativa se quiser: agenda online, orçamentos e ordens de serviço (muito usadas por prestadores de serviços), além de PDV, estoque e financeiro para quem ainda não tem sistema."
     },
     {
         question: "Como funciona a entrega local e o frete nacional na Dudit?",

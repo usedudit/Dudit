@@ -20,17 +20,43 @@ export function resolveSuperFreteEnvironment(
   return process.env.NODE_ENV === "production" ? "production" : "sandbox"
 }
 
+const SUPERFRETE_CACHE_TTL_MS = 60_000
+const SUPERFRETE_CACHE_MAX = 500
+const superFreteIntegrationCache = new Map<string, { data: PartnerIntegrationRow | null; expiresAt: number }>()
+
+export function invalidateSuperFreteIntegrationCache(partnerId?: string): void {
+  if (partnerId) {
+    superFreteIntegrationCache.delete(partnerId)
+  } else {
+    superFreteIntegrationCache.clear()
+  }
+}
+
 export async function findSuperFreteIntegration(
   supabase: SupabaseClient,
   partnerId: string,
 ): Promise<PartnerIntegrationRow | null> {
+  const cached = superFreteIntegrationCache.get(partnerId)
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.data
+  }
+
   const { data } = await supabase
     .from("partner_integrations")
     .select("*")
     .eq("partner_id", partnerId)
     .eq("provider_slug", SUPERFRETE_PROVIDER)
     .maybeSingle()
-  return (data as PartnerIntegrationRow) || null
+
+  const row = (data as PartnerIntegrationRow) || null
+  if (superFreteIntegrationCache.size >= SUPERFRETE_CACHE_MAX) {
+    superFreteIntegrationCache.clear()
+  }
+  superFreteIntegrationCache.set(partnerId, {
+    data: row,
+    expiresAt: Date.now() + SUPERFRETE_CACHE_TTL_MS,
+  })
+  return row
 }
 
 export function buildSuperFreteClient(

@@ -21,6 +21,7 @@ interface DefaultModalProps {
     icon?: React.ReactElement<{ className?: string }>
     hideHeader?: boolean
     className?: string
+    contentClassName?: string
     leftAction?: ReactNode
 }
 
@@ -33,6 +34,7 @@ const DefaultModal: React.FC<DefaultModalProps> = ({
     maxWidth = "xl",
     hideHeader = false,
     className = "",
+    contentClassName,
     leftAction,
 }) => {
     const isMobile = useMediaQuery("(max-width: 1023px)")
@@ -121,7 +123,7 @@ const DefaultModal: React.FC<DefaultModalProps> = ({
                                     </div>
                                 )}
 
-                                <div className="flex-1 overflow-y-auto px-6 py-4 custom-scrollbar">{children}</div>
+                                <div className={cn("flex-1 overflow-y-auto px-6 py-4 custom-scrollbar", contentClassName)}>{children}</div>
 
                                 {footer && (
                                     <div className="shrink-0 border-t border-brand-border bg-white p-4 gap-3 dark:border-dark-border dark:bg-dark-surface -mx-0 -mb-0">
@@ -153,7 +155,7 @@ const DefaultModal: React.FC<DefaultModalProps> = ({
                                     </div>
                                 )}
 
-                                <div className="flex-1 overflow-y-auto px-6 py-4 custom-scrollbar">{children}</div>
+                                <div className={cn("flex-1 overflow-y-auto px-6 py-4 custom-scrollbar", contentClassName)}>{children}</div>
 
                                 {footer && (
                                     <div className="flex items-center justify-end gap-3 p-6 pt-2">

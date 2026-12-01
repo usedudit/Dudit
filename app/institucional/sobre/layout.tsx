@@ -4,12 +4,12 @@ import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld";
 
 export const metadata: Metadata = {
     title: {
-        absolute: "Sobre a Dudit | Sistema de Gestão e Vendas Locais e Nacionais",
+        absolute: "Sobre a Dudit | Marketplace e Canal de Vendas com 0% de Comissão",
     },
-    description: "Conheça a Dudit: plataforma brasileira de gestão comercial e vendas com 0% de taxa. Venda na sua região com entrega local ou para todo o Brasil via transportadoras e Correios.",
+    description: "Conheça a Dudit: marketplace e vitrine online com 0% de comissão para vender na sua cidade ou em todo o Brasil sem precisar trocar de sistema. Agenda, OS e ERP inclusos se precisar.",
     openGraph: {
-        title: "Sobre a Dudit | Sistema de Gestão e Vendas Locais e Nacionais",
-        description: "Conheça a Dudit: plataforma brasileira de gestão comercial e vendas com 0% de taxa. Venda na sua região com entrega local ou para todo o Brasil via transportadoras e Correios.",
+        title: "Sobre a Dudit | Marketplace e Canal de Vendas com 0% de Comissão",
+        description: "Conheça a Dudit: marketplace e vitrine online com 0% de comissão para vender na sua cidade ou em todo o Brasil sem precisar trocar de sistema. Agenda, OS e ERP inclusos se precisar.",
         url: "https://dudit.com.br/institucional/sobre",
         siteName: "Dudit",
         images: [
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
                 url: "https://dudit.com.br/og-image.png",
                 width: 1200,
                 height: 630,
-                alt: "Sobre a Dudit - Sistema de Gestão e Vendas",
+                alt: "Sobre a Dudit - Marketplace e Canal de Vendas com 0% de Comissão",
             },
         ],
         locale: "pt_BR",
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: "summary_large_image",
-        title: "Sobre a Dudit | Sistema de Gestão e Vendas Locais e Nacionais",
-        description: "Conheça a Dudit: plataforma brasileira de gestão comercial e vendas com 0% de taxa. Venda na sua região com entrega local ou para todo o Brasil via transportadoras e Correios.",
+        title: "Sobre a Dudit | Marketplace e Canal de Vendas com 0% de Comissão",
+        description: "Conheça a Dudit: marketplace e vitrine online com 0% de comissão para vender na sua cidade ou em todo o Brasil sem precisar trocar de sistema. Agenda, OS e ERP inclusos se precisar.",
         images: ["https://dudit.com.br/og-image.png"],
     },
     alternates: {

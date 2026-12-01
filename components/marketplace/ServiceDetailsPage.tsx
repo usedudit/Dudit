@@ -37,7 +37,7 @@ import { filterUnflaggedImages } from "@/lib/utils/product-display-images"
 import { isStoreOpen } from "@/lib/utils/opening-hours"
 import { checkCanUserBuyFromStoreAction } from "@/app/actions/marketplace/cart-extensions"
 import { InfoCard } from "@/components/reusable/InfoCard"
-import { Button, Input, FormSection, IconPlaceholder, DefaultModal, Spinner, RadioButton, Badge, ListItem } from "@/components/reusable"
+import { Button, Input, FormSection, IconPlaceholder, DefaultModal, Spinner, RadioButton, Badge, ListItem, CepInput, Separator } from "@/components/reusable"
 import { AddressFormModal } from "@/components/reusable/AddressFormModal"
 import { formatCurrency } from "@/lib/utils"
 import { getBillingUnitSuffix } from "@/lib/utils/formatters"
@@ -58,7 +58,8 @@ import {
     getGiftItemDetailsAction,
 } from "@/app/actions/marketplace/cart-extensions"
 import { invalidateCartCache } from "@/hooks/use-cart"
-import { getPartnerDeliveryConfigAction, quoteDeliveryFeeAction } from "@/app/actions/shared/delivery"
+import { getPartnerDeliveryConfigAction, checkServiceAttendanceAction } from "@/app/actions/shared/delivery"
+import { estimateAverageDeliveryTime } from "@/lib/services/location.service"
 import { getAddressesAction, createAddressAction, updateAddressAction } from "@/app/actions/shared/addresses"
 import { notifyAddressUpdated, useAddressSync, DUDIT_ACTIVE_ADDRESS_STORAGE_KEY } from "@/lib/utils/address-sync"
 import { computeOrderPreparationEstimate } from "@/lib/utils/order-preparation"
@@ -245,6 +246,10 @@ export function ServiceDetailsPageClient({
     const [deliveryFee, setDeliveryFee] = useState<number | null>(null)
     const [deliveryError, setDeliveryError] = useState<string | null>(null)
     const [deliveryLoading, setDeliveryLoading] = useState(false)
+    const [travelDistanceKm, setTravelDistanceKm] = useState<number | null>(null)
+    const [travelOutOfRadius, setTravelOutOfRadius] = useState(false)
+    const [travelFeeMode, setTravelFeeMode] = useState<string | null>(null)
+    const [travelMaxKm, setTravelMaxKm] = useState<number | null>(null)
     const [calculatedAddress, setCalculatedAddress] = useState<string | null>(null)
     const [expandedAccordion, setExpandedAccordion] = useState<string | null>(null)
     const [deliveryConfig, setDeliveryConfig] = useState<any>(null)
@@ -548,19 +553,21 @@ export function ServiceDetailsPageClient({
         }
     }, [service, partner, activePromo, activePromotions])
 
-    // Automatically calculate delivery when selectedAddress changes (for logged in users)
+    // Automatically calculate travel fee when selectedAddress changes (for logged in users)
     useEffect(() => {
         const targetPartnerId = partner.partner_id || partner.id
         if (!selectedAddress || !targetPartnerId) return
         let active = true
 
         async function calculateForAddress() {
-            // Só cobra/valida entrega cuando o serviço aceita atendimento a domicílio.
-            // Para serviços apenas "no estabelecimento", cotar o frete de entrega
-            // jogava "fora do raio de entrega" indevidamente.
+            // Só cobra/valida deslocamento quando o serviço aceita atendimento no endereço do cliente.
             if (!service?.fulfillment_modes?.includes("customer_location")) {
                 setDeliveryError(null)
                 setDeliveryFee(null)
+                setTravelDistanceKm(null)
+                setTravelOutOfRadius(false)
+                setTravelFeeMode(null)
+                setTravelMaxKm(null)
                 setCalculatedAddress(null)
                 setShippingState("initial")
                 setCep("")
@@ -569,6 +576,7 @@ export function ServiceDetailsPageClient({
             }
             setDeliveryLoading(true)
             setDeliveryError(null)
+            setTravelOutOfRadius(false)
             try {
                 const addressStr = buildAddressString(selectedAddress)
                 setCalculatedAddress(`${selectedAddress.city} - ${selectedAddress.state}`)
@@ -579,25 +587,34 @@ export function ServiceDetailsPageClient({
                     ? { lat: Number(selectedAddress.latitude), lng: Number(selectedAddress.longitude) }
                     : null
 
-                const quote = await quoteDeliveryFeeAction({
+                const quote = await checkServiceAttendanceAction({
                     partnerId: targetPartnerId,
                     storeId: partner.store_id || (service as any)?.store_id || (service as any)?.stores?.id || null,
-                    destinationAddress: addressStr,
+                    serviceId: service.id,
+                    deliveryAddress: addressStr,
                     destinationCoords,
-                    orderSubtotal: pricing.total,
                 })
                 if (!active) return
                 if (quote.success) {
                     setDeliveryFee(Number(quote.fee || 0))
+                    setTravelDistanceKm(quote.distanceKm ?? null)
+                    setTravelOutOfRadius(Boolean(quote.outOfRadius))
+                    setTravelFeeMode(quote.mode ?? null)
+                    setTravelMaxKm(quote.maxServiceKm ?? null)
                     setDeliveryError(null)
                 } else {
                     setDeliveryFee(null)
-                    setDeliveryError(quote.error || "Não realizamos entrega para este endereço.")
+                    setTravelDistanceKm(quote.distanceKm ?? null)
+                    setTravelOutOfRadius(Boolean(quote.outOfRadius))
+                    setTravelFeeMode(null)
+                    setDeliveryError(quote.outOfRadius ? null : (quote.error || "Não atendemos neste endereço."))
                 }
             } catch (err) {
                 if (active) {
-                    setDeliveryError("Erro ao calcular a entrega.")
+                    setDeliveryError("Erro ao calcular o deslocamento.")
                     setDeliveryFee(null)
+                    setTravelDistanceKm(null)
+                    setTravelOutOfRadius(false)
                     setCalculatedAddress(null)
                 }
             } finally {
@@ -607,19 +624,21 @@ export function ServiceDetailsPageClient({
 
         calculateForAddress()
         return () => { active = false }
-    }, [selectedAddress, partner.partner_id, partner.id, partner.store_id, pricing.total])
+    }, [selectedAddress, partner.partner_id, partner.id, partner.store_id, service.id, service?.fulfillment_modes])
 
-    // Automatically calculate delivery when CEP becomes 8 digits (for logged out users)
+    // Automatically calculate travel fee when CEP becomes 8 digits (when no saved address is selected)
     useEffect(() => {
-        if (userId) return // If logged in, use selectedAddress useEffect
+        if (selectedAddress) return
         const cleanedCep = cep.replace(/\D/g, "")
         if (cleanedCep.length !== 8) {
-            if (cleanedCep.length === 0) {
-                setDeliveryFee(null)
-                setDeliveryError(null)
-                setCalculatedAddress(null)
-                setShippingState("initial")
-            }
+            setDeliveryFee(null)
+            setDeliveryError(null)
+            setTravelDistanceKm(null)
+            setTravelOutOfRadius(false)
+            setTravelFeeMode(null)
+            setTravelMaxKm(null)
+            setCalculatedAddress(null)
+            setShippingState("initial")
             return
         }
 
@@ -628,10 +647,11 @@ export function ServiceDetailsPageClient({
 
         let active = true
         async function calculateForCep() {
-            // Só cotar entrega para serviços que aceitam "no endereço do cliente".
             if (!service?.fulfillment_modes?.includes("customer_location")) {
                 setDeliveryError(null)
                 setDeliveryFee(null)
+                setTravelDistanceKm(null)
+                setTravelOutOfRadius(false)
                 setCalculatedAddress(null)
                 setShippingState("initial")
                 setDeliveryLoading(false)
@@ -639,6 +659,7 @@ export function ServiceDetailsPageClient({
             }
             setDeliveryLoading(true)
             setDeliveryError(null)
+            setTravelOutOfRadius(false)
             try {
                 const response = await fetch(`/api/cep?cep=${cleanedCep}`)
                 const data = await response.json()
@@ -647,6 +668,7 @@ export function ServiceDetailsPageClient({
                 if (data.erro || data.error) {
                     setDeliveryError("CEP não encontrado.")
                     setDeliveryFee(null)
+                    setTravelDistanceKm(null)
                     setCalculatedAddress(null)
                     return
                 }
@@ -655,24 +677,33 @@ export function ServiceDetailsPageClient({
                 setCalculatedAddress(`${data.localidade} - ${data.uf}`)
                 setShippingState("calculated")
 
-                const quote = await quoteDeliveryFeeAction({
+                const quote = await checkServiceAttendanceAction({
                     partnerId: targetPartnerId,
                     storeId: partner.store_id || (service as any)?.store_id || (service as any)?.stores?.id || null,
-                    destinationAddress: addressStr,
-                    orderSubtotal: pricing.total,
+                    serviceId: service.id,
+                    deliveryAddress: addressStr,
                 })
                 if (!active) return
                 if (quote.success) {
                     setDeliveryFee(Number(quote.fee || 0))
+                    setTravelDistanceKm(quote.distanceKm ?? null)
+                    setTravelOutOfRadius(Boolean(quote.outOfRadius))
+                    setTravelFeeMode(quote.mode ?? null)
+                    setTravelMaxKm(quote.maxServiceKm ?? null)
                     setDeliveryError(null)
                 } else {
                     setDeliveryFee(null)
-                    setDeliveryError(quote.error || "Não realizamos entrega para este CEP.")
+                    setTravelDistanceKm(quote.distanceKm ?? null)
+                    setTravelOutOfRadius(Boolean(quote.outOfRadius))
+                    setTravelFeeMode(null)
+                    setDeliveryError(quote.outOfRadius ? null : (quote.error || "Não atendemos neste CEP."))
                 }
             } catch (err) {
                 if (active) {
-                    setDeliveryError("Erro ao calcular a entrega.")
+                    setDeliveryError("Erro ao calcular o deslocamento.")
                     setDeliveryFee(null)
+                    setTravelDistanceKm(null)
+                    setTravelOutOfRadius(false)
                     setCalculatedAddress(null)
                 }
             } finally {
@@ -682,7 +713,7 @@ export function ServiceDetailsPageClient({
 
         calculateForCep()
         return () => { active = false }
-    }, [cep, partner.partner_id, partner.id, partner.store_id, userId, pricing.total])
+    }, [cep, partner.partner_id, partner.id, partner.store_id, selectedAddress, service.id, service?.fulfillment_modes])
 
     useEffect(() => { setIsMounted(true) }, [])
     useEffect(() => { if (!userId && user?.id) setUserId(user.id) }, [userId, user])
@@ -1615,41 +1646,134 @@ export function ServiceDetailsPageClient({
                 )
             )}
 
-            {/* Realization Location */}
-            {!isProductOwner && (
-                <FormSection title="Local de realização do serviço" className="mt-6 mb-6">
-                    <div className="flex flex-col">
-                        {(!service.fulfillment_modes || service.fulfillment_modes.length === 0) && (
-                            <div className="flex items-center gap-2 text-sm text-brand-inactive-text dark:text-dark-body">
-                                <span>Não especificado</span>
-                            </div>
-                        )}
-                        <div className="space-y-4">
-                            {service.fulfillment_modes?.includes("on_site") && (
-                                <ListItem
-                                    icon={StoreIcon}
-                                    title="No estabelecimento/local do vendedor"
-                                    className="border-0 px-0 py-0"
-                                />
+            {/* Atendimento / Local de realização do serviço (mesmo padrão da página de produto) */}
+            {!isProductOwner && (() => {
+                const supportsCustomerLocation = Boolean(service.fulfillment_modes?.includes("customer_location"))
+                const supportsOnSite = Boolean(service.fulfillment_modes?.includes("on_site"))
+                const hasAnyMode = supportsCustomerLocation || supportsOnSite
+                const estimatedTravelDuration = estimateAverageDeliveryTime(travelDistanceKm)
+                const sellerLocationLabel = [(partner as any).neighborhood, partner.city, partner.state]
+                    .filter(Boolean)
+                    .join(", ")
+
+                return (
+                    <FormSection className="mt-6 mb-6">
+                        <div className="flex flex-col">
+                            {/* Seletor de endereço / CEP apenas quando o serviço atende no endereço do cliente */}
+                            {supportsCustomerLocation && (
+                                <>
+                                    {loadingAddresses ? (
+                                        <div className="py-4 text-center text-xs text-brand-inactive-text dark:text-dark-body animate-pulse">
+                                            Carregando endereços...
+                                        </div>
+                                    ) : userId && userAddresses.length > 0 && selectedAddress ? (
+                                        <div className="flex items-center justify-between w-full py-4">
+                                            <div className="flex items-stretch gap-3">
+                                                <img
+                                                    src="https://img.dudit.com.br/static/Map.png"
+                                                    alt="Endereço de atendimento"
+                                                    className="w-10 h-10 object-cover rounded-full shrink-0"
+                                                />
+                                                <div className="flex flex-col justify-center">
+                                                    <p className="text-sm font-bold text-brand-dark dark:text-dark-heading">Endereço de Atendimento</p>
+                                                    <p className="text-xs text-brand-inactive-text dark:text-dark-body max-w-[200px] sm:max-w-xs truncate">
+                                                        {selectedAddress.street}, {selectedAddress.number}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <Button variant="link" size="sm" className="text-brand-green font-bold hover:underline p-0" onClick={() => setShowAddressModal(true)}>
+                                                Trocar
+                                            </Button>
+                                        </div>
+                                    ) : (
+                                        <div className="py-4">
+                                            <CepInput
+                                                value={cep}
+                                                onChange={setCep}
+                                                label="Calcular deslocamento"
+                                            />
+                                        </div>
+                                    )}
+                                    {!loadingAddresses && <Separator className="opacity-60" />}
+                                </>
                             )}
-                            {service.fulfillment_modes?.includes("customer_location") && (
-                                <ListItem
-                                    icon={MapPinIcon}
-                                    title="No endereço do cliente"
-                                    className="border-0 px-0 py-0"
-                                />
+
+                            {!hasAnyMode && (
+                                <div className="flex justify-between items-start py-4">
+                                    <div>
+                                        <p className="text-sm text-brand-dark dark:text-dark-heading font-medium leading-snug">No estabelecimento / local do vendedor</p>
+                                        {sellerLocationLabel && (
+                                            <p className="text-xs text-brand-inactive-text dark:text-dark-body">{sellerLocationLabel}</p>
+                                        )}
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="text-sm font-bold text-brand-green">Grátis</p>
+                                    </div>
+                                </div>
                             )}
-                            {service.fulfillment_modes?.includes("customer_location") &&
-                                (service.max_service_km != null || service.travel_fee_mode != null) && (
-                                    <p className="text-xs text-brand-inactive-text dark:text-dark-body mt-1">
-                                        {service.max_service_km != null && `Atendimento até ${service.max_service_km} km. `}
-                                        {service.travel_fee_mode === "free" ? "Deslocamento grátis." : "Taxa de deslocamento a combinar."}
-                                    </p>
-                                )}
+
+                            {/* No endereço do cliente (deslocamento) */}
+                            {supportsCustomerLocation && (
+                                <>
+                                    <div className="flex justify-between items-start py-4">
+                                        <div>
+                                            <p className="text-sm text-brand-dark dark:text-dark-heading font-medium leading-snug">No endereço do cliente</p>
+                                            {deliveryLoading ? (
+                                                <p className="text-xs text-brand-inactive-text dark:text-dark-body animate-pulse">Calculando...</p>
+                                            ) : travelOutOfRadius ? (
+                                                <p className="text-xs text-brand-inactive-text dark:text-dark-body">
+                                                    Fora do raio de atendimento{travelMaxKm ? ` (até ${travelMaxKm} km)` : ""} — consulte o profissional
+                                                </p>
+                                            ) : deliveryError ? (
+                                                <p className="text-xs text-red-500">{deliveryError}</p>
+                                            ) : calculatedAddress ? (
+                                                <p className="text-xs text-brand-green font-medium">
+                                                    {estimatedTravelDuration ? `Tempo estimado: ${estimatedTravelDuration}` : `Para ${calculatedAddress}`}
+                                                </p>
+                                            ) : (
+                                                <p className="text-xs text-brand-inactive-text dark:text-dark-body">Informe seu CEP para calcular</p>
+                                            )}
+                                        </div>
+                                        <div className="text-right shrink-0 ml-3">
+                                            {deliveryLoading ? (
+                                                <Spinner />
+                                            ) : travelOutOfRadius ? (
+                                                <p className="text-sm font-bold text-brand-dark dark:text-dark-heading">A combinar</p>
+                                            ) : deliveryError ? (
+                                                <p className="text-sm font-bold text-brand-dark dark:text-dark-heading">A combinar</p>
+                                            ) : deliveryFee !== null && deliveryFee === 0 && (travelFeeMode === "free" || travelDistanceKm !== null) ? (
+                                                <span className="text-sm font-bold text-brand-green">Grátis</span>
+                                            ) : deliveryFee !== null && deliveryFee > 0 ? (
+                                                <p className="text-sm font-bold text-brand-dark dark:text-dark-heading">
+                                                    {formatCurrency(deliveryFee)}
+                                                </p>
+                                            ) : (
+                                                <p className="text-sm font-bold text-brand-dark dark:text-dark-heading">A combinar</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                    {supportsOnSite && <Separator className="opacity-60" />}
+                                </>
+                            )}
+
+                            {/* No estabelecimento / local do vendedor */}
+                            {supportsOnSite && (
+                                <div className="flex justify-between items-start py-4">
+                                    <div>
+                                        <p className="text-sm text-brand-dark dark:text-dark-heading font-medium leading-snug">No estabelecimento / local do vendedor</p>
+                                        {sellerLocationLabel && (
+                                            <p className="text-xs text-brand-inactive-text dark:text-dark-body">{sellerLocationLabel}</p>
+                                        )}
+                                    </div>
+                                    <div className="text-right shrink-0 ml-3">
+                                        <p className="text-sm font-bold text-brand-green">Grátis</p>
+                                    </div>
+                                </div>
+                            )}
                         </div>
-                    </div>
-                </FormSection>
-            )}
+                    </FormSection>
+                )
+            })()}
 
             {/* Informações importantes Accordion */}
             <div className="border-t border-brand-border pt-4 mb-6">

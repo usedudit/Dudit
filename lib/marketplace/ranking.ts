@@ -105,6 +105,13 @@ export function calcTrendingScore(item: {
     1
   )
 
+  const storeRepWeight =
+    recent30d > 0 || totalSales > 0 || rating > 0
+      ? 0.08
+      : views > 0 || favorites > 0
+        ? 0.04
+        : 0.016
+
   const score =
     0.42 * logNorm(recent30d, isPlan ? 20 : 30) +
     0.10 * logNorm(recent7d, 10) +
@@ -112,7 +119,7 @@ export function calcTrendingScore(item: {
     0.15 * (rating / 5) +
     0.06 * logNorm(views, 300) +
     0.04 * logNorm(favorites, 20) +
-    0.08 * sellerRep +
+    storeRepWeight * sellerRep +
     freshnessBonus(item.created_at)
 
   return Math.min(Math.max(score, 0), 1)
@@ -169,8 +176,20 @@ export function calcCategoryBrowseScore(
   const computed = calcTrendingScore(item)
   const baseScore = dbScore > 0 ? Math.max(dbScore, computed) : computed
 
-  // Blend base merit score (92%) with store reputation (8%) — single, non-inflated scale [0..1]
-  return Math.min(Math.max(0.92 * baseScore + 0.08 * sellerRep, 0), 1)
+  // Only give full store-reputation tie-in when the item itself has activity (avoids zero-activity items overtaking active ones)
+  const hasOwnActivity =
+    Number(item.sales_last_30_days || 0) > 0 ||
+    Number(item.total_sales || 0) > 0 ||
+    Number(item.bookings_last_30_days || 0) > 0 ||
+    Number(item.total_bookings || 0) > 0 ||
+    Number(item.signups_last_30_days || 0) > 0 ||
+    Number(item.total_signups || 0) > 0 ||
+    Number(item.views_last_30_days ?? item.views_count ?? 0) > 0 ||
+    Number(item.favorites_count ?? 0) > 0 ||
+    ratingNorm > 0
+
+  const repWeight = hasOwnActivity ? 0.08 : 0.02
+  return Math.min(Math.max((1 - repWeight) * baseScore + repWeight * sellerRep, 0), 1)
 }
 
 function getPartnerId(item: RankableItem): string | null {

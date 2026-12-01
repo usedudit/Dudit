@@ -24,7 +24,8 @@ import {
     Zap,
     Link2,
 } from 'lucide-react';
-import { GridLines, SectionHeader, Navbar, Footer, CTA } from '../../../components/InstitucionalShared';
+import { GridLines, SectionHeader, Navbar, Footer, CTA, FaqSection } from '../../../components/InstitucionalShared';
+import { INSTITUTIONAL_FAQ } from '@/lib/constants/institutional-faq';
 import { trackEvent, getAcquisitionContext } from '@/lib/analytics';
 
 const Hero = ({ onNavigate }: { onNavigate: (page: string) => void }) => {
@@ -39,10 +40,10 @@ const Hero = ({ onNavigate }: { onNavigate: (page: string) => void }) => {
                         transition={{ duration: 0.6 }}
                     >
                         <h1 className="text-4xl md:text-5xl font-bold text-brand-dark dark:text-dark-heading mb-6 leading-tight">
-                            Venda no balcão, na sua cidade e em todo o Brasil — com <span className="text-brand-green">0% de comissão.</span>
+                            Mais um canal de vendas na sua cidade e em todo o Brasil — com <span className="text-brand-green">0% de comissão.</span>
                         </h1>
                         <p className="text-brand-inactive-text text-lg md:text-xl mb-8 max-w-lg leading-relaxed">
-                            Sua vitrine online, PDV, controle de estoque, agenda, ordens de serviço e integrações com Tiny ERP e Bling em um só lugar. Comece grátis com planos a partir de R$ 0/mês.
+                            Já tem sistema na sua loja? Não precisa trocar. Use a Dudit como vitrine online e marketplace (com integração a Tiny ERP e Bling) — e, se precisar, agenda, orçamentos, ordens de serviço e gestão já vêm inclusos. Comece grátis a partir de R$ 0/mês.
                         </p>
                         <div className="flex flex-wrap gap-4 mb-5">
                             <Button onClick={() => { trackEvent("cta_clicked", { source: "home_hero", target: "start_selling", ...getAcquisitionContext() }); onNavigate('start-selling'); }}>Começar grátis</Button>
@@ -79,8 +80,8 @@ const Hero = ({ onNavigate }: { onNavigate: (page: string) => void }) => {
                                         <Store className="w-4 h-4 text-green-600 dark:text-green-400" />
                                     </div>
                                     <div>
-                                        <div className="text-sm font-bold text-brand-dark dark:text-dark-heading">Vitrine online</div>
-                                        <div className="text-xs text-brand-inactive-text">Link na bio, WhatsApp, entrega local e envio nacional</div>
+                                        <div className="text-sm font-bold text-brand-dark dark:text-dark-heading">Vitrine & Marketplace</div>
+                                        <div className="text-xs text-brand-inactive-text">Mais um canal de vendas local e nacional, link na bio e WhatsApp</div>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-3 p-3 bg-purple-50 dark:bg-purple-950/40 rounded-lg border border-purple-100 dark:border-purple-900/50">
@@ -88,8 +89,8 @@ const Hero = ({ onNavigate }: { onNavigate: (page: string) => void }) => {
                                         <CheckCircle2 className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                                     </div>
                                     <div>
-                                        <div className="text-sm font-bold text-brand-dark dark:text-dark-heading">Gestão integrada</div>
-                                        <div className="text-xs text-brand-inactive-text">PDV, estoque, agenda, OS, Tiny ERP e Bling</div>
+                                        <div className="text-sm font-bold text-brand-dark dark:text-dark-heading">Sem trocar de sistema</div>
+                                        <div className="text-xs text-brand-inactive-text">Mantenha seu ERP (integra com Tiny e Bling) ou use nossa gestão como bônus</div>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-3 p-3 bg-blue-50 dark:bg-blue-950/40 rounded-lg border border-blue-100 dark:border-blue-900/50">
@@ -97,8 +98,8 @@ const Hero = ({ onNavigate }: { onNavigate: (page: string) => void }) => {
                                         <ShoppingBag className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                                     </div>
                                     <div>
-                                        <div className="text-sm font-bold text-brand-dark dark:text-dark-heading">Mais visibilidade</div>
-                                        <div className="text-xs text-brand-inactive-text">Sua loja descoberta por clientes na Dudit</div>
+                                        <div className="text-sm font-bold text-brand-dark dark:text-dark-heading">Para serviços: Agenda, OS e Orçamentos</div>
+                                        <div className="text-xs text-brand-inactive-text">Agendamento online 24h e ordens de serviço prontos para quem presta serviços</div>
                                     </div>
                                 </div>
                                 <div className="pt-3 border-t border-gray-100 dark:border-dark-border flex items-center justify-between">
@@ -147,27 +148,27 @@ const BentoFeaturesComoAjuda = () => {
     const cards = [
         {
             title: "Vitrine online e WhatsApp",
-            subtitle: "VENDAS LOCAIS E NACIONAIS",
-            description: "Compartilhe seu link na bio, receba pedidos no WhatsApp ou no checkout e envie para todo o Brasil com 0% de comissão da Dudit.",
+            subtitle: "MAIS UM CANAL DE VENDAS",
+            description: "Compartilhe seu link na bio, receba pedidos no WhatsApp ou no checkout e entregue na cidade ou no Brasil todo com 0% de comissão.",
             type: "store"
         },
         {
-            title: "PDV, estoque e ERPs",
-            subtitle: "GESTÃO INTEGRADA",
-            description: "Frente de caixa no balcão, controle de estoque com variações e integração nativa com Tiny ERP e Bling.",
-            type: "erp"
+            title: "Descoberta de novos clientes",
+            subtitle: "MARKETPLACE ABERTO",
+            description: "Sua loja ou serviço aparece para quem busca na Dudit na sua região ou em todo o país — sem precisar trocar nada do que você já usa.",
+            type: "buy"
         },
         {
-            title: "Agenda e ordens de serviço",
-            subtitle: "PARA SERVIÇOS",
-            description: "Agendamento online 24h, orçamentos rápidos e ordens de serviço digitais com fotos e histórico.",
+            title: "Agenda, OS e orçamentos",
+            subtitle: "PARA QUEM PRESTA SERVIÇOS",
+            description: "Agendamento online 24h, orçamentos rápidos e ordens de serviço digitais com fotos e histórico para organizar seus atendimentos.",
             type: "schedule"
         },
         {
-            title: "Descoberta e anúncios",
-            subtitle: "VITRINE ABERTA",
-            description: "Sua loja aparece para quem busca na Dudit — e se quiser anunciar algo avulso ou desapegar, também pode começar grátis.",
-            type: "buy"
+            title: "Integre seu ERP (ou use o nosso)",
+            subtitle: "SEM TROCAR DE SISTEMA",
+            description: "Já usa Tiny ERP, Bling ou outro sistema? Continue nele e conecte a Dudit. E se ainda não tem sistema, PDV, estoque e financeiro já vêm inclusos sem custo extra.",
+            type: "erp"
         }
     ];
 
@@ -177,10 +178,10 @@ const BentoFeaturesComoAjuda = () => {
             <div className="max-w-[1400px] w-full mx-auto px-4 relative z-10">
                 <SectionHeader
                     subtitle="JEITOS DE USAR A DUDIT"
-                    title="Tudo que o seu negócio precisa para vender e organizar"
+                    title="Use só como canal de vendas — ou aproveite as ferramentas inclusas"
                 />
                 <p className="text-brand-inactive-text max-w-2xl mb-16 text-lg -mt-8">
-                    Comece pela vitrine online, pelo PDV ou pela agenda — e ative os outros recursos conforme for crescendo.
+                    Quem já tem sistema usa a Dudit só para vender mais. Quem presta serviços ganha agenda, orçamentos e OS. E quem ainda não tem ERP já leva PDV, estoque e financeiro de bônus.
                 </p>
 
                 <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -212,17 +213,17 @@ const BentoFeaturesComoAjuda = () => {
                                 {card.type === 'erp' && (
                                     <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[220px] rounded-lg border border-gray-100 dark:border-dark-border text-xs">
                                         <div className="flex justify-between mb-3 border-b border-gray-50 dark:border-dark-border pb-2">
-                                            <span className="text-[10px] font-bold text-brand-inactive-text uppercase">Gestão & ERP</span>
-                                            <div className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 px-1.5 py-0.5 rounded text-[8px] font-bold">Sincronizado</div>
+                                            <span className="text-[10px] font-bold text-brand-inactive-text uppercase">Seu Sistema</span>
+                                            <div className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 px-1.5 py-0.5 rounded text-[8px] font-bold">Flexível</div>
                                         </div>
                                         <div className="space-y-1.5 text-[10px]">
                                             <div className="flex justify-between bg-gray-50 dark:bg-dark-border/30 p-1.5 rounded">
-                                                <span className="font-medium text-brand-dark dark:text-dark-heading">PDV & Estoque</span>
-                                                <span className="text-brand-green font-bold">Ativo</span>
-                                            </div>
-                                            <div className="flex justify-between bg-gray-50 dark:bg-dark-border/30 p-1.5 rounded">
                                                 <span className="font-medium text-brand-dark dark:text-dark-heading">Tiny ERP / Bling</span>
                                                 <span className="text-blue-600 dark:text-blue-400 font-bold">Integrado</span>
+                                            </div>
+                                            <div className="flex justify-between bg-gray-50 dark:bg-dark-border/30 p-1.5 rounded">
+                                                <span className="font-medium text-brand-dark dark:text-dark-heading">ERP Dudit (PDV/Estoque)</span>
+                                                <span className="text-brand-green font-bold">Opcional</span>
                                             </div>
                                         </div>
                                     </div>
@@ -284,17 +285,17 @@ const ComoFunciona = ({ onNavigate }: { onNavigate: (page: string) => void }) =>
         {
             num: "01",
             title: "Crie sua vitrine grátis",
-            desc: "Faça seu cadastro em minutos, sem precisar de cartão de crédito nem fidelidade.",
+            desc: "Faça seu cadastro em minutos, sem precisar de cartão de crédito, fidelidade ou migração de sistema.",
         },
         {
             num: "02",
-            title: "Cadastre produtos ou serviços",
-            desc: "Adicione fotos, preços, variações ou horários de atendimento — ou sincronize com Tiny ERP e Bling.",
+            title: "Cadastre ou sincronize seu catálogo",
+            desc: "Adicione produtos, serviços e horários — ou conecte Tiny ERP e Bling para trazer seu catálogo e estoque sem retrabalho.",
         },
         {
             num: "03",
-            title: "Venda e organize tudo",
-            desc: "Compartilhe seu link no Instagram e WhatsApp, atenda no balcão (PDV) e entregue na sua cidade ou em todo o Brasil.",
+            title: "Venda sem mudar sua rotina",
+            desc: "Use a Dudit como mais uma vitrine junto do Instagram, WhatsApp e do seu sistema atual, entregando na sua cidade ou em todo o Brasil.",
         },
     ];
 
@@ -404,23 +405,28 @@ const ParaQuemVende = () => {
     const items = [
         {
             num: "01",
-            title: "Mais uma vitrine",
-            desc: "Chegue até mais pessoas da sua cidade e de todo o Brasil. Sua loja aparece para quem está procurando exatamente o que você vende.",
+            title: "Mais uma vitrine e canal de vendas",
+            desc: "Chegue até mais pessoas da sua cidade e de todo o Brasil. Sua loja ou serviço aparece para quem está procurando exatamente o que você oferece.",
         },
         {
             num: "02",
-            title: "Contato direto",
-            desc: "Clientes chamam no WhatsApp ou compram direto na sua vitrine. Sem intermediários, sem complicação.",
+            title: "Sem precisar trocar de sistema",
+            desc: "Já tem ERP ou controle próprio? Sem problema. Use a Dudit só para vender mais, integre Tiny ERP ou Bling se quiser sincronizar estoque e pedidos, e deixe o PDV/financeiro da Dudit como bônus caso um dia precise.",
         },
         {
             num: "03",
+            title: "Ferramentas sob medida para serviços",
+            desc: "Para quem presta serviços, agenda online 24h, orçamentos profissionais e ordens de serviço (OS) com fotos já vêm prontos para facilitar o dia a dia.",
+        },
+        {
+            num: "04",
             title: "0% de comissão da Dudit",
             desc: "A Dudit não cobra porcentagem sobre as suas vendas — você usa o plano gratuito ou paga apenas uma mensalidade fixa. Em pagamentos online, aplicam-se somente as taxas do meio de pagamento.",
         },
         {
-            num: "04",
-            title: "Link na bio",
-            desc: "Tenha um catálogo limpo e profissional para compartilhar nas suas redes sociais. Seu link único para usar no Instagram.",
+            num: "05",
+            title: "Link na bio e contato direto",
+            desc: "Tenha um catálogo limpo para colocar no Instagram e receber clientes direto no WhatsApp ou no checkout, sem intermediários.",
         },
     ];
 
@@ -470,7 +476,7 @@ const ParaQuemVende = () => {
                             Seu negócio também pode ser encontrado na Dudit
                         </h2>
                         <p className="text-brand-inactive-text text-lg leading-relaxed mb-10">
-                            Você já usa Instagram e WhatsApp? Continue usando. A Dudit é mais uma vitrine para seus produtos e serviços chegarem até mais pessoas.
+                            Você já usa Instagram, WhatsApp e um sistema na loja? Continue usando. A Dudit soma como mais um canal de vendas e vitrine — sem exigir que você troque de sistema.
                         </p>
 
                         <div className="space-y-0">
@@ -656,6 +662,11 @@ export default function HomePage() {
                 <ParaQuemVende />
                 <GlobalScale />
                 <ParaQuemCompra onNavigate={onNavigate} />
+                <FaqSection
+                    title="Dúvidas Frequentes"
+                    description="Entenda como usar a Dudit como canal de vendas sem trocar seu sistema, com 0% de comissão."
+                    items={INSTITUTIONAL_FAQ}
+                />
                 <CTA onNavigate={onNavigate} />
             </main>
             <Footer onNavigate={onNavigate} />

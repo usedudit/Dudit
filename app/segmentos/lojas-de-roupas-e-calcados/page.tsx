@@ -18,10 +18,14 @@ const softwareSchema = {
         price: "0",
         priceCurrency: "BRL",
     },
-    description: "Sistema para lojas de roupas e calçados: controle de grade (cor e tamanho), emissão de etiquetas com código de barras, PDV rápido e vitrine online com 0% de comissão.",
+    description: "Vitrine online e canal de vendas com 0% de comissão para lojas de roupas e calçados, com integração a Tiny ERP e Bling — e grade de cor e tamanho, etiquetas com código de barras e PDV inclusos se precisar.",
 }
 
 const faqs = [
+    {
+        question: "Já uso sistema (ERP) na minha loja de roupas. Preciso trocar para vender na Dudit?",
+        answer: "Não precisa trocar nada. Você pode usar a Dudit apenas como vitrine online, link na bio e mais um canal de vendas com 0% de comissão. Se você usa Tiny ERP ou Bling, pode conectar via integração nativa para sincronizar o estoque de cada tamanho e cor e enviar pedidos automaticamente. O PDV e o controle de estoque da Dudit ficam inclusos como opção caso você precise.",
+    },
     {
         question: "Como funciona o controle de grade de tamanhos e cores?",
         answer: "No cadastro de produto, você adiciona um único item (ex: Vestido Canelado) e ativa as variações por Cor (Preto, Branco, Vermelho) e Tamanho (P, M, G, GG). O estoque de cada combinação é controlado de forma independente, evitando furos.",
@@ -65,11 +69,11 @@ export default function LojasDeRoupasSegmentPage() {
             badge={{ text: "Especial para Lojas de Roupas e Calçados", icon: <ShoppingBagIcon /> }}
             title={
                 <>
-                    Grade de tamanhos, etiquetas e PDV{" "}
-                    <span className="text-brand-green">sem complicação de planilha.</span>
+                    Mais um canal de vendas para sua loja de roupas{" "}
+                    <span className="text-brand-green">com 0% de comissão.</span>
                 </>
             }
-            description="Controle variações de cor e tamanho, imprima etiquetas com código de barras e venda no balcão e no WhatsApp com 0% de comissão e total controle de estoque."
+            description="Venda no link da bio, no WhatsApp e para todo o Brasil sem precisar trocar o sistema que você já usa. Conecte Tiny ERP ou Bling — e, se ainda não tiver ERP, grade de cor e tamanho, etiquetas e PDV já vêm inclusos."
             heroMockup={
                 <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border rounded-xl p-6 sm:p-8 shadow-xl relative w-full max-w-[380px]">
                     <div className="bg-white dark:bg-dark-surface rounded-2xl p-6 border border-gray-100 dark:border-dark-border shadow-sm space-y-4">
@@ -109,10 +113,28 @@ export default function LojasDeRoupasSegmentPage() {
                 </div>
             }
             features={{
-                subtitle: "ORGANIZAÇÃO PARA O VAREJO DE MODA",
-                title: "Tudo o que sua loja precisa para vender mais e errar menos",
-                lead: "Cadastre produtos por grade, tenha controle por código de barras e receba pedidos organizados.",
+                subtitle: "VITRINE + INTEGRAÇÃO (OU ERP INCLUSO)",
+                title: "Venda mais peças sem mudar o jeito que sua loja opera",
+                lead: "Use a Dudit como mais uma vitrine sem comissão, integre com seu ERP atual ou aproveite grade e etiquetas inclusas.",
                 items: [
+                    {
+                        label: "CATÁLOGO NA BIO DO INSTAGRAM",
+                        title: "Vitrine digital para suas clientes comprarem no WhatsApp",
+                        description:
+                            "Suas clientes navegam pelas peças organizadas por categoria, escolhem o tamanho e a cor e compram com entrega local ou envio nacional — com 0% de comissão da Dudit.",
+                        mockup: (
+                            <div className="bg-white dark:bg-dark-surface rounded-xl p-5 border border-gray-100 dark:border-dark-border shadow-sm space-y-2 text-xs">
+                                <div className="flex justify-between items-center py-1 border-b border-gray-100 dark:border-dark-border">
+                                    <span>Coleção Verão</span>
+                                    <span className="text-brand-green font-bold">24 peças</span>
+                                </div>
+                                <div className="flex justify-between items-center py-1">
+                                    <span>Bolsas & Calçados</span>
+                                    <span className="text-brand-green font-bold">18 modelos</span>
+                                </div>
+                            </div>
+                        ),
+                    },
                     {
                         label: "GRADE DE CORES E TAMANHOS",
                         title: "Acabe com a confusão de cadastrar a mesma peça 10 vezes",
@@ -148,44 +170,26 @@ export default function LojasDeRoupasSegmentPage() {
                             </div>
                         ),
                     },
-                    {
-                        label: "CATÁLOGO NA BIO DO INSTAGRAM",
-                        title: "Vitrine digital para suas clientes comprarem no WhatsApp",
-                        description:
-                            "Suas clientes navegam pelas peças organizadas por categoria, escolhem o tamanho e a cor e enviam o pedido montado no WhatsApp da loja.",
-                        mockup: (
-                            <div className="bg-white dark:bg-dark-surface rounded-xl p-5 border border-gray-100 dark:border-dark-border shadow-sm space-y-2 text-xs">
-                                <div className="flex justify-between items-center py-1 border-b border-gray-100 dark:border-dark-border">
-                                    <span>Coleção Verão</span>
-                                    <span className="text-brand-green font-bold">24 peças</span>
-                                </div>
-                                <div className="flex justify-between items-center py-1">
-                                    <span>Bolsas & Calçados</span>
-                                    <span className="text-brand-green font-bold">18 modelos</span>
-                                </div>
-                            </div>
-                        ),
-                    },
                 ],
             }}
             benefits={{
                 subtitle: "VANTAGENS PARA SUA LOJA",
-                title: "Mais agilidade no balcão e 0% de taxas escondidas",
+                title: "Sem comissão por venda e sem obrigação de trocar de sistema",
                 items: [
-                    {
-                        icon: <Tag className="w-5 h-5 text-brand-green" />,
-                        title: "PDV rápido de balcão",
-                        description: "Venda no cartão, dinheiro ou Pix com emissão rápida de comprovante no WhatsApp do cliente.",
-                    },
                     {
                         icon: <MoneyIcon className="w-5 h-5 text-brand-green" />,
                         title: "0% de comissão por venda",
-                        description: "Venda na loja física ou envie para todo o Brasil sem pagar taxa sobre suas peças.",
+                        description: "Venda na loja física, na sua cidade ou envie para todo o Brasil sem pagar porcentagem sobre suas peças.",
                     },
                     {
                         icon: <CheckCircle2 className="w-5 h-5 text-brand-green" />,
-                        title: "Controle de trocas e devoluções",
-                        description: "Registre trocas de peças e tamanhos com retorno automático ao estoque sem bagunçar o caixa.",
+                        title: "Não precisa trocar de sistema",
+                        description: "Já usa Tiny ERP, Bling ou outro sistema no balcão? Continue usando normalmente e some a Dudit como mais um canal de vendas.",
+                    },
+                    {
+                        icon: <Tag className="w-5 h-5 text-brand-green" />,
+                        title: "PDV, grade e trocas de bônus",
+                        description: "Ainda não usa ERP ou quer simplificar? PDV de balcão, controle de grade por tamanho/cor e registro de trocas já vêm inclusos sem custo extra.",
                     },
                 ],
             }}

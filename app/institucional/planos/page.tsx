@@ -37,7 +37,7 @@ const PricingHero = () => {
                </h1>
 
                <p className="text-brand-inactive-text text-lg max-w-2xl mx-auto">
-                  Vitrine online e gestão simples para seu negócio, sem comissão da Dudit e sem fidelidade. Comece grátis e mude de plano quando quiser.
+                  Use a Dudit como mais um canal de vendas na sua cidade ou no Brasil inteiro, com 0% de comissão e sem fidelidade. Não precisa trocar seu sistema atual — e agenda, OS e gestão já vêm inclusos caso você queira usar.
                </p>
             </motion.div>
          </div>
@@ -52,17 +52,15 @@ const PricingCards = () => {
          ctaLabel: "Começar grátis",
          price: "0",
          highlight: false,
-         objective: "Pra começar a vender e organizar seu negócio",
+         objective: "Pra abrir sua vitrine e começar a vender sem comissão",
          features: [
-            "Vitrine online para seus clientes",
+            "Vitrine online e presença no marketplace Dudit",
             "Pedidos e agendamentos pelo WhatsApp",
-            "PDV para vendas presenciais",
-            "Registro fácil de pedidos e vendas",
-            "Agenda com agendamentos online",
+            "Agenda com agendamentos online (para serviços)",
             "Orçamentos simples e profissionais",
-            "Controle de estoque sem planilhas",
-            "Clientes organizados em um só lugar",
-            "Cadastro rápido de produtos e serviços"
+            "Cadastro rápido de produtos e serviços",
+            "Registro fácil de pedidos e vendas",
+            "Bônus opcional: PDV, estoque e clientes integrados"
          ],
          limits: [
             "Até 15 itens no catálogo",
@@ -79,7 +77,7 @@ const PricingCards = () => {
          price: "29,90",
          highlight: false,
          popular: true,
-         objective: "Pra quem quer crescer e vender mais",
+         objective: "Pra vender mais, aceitar pagamento online e integrar seu ERP",
          features: [
             "Tudo do plano Começar +",
             "Receba pedidos direto pelo sistema",
@@ -109,7 +107,7 @@ const PricingCards = () => {
          price: "49,90",
          highlight: true,
          popular: false,
-         objective: "Pra negócios que precisam de mais controle",
+         objective: "Pra vender sem limites para todo o Brasil",
          features: [
             "Tudo do plano Crescer +",
             "Frete nacional automático (Correios e transportadoras)",
@@ -234,7 +232,7 @@ const PricingCards = () => {
                ))}
             </div>
             <p className="text-xs text-brand-inactive-text text-center mt-8 max-w-2xl mx-auto leading-relaxed">
-               0% de comissão da Dudit em todos os planos. Caso você ative o checkout online via Mercado Pago, aplicam-se apenas as taxas do próprio meio de pagamento.
+               0% de comissão da Dudit em todos os planos. Já tem sistema? Use só a vitrine ou conecte Tiny ERP e Bling — PDV, estoque e financeiro são opcionais e vêm inclusos como bônus. No checkout online via Mercado Pago, aplicam-se apenas as taxas do meio de pagamento.
             </p>
          </div>
       </section>
@@ -246,7 +244,7 @@ const ComparisonTable = () => {
       {
          title: "Vendas",
          items: [
-            { name: "Vitrine online", g: "check", v: "check", c: "check" },
+            { name: "Vitrine online e marketplace", g: "check", v: "check", c: "check" },
             { name: "Pedidos via WhatsApp", g: "check", v: "check", c: "check" },
             { name: "Pedidos pelo sistema", g: "x", v: "check", c: "check" },
             { name: "Checkout online (Mercado Pago)", g: "x", v: "check", c: "check" },
@@ -340,7 +338,7 @@ const ComparisonTable = () => {
                className="text-center mb-16"
             >
                <h2 className="text-4xl font-bold text-brand-dark dark:text-dark-heading mb-4">Compare os Planos</h2>
-               <p className="text-brand-inactive-text">Escolha o nível de controle que seu negócio precisa hoje.</p>
+               <p className="text-brand-inactive-text">Use só como vitrine e canal de vendas ou aproveite os recursos de serviços e gestão inclusos.</p>
             </motion.div>
 
             <div className="overflow-x-auto">
@@ -402,6 +400,10 @@ const FAQ = () => {
       {
          q: "Preciso pagar pra começar?",
          a: "Não. Você pode começar no plano gratuito e usar o básico sem pagar nada."
+      },
+      {
+         q: "Já uso um sistema (ERP) na minha loja. Preciso trocar para usar a Dudit?",
+         a: "Não precisa trocar nem migrar. Você pode usar a Dudit apenas como vitrine online e mais um canal de vendas com 0% de comissão. A partir do plano Crescer, também dá para conectar Tiny ERP ou Bling para sincronizar estoque e pedidos automaticamente. O PDV, estoque e financeiro da Dudit são opcionais e ficam inclusos como bônus caso você precise."
       },
       {
          q: "Tem taxa ou comissão sobre vendas?",
@@ -501,6 +503,14 @@ const faqLd = {
          acceptedAnswer: {
             "@type": "Answer",
             text: "Não. Você pode começar no plano gratuito e usar o básico sem pagar nada.",
+         },
+      },
+      {
+         "@type": "Question",
+         name: "Já uso um sistema (ERP) na minha loja. Preciso trocar para usar a Dudit?",
+         acceptedAnswer: {
+            "@type": "Answer",
+            text: "Não precisa trocar nem migrar. Você pode usar a Dudit apenas como vitrine online e mais um canal de vendas com 0% de comissão. A partir do plano Crescer, também dá para conectar Tiny ERP ou Bling para sincronizar estoque e pedidos automaticamente. O PDV, estoque e financeiro da Dudit são opcionais e ficam inclusos como bônus caso você precise.",
          },
       },
       {

@@ -36,6 +36,10 @@ const faqs = [
         question: "Serve para marmita, salgado e comida por quilo?",
         answer: "Serve. Além de bolos e doces, você cadastra marmitas, salgados e outros itens, com variações de tamanho e adicionais.",
     },
+    {
+        question: "Já uso outro sistema ou planilha para controlar minha produção. Preciso trocar?",
+        answer: "Não! Você pode usar a Dudit apenas como cardápio digital e canal de pedidos com 0% de comissão, mantendo seu controle atual do jeito que preferir.",
+    },
 ]
 
 const faqLd = {
@@ -163,10 +167,10 @@ export default function ConfeitariasEAlimentacaoSegmentPage() {
                         ),
                     },
                     {
-                        label: "PDV E CAIXA",
-                        title: "Venda no balcão e na encomenda",
+                        label: "GESTÃO OPCIONAL INCLUSA",
+                        title: "Balcão e encomendas (se precisar)",
                         description:
-                            "Registre vendas presenciais e pedidos no mesmo caixa, com baixa de estoque e fechamento do dia em um só lugar.",
+                            "Se já tem controle próprio, use só o cardápio digital. E se quiser juntar balcão, encomendas e fechamento do dia no mesmo lugar, o PDV já vem incluso.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[240px] rounded-xl border border-brand-border text-xs">
                                 <div className="flex justify-between items-center mb-3 pb-2 border-b border-brand-gray dark:border-dark-border">

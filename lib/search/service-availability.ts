@@ -404,26 +404,16 @@ export async function enrichServicesWithAvailability<T extends Record<string, an
           ...availability,
           targetDate: timeWindow.targetDate,
           periodLabel: timeWindow.label,
-          travelFeeLabel,
-          outOfServiceArea,
+          travelFeeLabel: null,
+          outOfServiceArea: false,
         } satisfies ServiceAvailabilityInfo
       } else if (availability.status === "available" && availability.availableSlots.length > 0) {
         ;(item as any)._availability = {
           ...availability,
           targetDate: effectiveWindow.targetDate,
           periodLabel: effectiveWindow.label,
-          travelFeeLabel,
-          outOfServiceArea,
-        } satisfies ServiceAvailabilityInfo
-      } else if (travelFeeLabel || outOfServiceArea) {
-        ;(item as any)._availability = {
-          status: "consult",
-          label: travelFeeLabel || "Agendamento disponível",
-          availableSlots: [],
-          targetDate: null,
-          periodLabel: null,
-          travelFeeLabel,
-          outOfServiceArea,
+          travelFeeLabel: null,
+          outOfServiceArea: false,
         } satisfies ServiceAvailabilityInfo
       }
     }

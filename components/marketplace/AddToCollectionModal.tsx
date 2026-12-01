@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { Button, DefaultModal, IconPlaceholder, ThreeDotsLoader, ListItem } from "@/components/reusable"
+import { Button, DefaultModal, IconPlaceholder, ThreeDotsLoader, ListItem, Spinner } from "@/components/reusable"
 import { useToast } from "@/hooks/use-toast"
 import { useSupabase } from "@/providers/supabase-provider"
 import { getUserCollections, addItemToCollection, getItemCollectionIds, removeItemFromCollection } from "@/app/actions/marketplace/collections"
-import { CollectionsIcon, TrashIcon } from "@/lib/icons"
+import { CollectionsIcon, PlusIcon, TrashIcon } from "@/lib/icons"
 
 interface Collection {
     id: string
@@ -114,6 +114,7 @@ export function AddToCollectionModal({ isOpen, onClose, itemType, itemId }: AddT
                         const isLoading = actionId === collection.id
                         return (
                             <ListItem
+                                icon={CollectionsIcon}
                                 key={collection.id}
                                 title={collection.name}
                                 description={`${collection.items_count} itens`}
@@ -121,16 +122,18 @@ export function AddToCollectionModal({ isOpen, onClose, itemType, itemId }: AddT
                                 disabled={isLoading}
                                 right={
                                     isLoading ? (
-                                        <div className="w-5 h-5 border-2 border-brand-green border-t-transparent rounded-full animate-spin" />
+                                        <Spinner />
                                     ) : alreadyIn ? (
-                                        <Button variant="outline" size="sm" className="text-red-500 border-red-200 hover:bg-red-50" onClick={(e) => { e.stopPropagation(); handleRemove(collection.id); }}>
-                                            <TrashIcon className="w-3.5 h-3.5 mr-1" />
-                                            Remover
+                                        <Button variant="outlinered" size="sm" onClick={(e) => { e.stopPropagation(); handleRemove(collection.id); }}>
+                                            <TrashIcon size={16} />
                                         </Button>
                                     ) : (
-                                        <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); handleAdd(collection.id); }}>Adicionar</Button>
+                                        <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); handleAdd(collection.id); }}>
+                                            <PlusIcon size={16} />
+                                        </Button>
                                     )
                                 }
+                                className="px-4 py-3"
                             />
                         )
                     })

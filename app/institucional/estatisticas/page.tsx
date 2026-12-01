@@ -60,7 +60,7 @@ export default function EstatisticasPage() {
                         >
                             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold uppercase tracking-wider mb-6 border border-emerald-100 dark:border-emerald-900/50">
                                 <BarChart3 className="w-3.5 h-3.5" />
-                                Dados Factuals &amp; Metodologia Oficial
+                                Dados Factuais &amp; Metodologia Oficial
                             </div>
 
                             <h1 className="text-5xl font-bold text-brand-dark dark:text-dark-heading tracking-tight mb-4 leading-tight">
@@ -163,14 +163,14 @@ export default function EstatisticasPage() {
                                         <td className="px-6 py-4 font-medium bg-brand-green/5">Direto na Dudit e no WhatsApp</td>
                                     </tr>
                                     <tr>
-                                        <td className="px-6 py-4 font-semibold text-brand-dark dark:text-dark-heading">Gestão de Frente de Caixa (PDV)</td>
-                                        <td className="px-6 py-4">Não incluso (exige software extra)</td>
-                                        <td className="px-6 py-4 font-medium bg-brand-green/5">PDV Integrado com controle de caixa</td>
+                                        <td className="px-6 py-4 font-semibold text-brand-dark dark:text-dark-heading">Sistema / ERP da Loja</td>
+                                        <td className="px-6 py-4">Não incluso ou integração paga à parte</td>
+                                        <td className="px-6 py-4 font-medium bg-brand-green/5">Mantenha seu ERP (Tiny/Bling) ou use PDV e estoque inclusos</td>
                                     </tr>
                                     <tr>
-                                        <td className="px-6 py-4 font-semibold text-brand-dark dark:text-dark-heading">Emissão de Orçamentos e OS</td>
+                                        <td className="px-6 py-4 font-semibold text-brand-dark dark:text-dark-heading">Agenda, Orçamentos e OS (Serviços)</td>
                                         <td className="px-6 py-4">Inexistente</td>
-                                        <td className="px-6 py-4 font-medium bg-brand-green/5">Nativo no sistema</td>
+                                        <td className="px-6 py-4 font-medium bg-brand-green/5">Nativo no sistema, sem custo extra</td>
                                     </tr>
                                     <tr>
                                         <td className="px-6 py-4 font-semibold text-brand-dark dark:text-dark-heading">Preço de Assinatura</td>

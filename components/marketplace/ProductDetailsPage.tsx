@@ -36,6 +36,7 @@ import { notifyAddressUpdated, useAddressSync, DUDIT_ACTIVE_ADDRESS_STORAGE_KEY 
 import { fetchCSRFTokenSingleton } from "@/hooks/use-csrf-token"
 import { getAddressesAction, createAddressAction, updateAddressAction } from "@/app/actions/shared/addresses"
 import { sanitizeRichText } from "@/lib/security/rich-text-sanitizer"
+import { estimateAverageDeliveryTime } from "@/lib/services/location.service"
 import { useFavorites } from "@/providers/favorites-provider"
 import { VendorPaymentMethodsModal } from "./VendorPaymentMethodsModal"
 import { toCanonicalPaymentType } from "@/lib/payments/payment-method"
@@ -2070,7 +2071,12 @@ export function ProductDetailsPageClient({
                                                         <p className="text-xs text-red-500">{deliveryError}</p>
                                                     ) : calculatedAddress ? (
                                                         <div>
-                                                            <p className="text-xs text-brand-green font-medium">Para {calculatedAddress}</p>
+                                                            <p className="text-xs text-brand-green font-medium">
+                                                                {(() => {
+                                                                    const est = estimateAverageDeliveryTime(deliveryBreakdown?.distanceKm ?? null)
+                                                                    return est ? `Tempo estimado: ${est}` : `Para ${calculatedAddress}`
+                                                                })()}
+                                                            </p>
                                                             {isEstimate && (
                                                                 <p className="text-[11px] text-brand-inactive-text dark:text-dark-body mt-0.5">
                                                                     Valor final a combinar com a loja

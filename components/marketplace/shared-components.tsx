@@ -709,16 +709,14 @@ export const ItemCard: React.FC<ItemCardProps> = memo(({ product, userCoords, sh
                                     className={
                                         (product as any)._availability.status === "available"
                                             ? "text-brand-green font-semibold truncate"
-                                            : (product as any)._availability.status === "closed" || (product as any)._availability.outOfServiceArea
+                                            : (product as any)._availability.status === "closed"
                                                 ? "text-brand-orange font-medium truncate"
                                                 : "text-brand-inactive-text dark:text-dark-body font-medium truncate"
                                     }
                                 >
-                                    {(product as any)._availability.outOfServiceArea
-                                        ? "Atende a domicílio"
-                                        : (product as any)._availability.availableSlots?.length > 0
-                                            ? `${(product as any)._availability.label} · ${(product as any)._availability.availableSlots.slice(0, 2).join(", ")}`
-                                            : (product as any)._availability.label}
+                                    {(product as any)._availability.availableSlots?.length > 0
+                                        ? `${(product as any)._availability.label} · ${(product as any)._availability.availableSlots.slice(0, 2).join(", ")}`
+                                        : (product as any)._availability.label}
                                 </span>
                             </div>
                         </div>

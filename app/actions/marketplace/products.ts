@@ -523,7 +523,7 @@ export const getCachedExploreProducts = async (
     produtos: 40,
     servicos: 40,
     planos: 40,
-    geral: 40,
+    geral: 60,
     cidade,
     section,
     latitude: coords?.lat,

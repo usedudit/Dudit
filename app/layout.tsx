@@ -54,7 +54,7 @@ export const metadata: Metadata = {
         template: "%s | Dudit",
     },
     description:
-        "Compre produtos, agende serviços e encontre lojas perto de você ou no Brasil inteiro. Para negócios: catálogo online, PDV, Tiny ERP, Bling e 0% de comissão.",
+        "Compre produtos, agende serviços e encontre lojas perto de você ou no Brasil inteiro. Para negócios: mais um canal de vendas com 0% de comissão, vitrine online, agenda, OS e integração com Tiny ERP e Bling.",
     authors: [{ name: "Dudit" }],
     creator: "Dudit",
     publisher: "Dudit",
@@ -76,7 +76,7 @@ export const metadata: Metadata = {
         siteName: "Dudit",
         title: "Dudit | Comprou, Vendeu, Resolveu!",
         description:
-            "Compre produtos, agende serviços e descubra lojas perto de você ou com envio nacional. Para negócios: vendas e gestão com 0% de comissão.",
+            "Compre produtos, agende serviços e descubra lojas perto de você ou com envio nacional. Para negócios: mais um canal de vendas com 0% de comissão, sem precisar trocar de sistema.",
         images: [
             {
                 url: "https://dudit.com.br/og-image.png",
@@ -92,7 +92,7 @@ export const metadata: Metadata = {
         creator: "@usedudit",
         title: "Dudit | Comprou, Vendeu, Resolveu!",
         description:
-            "Compre produtos, agende serviços e descubra lojas perto de você ou com envio nacional. Para negócios: vendas e gestão com 0% de comissão.",
+            "Compre produtos, agende serviços e descubra lojas perto de você ou com envio nacional. Para negócios: mais um canal de vendas com 0% de comissão, sem precisar trocar de sistema.",
         images: ["https://dudit.com.br/og-image.png"],
     },
     verification: {
@@ -134,7 +134,7 @@ const jsonLd = {
             url: "https://dudit.com.br",
             logo: "https://img.dudit.com.br/static/Icon.png",
             description:
-                "A Dudit é uma plataforma brasileira que une marketplace local e nacional (para comprar produtos, contratar e agendar serviços diretamente de lojas e profissionais) com sistema de gestão comercial (ERP e PDV) de 0% de comissão da plataforma.",
+                "A Dudit é uma plataforma brasileira que une marketplace e vitrine online com 0% de comissão (local e nacional) à integração com ERPs como Tiny e Bling, além de ferramentas opcionais de agenda, ordens de serviço, orçamentos e gestão comercial (PDV, estoque e financeiro).",
             areaServed: {
                 "@type": "Country",
                 name: "Brasil",
@@ -176,7 +176,7 @@ const jsonLd = {
             name: "Dudit",
             alternateName: ["Dudit Plataforma", "Dudit Brasil"],
             description:
-                "Marketplace para comprar produtos, agendar serviços e encontrar lojas perto de você ou no Brasil inteiro, além de gestão e vendas com 0% de comissão para negócios.",
+                "Marketplace para comprar produtos, agendar serviços e encontrar lojas perto de você ou no Brasil inteiro, além de mais um canal de vendas com 0% de comissão para negócios — sem precisar trocar de sistema.",
             publisher: {
                 "@id": "https://dudit.com.br/#organization",
             },
@@ -194,11 +194,11 @@ const jsonLd = {
         {
             "@type": "SoftwareApplication",
             "@id": "https://dudit.com.br/#software",
-            name: "Dudit - Sistema de Gestão Comercial e Vendas",
+            name: "Dudit - Marketplace, Vitrine Online e Gestão Opcional",
             applicationCategory: "BusinessApplication, CommerceApplication",
             operatingSystem: "Web, Android, iOS",
             description:
-                "Sistema tudo-em-um para gestão comercial e vendas: PDV balcão, catálogo digital com 0% de comissão, agendamentos, ordens de serviço, controle de estoque e suporte integrado a entregas locais e envios nacionais para todo o Brasil via transportadoras e Correios.",
+                "Canal de vendas e marketplace com 0% de comissão para vendas locais e envio nacional, com integração nativa a Tiny ERP e Bling para quem já tem sistema, além de agendamento online, ordens de serviço, orçamentos e gestão comercial opcional (PDV, estoque e financeiro).",
             url: "https://dudit.com.br",
             offers: {
                 "@type": "Offer",

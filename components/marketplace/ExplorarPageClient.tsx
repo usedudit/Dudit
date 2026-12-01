@@ -659,7 +659,7 @@ export function ExplorarPageClient({
                 : null
 
             const isTudo = fetchType === 'tudo'
-            const limitVal = isTudo ? 10 : 40
+            const limitVal = isTudo ? 60 : 40
             const hasMore = initialResults.length >= limitVal && !!calcNextCursor
 
             return {
@@ -909,9 +909,10 @@ export function ExplorarPageClient({
         return { rawVitrinesDestaque: [], dataToFilter: list }
     }, [unifiedSearchResults, currentType])
 
-    // Categorias oferecidas no filtro. Em "Tudo" mostramos a união das três
-    // listas (produtos + serviços + lojas), sem duplicar nomes.
+    // Categorias oferecidas no filtro. Planos recorrentes não possuem categorias
+    // próprias; em "Tudo" mostramos a união das listas (produtos + serviços + lojas).
     const filterCategoriesList = useMemo(() => {
+        if (currentType === "planos") return []
         if (currentType === "servicos") return dbServiceCategories
         if (currentType === "vitrines" || currentType === "negocios") return dbPartnerCategories
         if (currentType === "produtos") return productCategories

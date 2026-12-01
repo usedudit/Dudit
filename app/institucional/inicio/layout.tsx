@@ -4,12 +4,12 @@ import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld";
 
 export const metadata: Metadata = {
     title: {
-        absolute: "Dudit | Venda no Balcão, na Cidade ou no Brasil (0% Comissão)",
+        absolute: "Dudit | Mais um Canal de Vendas com 0% de Comissão (Local e Nacional)",
     },
-    description: "Plataforma de vendas e gestão com 0% de comissão: vitrine online, PDV, estoque, agenda, OS, Tiny ERP, Bling e envio nacional.",
+    description: "Use a Dudit como vitrine online e marketplace com 0% de comissão, sem precisar trocar seu sistema atual. Integra com Tiny ERP e Bling, e inclui agenda, OS e gestão opcional.",
     openGraph: {
-        title: "Dudit | Venda no Balcão, na Cidade ou no Brasil (0% Comissão)",
-        description: "Plataforma de vendas e gestão com 0% de comissão: vitrine online, PDV, estoque, agenda, OS, Tiny ERP, Bling e envio nacional.",
+        title: "Dudit | Mais um Canal de Vendas com 0% de Comissão (Local e Nacional)",
+        description: "Use a Dudit como vitrine online e marketplace com 0% de comissão, sem precisar trocar seu sistema atual. Integra com Tiny ERP e Bling, e inclui agenda, OS e gestão opcional.",
         url: "https://dudit.com.br/institucional/inicio",
         siteName: "Dudit",
         images: [
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
                 url: "https://dudit.com.br/og-image.png",
                 width: 1200,
                 height: 630,
-                alt: "Dudit - Gestão Comercial e Vendas Locais e Nacionais",
+                alt: "Dudit - Marketplace, Vitrine Online e Canal de Vendas com 0% de Comissão",
             },
         ],
         locale: "pt_BR",
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: "summary_large_image",
-        title: "Dudit | Venda no Balcão, na Cidade ou no Brasil (0% Comissão)",
-        description: "Plataforma de vendas e gestão com 0% de comissão: vitrine online, PDV, estoque, agenda, OS, Tiny ERP, Bling e envio nacional.",
+        title: "Dudit | Mais um Canal de Vendas com 0% de Comissão (Local e Nacional)",
+        description: "Use a Dudit como vitrine online e marketplace com 0% de comissão, sem precisar trocar seu sistema atual. Integra com Tiny ERP e Bling, e inclui agenda, OS e gestão opcional.",
         images: ["https://dudit.com.br/og-image.png"],
     },
     alternates: {

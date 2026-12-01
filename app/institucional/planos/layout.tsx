@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld";
 
 export const metadata: Metadata = {
-    title: "Planos e Preços - Sistema de Gestão Completo",
-    description: "Planos Dudit: Começar (R$ 0), Crescer (R$ 29,90/mês) e Escalar (R$ 49,90/mês). Vitrine online, PDV, Tiny ERP, Bling e 0% de comissão.",
+    title: "Planos e Preços - Canal de Vendas com 0% de Comissão",
+    description: "Planos Dudit: Começar (R$ 0), Crescer (R$ 29,90/mês) e Escalar (R$ 49,90/mês). Vitrine online com 0% de comissão, sem trocar de sistema. Integra com Tiny ERP e Bling e inclui agenda, OS e gestão opcional.",
     openGraph: {
-        title: "Planos e Preços - Venda com 0% de Comissão",
-        description: "Crie sua vitrine online, gerencie pedidos, controle estoque e emita ordens de serviço com 0% de comissão por venda.",
+        title: "Planos e Preços - Canal de Vendas com 0% de Comissão",
+        description: "Planos Dudit: Começar (R$ 0), Crescer (R$ 29,90/mês) e Escalar (R$ 49,90/mês). Vitrine online com 0% de comissão, sem trocar de sistema. Integra com Tiny ERP e Bling e inclui agenda, OS e gestão opcional.",
         url: "https://dudit.com.br/institucional/planos",
         siteName: "Dudit",
         images: [
@@ -22,8 +22,8 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: "summary_large_image",
-        title: "Planos e Preços - Venda com 0% de Comissão",
-        description: "Planos a partir de R$ 0/mês. Vitrine online, controle de estoque e pedidos com 0% de comissão por venda.",
+        title: "Planos e Preços - Canal de Vendas com 0% de Comissão",
+        description: "Planos a partir de R$ 0/mês. Vitrine online com 0% de comissão sem trocar seu sistema — e agenda, OS e gestão inclusos se precisar.",
         images: ["https://dudit.com.br/og-image.png"],
     },
     alternates: {

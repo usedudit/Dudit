@@ -217,7 +217,32 @@ async function resolveDeliveryContext(
   return ctx
 }
 
+const PARTNER_DELIVERY_CONFIG_TTL_MS = 60_000
+const PARTNER_DELIVERY_CONFIG_MAX = 500
+const partnerDeliveryConfigCache = new Map<string, { data: any; expiresAt: number }>()
+
+function clearPartnerDeliveryConfigCache(partnerId: string): void {
+  for (const key of partnerDeliveryConfigCache.keys()) {
+    if (key.startsWith(`${partnerId}|`)) {
+      partnerDeliveryConfigCache.delete(key)
+    }
+  }
+}
+
 export async function getPartnerDeliveryConfigAction(partnerId: string, storeId?: string | null) {
+  const cacheKey = `${partnerId}|${storeId || ""}`
+  const cached = partnerDeliveryConfigCache.get(cacheKey)
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.data as {
+      success: true
+      planSlug: string
+      capability: ReturnType<typeof resolveDeliveryPlanCapability>
+      hasSuperFrete: boolean
+      settings: DeliverySettings
+      rules: DeliveryFeeRule[]
+    }
+  }
+
   const supabase = getAdminClient()
   const plan = await getPartnerPlan(partnerId)
   const capability = resolveDeliveryPlanCapability(plan.slug)
@@ -243,7 +268,7 @@ export async function getPartnerDeliveryConfigAction(partnerId: string, storeId?
 
   const normalizedSettings = mapSettingsRow(settingsRow)
   const normalizedRules = (rules || []).map(mapRuleRow)
-  return {
+  const result = {
     success: true as const,
     planSlug: capability.planSlug,
     capability,
@@ -251,6 +276,15 @@ export async function getPartnerDeliveryConfigAction(partnerId: string, storeId?
     settings: normalizedSettings,
     rules: normalizedRules,
   }
+
+  if (partnerDeliveryConfigCache.size >= PARTNER_DELIVERY_CONFIG_MAX) {
+    partnerDeliveryConfigCache.clear()
+  }
+  partnerDeliveryConfigCache.set(cacheKey, {
+    data: result,
+    expiresAt: Date.now() + PARTNER_DELIVERY_CONFIG_TTL_MS,
+  })
+  return result
 }
 
 /**
@@ -372,6 +406,7 @@ export async function upsertPartnerDeliveryConfigAction(input: {
   if (!capability.advancedEnabled) {
     await supabase.from("delivery_fee_rules").delete().eq("partner_id", input.partnerId)
   }
+  clearPartnerDeliveryConfigCache(input.partnerId)
   invalidateDeliveryContextCache(input.partnerId)
   invalidateStoreCapabilityCache(input.partnerId)
   return { success: true as const }
@@ -407,6 +442,7 @@ export async function upsertDeliveryFeeRuleAction(input: {
   }
   const { error } = await supabase.from("delivery_fee_rules").upsert(payload)
   if (error) return { success: false as const, error: error.message }
+  clearPartnerDeliveryConfigCache(input.partnerId)
   invalidateDeliveryContextCache(input.partnerId)
   return { success: true as const }
 }
@@ -417,6 +453,7 @@ export async function deleteDeliveryFeeRuleAction(partnerId: string, ruleId: str
   const supabase = await getSupabaseServerClient()
   const { error } = await supabase.from("delivery_fee_rules").delete().eq("partner_id", partnerId).eq("id", ruleId)
   if (error) return { success: false as const, error: error.message }
+  clearPartnerDeliveryConfigCache(partnerId)
   invalidateDeliveryContextCache(partnerId)
   return { success: true as const }
 }
@@ -804,9 +841,10 @@ export async function checkServiceAttendanceAction(input: {
   distanceKm: number | null
   maxServiceKm: number | null
   fee: number
+  mode: ServiceTravelFeeMode | null
   outOfRadius: boolean
   enforceServiceArea: boolean
-} | { success: false; error: string }> {
+} | { success: false; error: string; outOfRadius?: boolean; distanceKm?: number | null }> {
   if (!input.deliveryAddress) {
     return { success: false, error: "Selecione um endereço para verificar o atendimento." }
   }
@@ -820,8 +858,16 @@ export async function checkServiceAttendanceAction(input: {
     destinationCoords: input.destinationCoords ?? null,
     orderSubtotal: 0,
   })
-  if (!res.success) return { success: false, error: res.error || "Endereço fora do raio de atendimento deste serviço." }
+  if (!res.success) {
+    return {
+      success: false,
+      error: res.error || "Endereço fora do raio de atendimento deste serviço.",
+      outOfRadius: Boolean(res.outOfRadius),
+      distanceKm: res.distanceKm,
+    }
+  }
   const maxServiceKm = typeof res.breakdown?.maxServiceKm === "number" ? res.breakdown.maxServiceKm : null
+  const mode = typeof res.breakdown?.mode === "string" ? (res.breakdown.mode as ServiceTravelFeeMode) : null
   const enforceServiceArea = res.breakdown?.enforceServiceArea !== undefined
     ? Boolean(res.breakdown.enforceServiceArea)
     : true
@@ -830,6 +876,7 @@ export async function checkServiceAttendanceAction(input: {
     distanceKm: res.distanceKm,
     maxServiceKm,
     fee: res.fee,
+    mode,
     outOfRadius: res.outOfRadius,
     enforceServiceArea,
   }

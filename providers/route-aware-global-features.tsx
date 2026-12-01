@@ -33,6 +33,10 @@ const NON_MARKETPLACE_PREFIXES = [
   "/~offline",
 ]
 
+// Routes that are not marketplace surfaces but still render marketplace items
+// (ItemCard, FavoriteButton) and therefore need the FavoritesProvider.
+const FAVORITES_ENABLED_PREFIXES = ["/colecoes"]
+
 const PUSH_ENABLED_PREFIXES = [
   "/account",
   "/assinaturas",
@@ -60,6 +64,12 @@ function isMarketplaceSurface(pathname: string | null): boolean {
   return !NON_MARKETPLACE_PREFIXES.some((prefix) => matchesPath(pathname, prefix))
 }
 
+function isFavoritesSurface(pathname: string | null): boolean {
+  if (isMarketplaceSurface(pathname)) return true
+  if (!pathname) return false
+  return FAVORITES_ENABLED_PREFIXES.some((prefix) => matchesPath(pathname, prefix))
+}
+
 function isPushEnabledSurface(pathname: string | null): boolean {
   if (!pathname) return false
   return PUSH_ENABLED_PREFIXES.some((prefix) => matchesPath(pathname, prefix))
@@ -74,9 +84,10 @@ function isPushEnabledSurface(pathname: string | null): boolean {
 export function RouteAwareGlobalFeatures({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const marketplaceSurface = isMarketplaceSurface(pathname)
+  const favoritesSurface = isFavoritesSurface(pathname)
   const pushEnabledSurface = isPushEnabledSurface(pathname)
 
-  const content = marketplaceSurface ? (
+  const content = favoritesSurface ? (
     <FavoritesProvider>{children}</FavoritesProvider>
   ) : (
     children

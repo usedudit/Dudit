@@ -106,11 +106,20 @@ export function useUserSession(serverData?: UserSessionData | null): UserSession
     {
       fallbackData: serverData || undefined,
       revalidateOnMount: serverData === undefined,
+      revalidateIfStale: false,
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
-      dedupingInterval: 5000,
+      dedupingInterval: 60_000,
     }
   )
+
+  // Seed SWR's shared cache with fresh SSR data so other components calling
+  // useUserSession() without serverData reuse it instead of refetching from the browser.
+  useEffect(() => {
+    if (key && serverData) {
+      void mutate(serverData, { revalidate: false })
+    }
+  }, [key, serverData, mutate])
 
   // Revalida automaticamente a sessão quando qualquer componente notificar mudança de endereço
   useAddressSync(useCallback(() => {

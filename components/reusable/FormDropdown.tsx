@@ -7,7 +7,7 @@ import { InfoIcon } from "@/lib/icons"
 
 interface FormDropdownProps {
   label?: string
-  options: { value: string; label: string }[]
+  options: { value: string; label: React.ReactNode }[]
   value: string
   setValue: (value: string) => void
   placeholder?: string

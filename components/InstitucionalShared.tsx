@@ -272,7 +272,7 @@ export const CTA = ({ onNavigate }: { onNavigate: (page: string) => void }) => {
                             Pronto para vender na sua cidade e em todo o Brasil?
                         </h2>
                         <p className="text-white/70 text-base md:text-lg leading-relaxed mb-6">
-                            Crie sua vitrine em minutos, receba pedidos pelo WhatsApp ou direto na Dudit e venda com 0% de comissão da plataforma. Em pagamentos online, aplicam-se apenas as taxas do meio de pagamento.
+                            Crie sua vitrine em minutos — sem precisar trocar o sistema que você já usa — receba pedidos pelo WhatsApp ou direto na Dudit e venda com 0% de comissão da plataforma. Em pagamentos online, aplicam-se apenas as taxas do meio de pagamento.
                         </p>
                         <div className="flex flex-wrap items-center gap-3 justify-center md:justify-start">
                             <Button asChild className="h-11">

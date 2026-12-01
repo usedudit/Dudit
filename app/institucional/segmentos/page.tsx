@@ -17,8 +17,8 @@ import { trackEvent, getAcquisitionContext } from '@/lib/analytics';
 const segments = [
   {
     title: "Lojas de Roupas e Comércio",
-    description: "Controle de estoque por grade (tamanho e cor), etiquetas com código de barras, vitrine online e PDV balcão com 0% de comissão da Dudit.",
-    planNote: "Grade de variações a partir do plano Crescer",
+    description: "Mais um canal de vendas com vitrine online, 0% de comissão e integração com Tiny ERP e Bling — sem trocar de sistema. E se precisar, grade (tamanho e cor), etiquetas e PDV já vêm inclusos.",
+    planNote: "Vitrine grátis · Tiny/Bling e grade a partir do plano Crescer",
     type: "fashion",
     href: "/segmentos/lojas-de-roupas-e-calcados"
   },
@@ -217,7 +217,7 @@ const SegmentsHero = ({ onNavigate }: { onNavigate: (page: string) => void }) =>
             A Dudit se adapta ao jeito que o seu negócio vende.
           </h1>
           <p className="text-brand-inactive-text text-lg md:text-xl mb-8 max-w-lg leading-relaxed">
-            De lojas de roupas a oficinas, salões e confeitarias: monte sua vitrine, organize o atendimento e venda na sua cidade ou para todo o Brasil com 0% de comissão da Dudit.
+            De lojas de roupas a oficinas, salões e confeitarias: use a Dudit como mais uma vitrine com 0% de comissão — sem precisar trocar seu sistema atual — ou aproveite agenda, OS e orçamentos prontos para serviços.
           </p>
           <div className="flex flex-wrap gap-4">
             <Button onClick={() => { trackEvent("cta_clicked", { source: "segmentos_hero", target: "start_selling", ...getAcquisitionContext() }); onNavigate('start-selling'); }}>Começar grátis</Button>
@@ -256,7 +256,7 @@ const SegmentsGrid = () => (
         title="Feita para diferentes tipos de negócios"
       />
       <p className="text-brand-inactive-text max-w-2xl mb-16 text-lg -mt-8">
-        Escolha seu segmento para ver como a Dudit organiza vendas, estoque, agenda e entregas no dia a dia.
+        Lojistas ganham mais um canal de vendas (com integração a Tiny ERP e Bling); prestadores de serviços ganham vitrine, agenda, orçamentos e ordens de serviço.
       </p>
 
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
