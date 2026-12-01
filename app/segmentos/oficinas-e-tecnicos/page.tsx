@@ -78,8 +78,7 @@ export default function OficinasETecnicosSegmentPage() {
                     <span className="text-brand-green">sem papelada na oficina</span>
                 </>
             }
-            description="Envie orçamentos para aprovação no WhatsApp, emita ordem de serviço (OS) no celular e controle peças com 0% de comissão*."
-            heroFootnote="*Em pagamentos online, valem apenas as taxas do meio de pagamento."
+            description="Envie orçamentos para aprovação no WhatsApp, emita ordem de serviço (OS) no celular e controle peças com 0% de comissão."
             heroMockup={
                 <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border rounded-xl p-6 sm:p-8 shadow-xl relative w-full max-w-[380px]">
                     <div className="bg-white dark:bg-dark-surface rounded-2xl p-6 border border-gray-100 dark:border-dark-border shadow-sm space-y-4">

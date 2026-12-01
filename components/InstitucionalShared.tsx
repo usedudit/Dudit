@@ -9,6 +9,7 @@ import {
 } from '@/lib/icons';
 import { Button } from '@/components/reusable/Button';
 import { Badge } from '@/components/reusable/Badge';
+import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import MarketplaceFooter from '@/components/marketplace/MarketplaceFooter';
 import { trackEvent, getAcquisitionContext } from '@/lib/analytics';
@@ -68,63 +69,65 @@ interface FaqItem {
     answer: string;
 }
 
-interface FaqFooterLink {
-    label: string;
-    href: string;
-}
+export const FaqSection = ({ title = "Dúvidas Frequentes", description, items }: { title?: string; description?: string; items: FaqItem[] }) => {
+    const [openIndex, setOpenIndex] = useState<number | null>(0);
 
-export const FaqSection = ({
-    title = "Perguntas frequentes",
-    description,
-    items,
-    footerLinks,
-}: {
-    title?: string;
-    description?: string;
-    items: FaqItem[];
-    footerLinks?: FaqFooterLink[];
-}) => {
     return (
-        <section className="py-20 bg-white dark:bg-dark-surface relative border-t border-brand-border">
+        <section className="py-24 bg-white dark:bg-dark-surface relative border-t border-brand-border">
             <GridLines />
             <div className="max-w-[1400px] w-full mx-auto px-4 relative z-10">
-                <div className="text-center mb-12">
-                    <h2 className="text-3xl md:text-4xl font-bold text-brand-dark dark:text-dark-heading mb-3">{title}</h2>
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    whileInView={{ opacity: 1 }}
+                    viewport={{ once: true }}
+                    className="text-center mb-16"
+                >
+                    <h2 className="text-4xl font-bold text-brand-dark dark:text-dark-heading mb-4">{title}</h2>
                     {description && (
-                        <p className="text-brand-inactive-text max-w-2xl mx-auto">{description}</p>
+                        <p className="text-brand-inactive-text">{description}</p>
                     )}
-                </div>
+                </motion.div>
 
                 <div className="space-y-4 max-w-4xl mx-auto">
-                    {items.map((item, idx) => (
-                        <div
-                            key={idx}
-                            className="border border-brand-border rounded-2xl p-6 bg-white dark:bg-dark-surface"
-                        >
-                            <h3 className="font-bold text-brand-dark dark:text-dark-heading text-lg mb-2">
-                                {item.question}
-                            </h3>
-                            <p className="text-brand-inactive-text text-sm md:text-base leading-relaxed">
-                                {item.answer}
-                            </p>
-                        </div>
-                    ))}
-                </div>
-
-                {footerLinks && footerLinks.length > 0 && (
-                    <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm font-medium">
-                        {footerLinks.map((link) => (
-                            <Link
-                                key={link.href}
-                                href={link.href}
-                                prefetch={false}
-                                className="text-brand-dark dark:text-dark-heading hover:text-brand-green underline underline-offset-4 transition-colors"
+                    {items.map((item, idx) => {
+                        const isOpen = openIndex === idx;
+                        return (
+                            <motion.div
+                                key={idx}
+                                initial={{ opacity: 0, y: 10 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true }}
+                                transition={{ delay: idx * 0.1 }}
+                                className="border border-brand-border rounded-2xl overflow-hidden bg-white dark:bg-dark-surface hover:border-brand-green/30 transition-colors"
                             >
-                                {link.label}
-                            </Link>
-                        ))}
-                    </div>
-                )}
+                                <button
+                                    type="button"
+                                    aria-expanded={isOpen}
+                                    aria-controls={`faq-panel-${idx}`}
+                                    onClick={() => setOpenIndex(isOpen ? null : idx)}
+                                    className="w-full flex items-center justify-between gap-4 p-6 text-left hover:bg-brand-gray dark:hover:bg-dark-border/40 transition-colors cursor-pointer"
+                                >
+                                    <h3 className="font-semibold text-brand-dark dark:text-dark-heading text-lg">
+                                        {item.question}
+                                    </h3>
+                                    <ChevronDown
+                                        className={`w-5 h-5 text-brand-inactive-text shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                                    />
+                                </button>
+                                <div
+                                    id={`faq-panel-${idx}`}
+                                    className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+                                >
+                                    <div className="overflow-hidden">
+                                        <p className="px-6 pb-6 text-brand-inactive-text text-sm leading-relaxed">
+                                            {item.answer}
+                                        </p>
+                                    </div>
+                                </div>
+                            </motion.div>
+                        );
+                    })}
+                </div>
             </div>
         </section>
     );
@@ -252,60 +255,39 @@ export const Footer = ({ onNavigate: _onNavigate }: { onNavigate?: (page: string
     <MarketplaceFooter showOnMobile />
 );
 
-interface CTAProps {
-    onNavigate?: (page: string) => void;
-    title?: string;
-    description?: string;
-    primaryLabel?: string;
-    primaryHref?: string;
-    secondaryLabel?: string;
-    secondaryHref?: string;
-}
-
-export const CTA = ({
-    title = "Coloque sua loja no ar hoje",
-    description = "Monte sua vitrine em minutos, compartilhe o link na bio e receba pedidos organizados.",
-    primaryLabel = "Criar minha loja",
-    primaryHref = "/auth/login?mode=partner",
-    secondaryLabel = "Ver planos",
-    secondaryHref = "/institucional/planos",
-}: CTAProps) => {
+export const CTA = ({ onNavigate }: { onNavigate: (page: string) => void }) => {
     return (
         <section className="py-10 bg-white dark:bg-dark-background relative">
-            <div className="max-w-[1400px] mx-auto px-4 relative z-10">
+            <div className="max-w-[1400px] mx-auto relative z-10">
                 <div className="relative bg-brand-dark rounded-3xl p-8 md:p-10 flex flex-col md:flex-row items-center gap-8 md:gap-12 overflow-hidden">
+                    {/* Background decorative faint rings */}
                     <div className="absolute inset-0 opacity-10 pointer-events-none select-none">
                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] sm:w-[800px] sm:h-[800px] lg:w-[1000px] lg:h-[1000px] border border-white rounded-full" />
                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] sm:w-[600px] sm:h-[600px] lg:w-[750px] lg:h-[750px] border border-white rounded-full" />
                     </div>
 
+                    {/* Texto + Botão */}
                     <div className="flex-1 text-center md:text-left relative z-10">
                         <h2 className="text-2xl md:text-[32px] font-black text-white mb-3 leading-tight">
-                            {title}
+                            Coloque sua loja no ar hoje
                         </h2>
-                        <p className="text-white/80 text-base md:text-lg leading-relaxed mb-6">
-                            {description}
+                        <p className="text-white/70 text-base md:text-lg leading-relaxed mb-6">
+                            Monte sua vitrine em minutos, compartilhe o link na bio e receba pedidos organizados no WhatsApp com 0% de comissão. Em pagamentos online, aplicam-se apenas as taxas do meio de pagamento.
                         </p>
                         <div className="flex flex-wrap items-center gap-3 justify-center md:justify-start">
                             <Button asChild className="h-11">
                                 <Link
-                                    href={primaryHref}
+                                    href="/auth/login?mode=partner"
                                     prefetch={false}
                                     onClick={() => trackEvent("cta_clicked", { source: "shared_cta", target: "start_selling", ...getAcquisitionContext() })}
                                 >
-                                    {primaryLabel}
+                                    Criar minha loja
                                 </Link>
                             </Button>
-                            {secondaryLabel && secondaryHref && (
-                                <Button asChild variant="outline" className="h-11 border-white/30 text-white hover:bg-white/10">
-                                    <Link href={secondaryHref} prefetch={false}>
-                                        {secondaryLabel}
-                                    </Link>
-                                </Button>
-                            )}
                         </div>
                     </div>
 
+                    {/* Dino */}
                     <div className="w-[160px] md:w-[220px] shrink-0 flex items-center justify-center relative z-10">
                         <img
                             src="https://img.dudit.com.br/static/mascots/Carousel2.png"

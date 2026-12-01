@@ -79,8 +79,7 @@ export default function SaloesEBarbeariasSegmentPage() {
                     <span className="text-brand-green">sem precisar responder toda hora</span>
                 </>
             }
-            description="Coloque o link da agenda na bio do Instagram e no WhatsApp. O cliente escolhe o profissional e o horário sozinho, com 0% de comissão*."
-            heroFootnote="*Em pagamentos online, valem apenas as taxas do meio de pagamento."
+            description="Coloque o link da agenda na bio do Instagram e no WhatsApp. O cliente escolhe o profissional e o horário sozinho, com 0% de comissão."
             heroMockup={
                 <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border rounded-xl p-6 sm:p-8 shadow-xl relative w-full max-w-[380px]">
                     <div className="bg-white dark:bg-dark-surface rounded-2xl p-6 border border-gray-100 dark:border-dark-border shadow-sm space-y-4">

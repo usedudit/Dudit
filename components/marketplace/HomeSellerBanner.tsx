@@ -18,11 +18,8 @@ export function HomeSellerBanner() {
                         <h2 className="text-2xl md:text-[32px] font-black text-white mb-3 leading-tight">
                             Coloque sua loja no ar hoje
                         </h2>
-                        <p className="text-white/80 text-base md:text-lg leading-relaxed mb-3">
-                            Crie sua vitrine em minutos, coloque o link na bio e receba pedidos organizados no WhatsApp com 0% de comissão*.
-                        </p>
-                        <p className="text-white/70 text-sm mb-6">
-                            *Em pagamentos online, valem apenas as taxas do meio de pagamento.
+                        <p className="text-white/80 text-base md:text-lg leading-relaxed mb-6">
+                            Crie sua vitrine em minutos, coloque o link na bio e receba pedidos organizados no WhatsApp com 0% de comissão. Em pagamentos online, valem apenas as taxas do meio de pagamento.
                         </p>
                         <div className="flex flex-wrap items-center gap-3 justify-center md:justify-start">
                             <Button asChild className="h-11">

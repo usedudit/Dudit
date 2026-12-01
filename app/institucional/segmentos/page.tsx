@@ -8,7 +8,7 @@ import {
   FileIcon,
   ClockIcon,
   PhoneIcon,
-  CheckCircleIcon,
+  CheckCircleIcon
 } from '@/lib/icons';
 import { GridLines, SectionHeader, CTA, Navbar, Footer, FaqSection } from '@/components/InstitucionalShared';
 import { SEGMENTOS_FAQ } from '@/lib/constants/institutional-faq';
@@ -17,47 +17,47 @@ import { trackEvent, getAcquisitionContext } from '@/lib/analytics';
 
 const segments = [
   {
-    title: "Lojas de roupas e calçados",
+    title: "Lojas de Roupas e Comércio",
     description: "Catálogo na bio, grade de cor e tamanho, etiquetas com código de barras e integração com Tiny e Bling.",
     planNote: "Vitrine no Grátis · Grade e Tiny/Bling a partir do Crescer · Correios no Escalar",
     type: "fashion",
-    href: "/segmentos/lojas-de-roupas-e-calcados",
+    href: "/segmentos/lojas-de-roupas-e-calcados"
   },
   {
-    title: "Salões de beleza e barbearias",
+    title: "Salões de Beleza e Barbearias",
     description: "Agenda online 24h para o cliente marcar horário, venda de produtos no caixa e controle de equipe.",
     planNote: "Agenda no Grátis · Equipe a partir do Crescer · Comissões e lembretes no Escalar",
     type: "beauty",
-    href: "/segmentos/saloes-e-barbearias",
+    href: "/segmentos/saloes-e-barbearias"
   },
   {
-    title: "Oficinas mecânicas e auto centers",
+    title: "Oficinas Mecânicas e Auto Centers",
     description: "Orçamentos com aprovação no WhatsApp, ordem de serviço (OS) com fotos e controle de peças no estoque.",
     planNote: "Orçamentos e peças no Grátis · Ordem de serviço a partir do Crescer",
     type: "technical",
-    href: "/segmentos/oficinas-e-tecnicos",
+    href: "/segmentos/oficinas-e-tecnicos"
   },
   {
-    title: "Assistência técnica de celulares",
+    title: "Assistência Técnica e Celulares",
     description: "Ficha de entrada com fotos do aparelho, orçamento pelo WhatsApp, baixa de peças e histórico de garantia.",
     planNote: "Orçamentos e peças no Grátis · Ordem de serviço com fotos a partir do Crescer",
     type: "assistance",
-    href: "/segmentos/assistencia-tecnica-celulares",
+    href: "/segmentos/assistencia-tecnica-celulares"
   },
   {
-    title: "Confeitarias, docerias e marmitas",
+    title: "Confeitarias, Docerias e Marmitas",
     description: "Cardápio digital na bio com sabores, tamanhos e adicionais, e pedidos organizados no WhatsApp.",
     planNote: "Cardápio no Grátis · Adicionais, pagamento online e entregas locais a partir do Crescer",
     type: "confectionery",
-    href: "/segmentos/confeitarias-e-alimentacao",
+    href: "/segmentos/confeitarias-e-alimentacao"
   },
   {
-    title: "Autônomos e prestadores de serviço",
+    title: "Autônomos e Prestadores de Serviços",
     description: "Vitrine de serviços, orçamentos em PDF enviados pelo WhatsApp e agenda de atendimentos no celular.",
     planNote: "Vitrine, orçamentos e agenda no Grátis · Pagamento online e OS a partir do Crescer",
     type: "freelance",
-    href: "/segmentos/autonomos-e-prestadores-de-servicos",
-  },
+    href: "/segmentos/autonomos-e-prestadores-de-servicos"
+  }
 ];
 
 const SegmentMockup = ({ type }: { type: string }) => {
@@ -72,7 +72,7 @@ const SegmentMockup = ({ type }: { type: string }) => {
             <span className="text-[10px] font-bold text-brand-inactive-text uppercase">WhatsApp</span>
           </div>
           <div className="bg-brand-gray dark:bg-dark-border/40 p-2 rounded-lg mb-3">
-            <p className="text-[10px] text-brand-inactive-text italic">&ldquo;Quero encomendar um bolo de pote para amanhã!&rdquo;</p>
+            <p className="text-[10px] text-brand-inactive-text italic">"Quero encomendar um bolo de pote para amanhã!"</p>
           </div>
           <div className="flex justify-between items-center">
             <div>
@@ -98,7 +98,7 @@ const SegmentMockup = ({ type }: { type: string }) => {
                 <div className="text-[8px] text-gray-500 dark:text-dark-body">Cliente: Lucas</div>
               </div>
             </div>
-            <div className="flex items-center gap-3 bg-brand-gray dark:bg-dark-border/40 p-2 rounded-lg border border-brand-border opacity-60">
+            <div className="flex items-center gap-3 bg-brand-gray dark:bg-dark-border/40 p-2 rounded-lg border border-brand-border opacity-50">
               <div className="text-[10px] font-bold text-brand-inactive-text">11:30</div>
               <div className="flex-1">
                 <div className="text-[10px] font-bold text-brand-inactive-text">Hidratação</div>
@@ -136,7 +136,7 @@ const SegmentMockup = ({ type }: { type: string }) => {
               <div className="text-[10px] font-bold text-brand-dark dark:text-dark-heading">OS #2041</div>
               <div className="bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-[8px] font-bold px-2 py-0.5 rounded">APROVADA</div>
             </div>
-            <div className="text-[9px] text-brand-inactive-text mb-2">Aparelho Modelo X · Troca de tela</div>
+            <div className="text-[9px] text-brand-inactive-text mb-2">iPhone 12 · Troca de tela</div>
             <div className="flex justify-between items-center pt-2 border-t border-brand-border">
               <div className="text-[8px] text-brand-inactive-text">Garantia 90 dias</div>
               <div className="text-[10px] font-bold text-brand-green">R$ 380,00</div>
@@ -183,61 +183,65 @@ const SegmentMockup = ({ type }: { type: string }) => {
           <div className="w-full py-1.5 text-[8px] font-bold text-center rounded-md bg-brand-green text-white">Enviar por WhatsApp</div>
         </div>
       );
+    case 'home':
+      return (
+        <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[240px] rounded-xl border border-brand-border">
+          <div className="flex justify-between items-center mb-3">
+            <span className="text-[10px] font-bold text-brand-inactive-text uppercase">Serviço Residencial</span>
+            <CheckCircleIcon size={12} className="text-brand-green" />
+          </div>
+          <div className="bg-brand-gray dark:bg-dark-border/40 p-2.5 rounded-lg mb-2">
+            <div className="text-[10px] font-bold text-brand-dark dark:text-dark-heading">Instalação Elétrica</div>
+            <div className="text-[8px] text-brand-inactive-text">Atendimento local e nacional</div>
+          </div>
+          <div className="flex justify-between items-center text-[8px]">
+            <span className="text-brand-green font-bold">Orçamento no WhatsApp</span>
+          </div>
+        </div>
+      );
     default:
       return null;
   }
 };
 
-const SegmentsHero = () => (
+const SegmentsHero = ({ onNavigate }: { onNavigate: (page: string) => void }) => (
   <section className="relative bg-white dark:bg-dark-surface pt-32 pb-20 overflow-hidden flex flex-col justify-center">
     <GridLines />
     <div className="flex-1 flex flex-col max-w-[1400px] w-full mx-auto px-4 relative z-10">
       <div className="grid lg:grid-cols-2 gap-12 items-center">
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.6 }}
         >
           <h1 className="text-4xl md:text-5xl font-bold text-brand-dark dark:text-dark-heading mb-6 leading-tight">
-            Vitrine online e gestão feitas para o seu ramo de negócio
+            Vitrine online e gestão feitas para o seu ramo de negócio.
           </h1>
           <p className="text-brand-inactive-text text-lg md:text-xl mb-8 max-w-lg leading-relaxed">
-            De lojas de roupas a barbearias e oficinas, venda com 0% de comissão* e organize seu dia.
+            De lojas de roupas a barbearias e oficinas, venda com 0% de comissão e organize seu dia.
           </p>
-          <div className="flex flex-wrap gap-4 mb-4">
-            <Button asChild>
-              <Link
-                href="/auth/login?mode=partner"
-                prefetch={false}
-                onClick={() => trackEvent("cta_clicked", { source: "segmentos_hero", target: "start_selling", ...getAcquisitionContext() })}
-              >
-                Criar minha loja
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/institucional/planos" prefetch={false}>
-                Ver planos
-              </Link>
-            </Button>
+          <div className="flex flex-wrap gap-4">
+            <Button onClick={() => { trackEvent("cta_clicked", { source: "segmentos_hero", target: "start_selling", ...getAcquisitionContext() }); onNavigate('start-selling'); }}>Começar grátis</Button>
+            <Button variant="outline" onClick={() => { trackEvent("cta_clicked", { source: "segmentos_hero", target: "explore", ...getAcquisitionContext() }); onNavigate('explore'); }}>Explorar Dudit</Button>
           </div>
-          <p className="text-sm text-brand-dark/80 dark:text-dark-body">
-            *Em pagamentos online, valem apenas as taxas do meio de pagamento.
-          </p>
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, x: 40 }}
+          initial={{ opacity: 0, x: 50 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6, delay: 0.15 }}
-          className="relative h-[360px] lg:h-[440px] flex items-center justify-center"
+          transition={{ duration: 0.8, delay: 0.2 }}
+          className="relative h-[400px] lg:h-[500px] flex items-center justify-center"
         >
-          <div className="relative z-10 w-full max-w-[440px]">
+          <div className="relative z-10 w-full max-w-[500px]">
             <img
               src="https://img.dudit.com.br/static/mascots/Segmentos.png"
               alt="Mascote Segmentos Dudit"
               className="w-full h-auto"
             />
           </div>
+
+          <div className="absolute inset-0 bg-brand-gray/50 dark:bg-dark-border/30 rounded-[4rem] transform rotate-6 scale-90 -z-10"></div>
+          <div className="absolute inset-0 bg-brand-green/5 rounded-[4rem] transform -rotate-3 scale-95 -z-10"></div>
         </motion.div>
       </div>
     </div>
@@ -245,72 +249,51 @@ const SegmentsHero = () => (
 );
 
 const SegmentsGrid = () => (
-  <section className="py-20 bg-white dark:bg-dark-surface relative border-t border-brand-border">
+  <section className="py-24 bg-white dark:bg-dark-surface relative border-t border-brand-border">
     <GridLines />
     <div className="max-w-[1400px] w-full mx-auto px-4 relative z-10">
       <SectionHeader
         subtitle="SOLUÇÕES POR SEGMENTO"
-        title="Escolha seu segmento e veja o que você pode usar"
+        title="Feita para diferentes tipos de negócios"
       />
-      <p className="text-brand-inactive-text max-w-2xl mb-12 text-lg -mt-8">
+      <p className="text-brand-inactive-text max-w-2xl mb-16 text-lg -mt-8">
         Comece pela vitrine no plano Grátis. Quando precisar de grade de estoque, ordem de serviço ou entregas locais, ative o plano pago.
       </p>
 
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {segments.map((segment) => (
-          <article key={segment.href} className="group flex flex-col h-full">
+        {segments.map((segment, idx) => (
+          <motion.article
+            key={idx}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: idx * 0.1 }}
+            className="group relative flex flex-col h-full"
+          >
             <div
               aria-hidden="true"
-              className="bg-brand-gray dark:bg-dark-border/40 border border-brand-border h-60 rounded-xl overflow-hidden relative p-6 flex flex-col items-center justify-center mb-5"
+              className="bg-brand-gray dark:bg-dark-border/40 border border-brand-border h-64 rounded-xl overflow-hidden relative p-6 flex items-center justify-center mb-6 group-hover:border-brand-green/40 transition-colors"
             >
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-inactive-text mb-2">
-                Exemplo ilustrativo
-              </span>
               <SegmentMockup type={segment.type} />
             </div>
             <div className="flex flex-col flex-1">
-              <span className="text-xs font-semibold text-brand-green mb-1.5">
+              <span className="text-[11px] font-semibold text-brand-green mb-1.5">
                 {segment.planNote}
               </span>
               <Link
                 href={segment.href}
-                prefetch={false}
                 onClick={() => trackEvent("cta_clicked", { source: "segmentos_card", target: "segment", segment: segment.type, ...getAcquisitionContext() })}
                 className="group/link block"
               >
                 <h3 className="text-xl font-bold text-brand-dark dark:text-dark-heading mb-2 group-hover/link:text-brand-green transition-colors">
                   {segment.title}
                 </h3>
-                <p className="text-brand-inactive-text text-sm leading-relaxed">
-                  {segment.description}
-                </p>
+                <p className="text-brand-inactive-text text-sm leading-relaxed">{segment.description}</p>
               </Link>
             </div>
-          </article>
+          </motion.article>
         ))}
       </div>
-    </div>
-  </section>
-);
-
-const OutrosSegmentos = () => (
-  <section className="py-16 bg-brand-slate/60 dark:bg-dark-border/20 relative border-t border-brand-border">
-    <div className="max-w-[1400px] w-full mx-auto px-4 relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-      <div className="max-w-2xl">
-        <h2 className="text-2xl md:text-3xl font-bold text-brand-dark dark:text-dark-heading mb-2">
-          Funciona para outros tipos de negócio também
-        </h2>
-        <p className="text-brand-inactive-text text-base leading-relaxed">
-          A Dudit também atende mercadinhos, pet shops, delivery e restaurantes, clínicas de estética e lojas de artesanato. Você monta sua vitrine com os recursos que fazem sentido para a sua rotina.
-        </p>
-      </div>
-      <Link
-        href="/institucional/planos"
-        prefetch={false}
-        className="text-sm font-semibold text-brand-dark dark:text-dark-heading hover:text-brand-green underline underline-offset-4 shrink-0"
-      >
-        Comparar todos os recursos por plano
-      </Link>
     </div>
   </section>
 );
@@ -334,29 +317,12 @@ export default function SegmentsPage() {
     <div className="min-h-screen bg-white dark:bg-dark-surface">
       <Navbar onNavigate={onNavigate} />
       <main>
-        <SegmentsHero />
+        <SegmentsHero onNavigate={onNavigate} />
         <SegmentsGrid />
-        <OutrosSegmentos />
-        <FaqSection
-          title="Dúvidas sobre os segmentos"
-          items={SEGMENTOS_FAQ}
-          footerLinks={[
-            { label: "Ver planos e preços", href: "/institucional/planos" },
-            { label: "Abrir Central de Ajuda", href: "/ajuda" },
-            { label: "Ler o Blog do Dino", href: "/blog" },
-            { label: "Ver como a Dudit funciona", href: "/institucional/inicio" },
-          ]}
-        />
-        <CTA
-          title="Escolha seu segmento e abra sua vitrine"
-          description="Cadastre seu negócio em minutos, sem cartão de crédito e sem fidelidade."
-          primaryLabel="Começar grátis"
-          primaryHref="/auth/login?mode=partner"
-          secondaryLabel="Ver planos"
-          secondaryHref="/institucional/planos"
-        />
+        <FaqSection title="Dúvidas sobre os segmentos" items={SEGMENTOS_FAQ} />
+        <CTA onNavigate={onNavigate} />
       </main>
       <Footer onNavigate={onNavigate} />
     </div>
   );
-}
+};
