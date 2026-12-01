@@ -1,40 +1,26 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-    title: "Sistema para Assistência Técnica de Celulares e TI: OS com Fotos | Dudit",
-    description: "Ordem de serviço (OS) no celular com fotos da entrada, orçamentos com aprovação no WhatsApp, controle de peças e estoque para assistências técnicas.",
+    title: {
+        absolute: "Ordem de Serviço com Fotos para Assistência | Dudit",
+    },
+    description: "Ficha de entrada com fotos do aparelho, orçamento com aprovação no WhatsApp e baixa automática de peças para assistências técnicas.",
     openGraph: {
-        title: "Sistema para Assistência Técnica de Celulares e Informática | Dudit",
-        description: "Emissão de ordem de serviço pelo celular, fotos de inspeção visual, baixa de peças no estoque e aprovação por WhatsApp com 0% de comissão.",
+        title: "Ordem de Serviço com Fotos para Assistência | Dudit",
+        description: "Ordem de serviço com fotos, aprovação pelo WhatsApp e controle de peças para assistências técnicas.",
         url: "https://dudit.com.br/segmentos/assistencia-tecnica-celulares",
         siteName: "Dudit",
-        images: [
-            {
-                url: "https://dudit.com.br/og-image.png",
-                width: 1200,
-                height: 630,
-                alt: "Sistema Dudit para Assistência Técnica",
-            },
-        ],
         locale: "pt_BR",
         type: "website",
     },
     twitter: {
         card: "summary_large_image",
-        title: "Sistema para Assistência Técnica de Celulares e TI | Dudit",
-        description: "OS com fotos no celular, aprovação no WhatsApp e controle de peças sem taxas.",
-        images: ["https://dudit.com.br/og-image.png"],
+        title: "Ordem de Serviço com Fotos para Assistência | Dudit",
+        description: "Ficha de entrada com fotos, orçamento no WhatsApp e estoque de peças.",
     },
-    alternates: {
-        canonical: "https://dudit.com.br/segmentos/assistencia-tecnica-celulares",
-    },
+    alternates: { canonical: "https://dudit.com.br/segmentos/assistencia-tecnica-celulares" },
 };
 
-export default function AssistenciaTecnicaLayout({
-    children,
-}: {
-    children: React.ReactNode;
-}) {
+export default function AssistenciaTecnicaLayout({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
 }
-

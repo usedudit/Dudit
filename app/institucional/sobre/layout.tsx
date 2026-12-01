@@ -1,37 +1,63 @@
 import type { Metadata } from "next";
-import { getInstitutionalFaqJsonLd } from "@/lib/constants/institutional-faq";
+import { SOBRE_FAQ, getInstitutionalFaqJsonLd } from "@/lib/constants/institutional-faq";
 import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld";
 
 export const metadata: Metadata = {
     title: {
-        absolute: "Sobre a Dudit | Marketplace e Canal de Vendas com 0% de Comissão",
+        absolute: "Sobre a Dudit: Marketplace e Gestão com 0% de Comissão",
     },
-    description: "Conheça a Dudit: marketplace e vitrine online com 0% de comissão para vender na sua cidade ou em todo o Brasil sem precisar trocar de sistema. Agenda, OS e ERP inclusos se precisar.",
+    description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Conheça nossa história, valores e modelo de 0% de comissão.",
     openGraph: {
-        title: "Sobre a Dudit | Marketplace e Canal de Vendas com 0% de Comissão",
-        description: "Conheça a Dudit: marketplace e vitrine online com 0% de comissão para vender na sua cidade ou em todo o Brasil sem precisar trocar de sistema. Agenda, OS e ERP inclusos se precisar.",
+        title: "Sobre a Dudit: Marketplace e Gestão com 0% de Comissão",
+        description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Conheça nossa história, valores e modelo de 0% de comissão.",
         url: "https://dudit.com.br/institucional/sobre",
         siteName: "Dudit",
-        images: [
-            {
-                url: "https://dudit.com.br/og-image.png",
-                width: 1200,
-                height: 630,
-                alt: "Sobre a Dudit - Marketplace e Canal de Vendas com 0% de Comissão",
-            },
-        ],
         locale: "pt_BR",
         type: "website",
     },
     twitter: {
         card: "summary_large_image",
-        title: "Sobre a Dudit | Marketplace e Canal de Vendas com 0% de Comissão",
-        description: "Conheça a Dudit: marketplace e vitrine online com 0% de comissão para vender na sua cidade ou em todo o Brasil sem precisar trocar de sistema. Agenda, OS e ERP inclusos se precisar.",
-        images: ["https://dudit.com.br/og-image.png"],
+        title: "Sobre a Dudit: Marketplace e Gestão com 0% de Comissão",
+        description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Conheça nossa história, valores e modelo de 0% de comissão.",
     },
     alternates: {
         canonical: "https://dudit.com.br/institucional/sobre",
     },
+};
+
+const sobreJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "AboutPage",
+            "@id": "https://dudit.com.br/institucional/sobre#webpage",
+            url: "https://dudit.com.br/institucional/sobre",
+            name: "Sobre a Dudit: Marketplace e Gestão com 0% de Comissão",
+            description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Conheça nossa história, valores e modelo de 0% de comissão.",
+            inLanguage: "pt-BR",
+            isPartOf: { "@id": "https://dudit.com.br/#website" },
+            mainEntity: { "@id": "https://dudit.com.br/#organization" },
+        },
+        {
+            "@type": "BreadcrumbList",
+            "@id": "https://dudit.com.br/institucional/sobre#breadcrumb",
+            itemListElement: [
+                {
+                    "@type": "ListItem",
+                    position: 1,
+                    name: "Início",
+                    item: "https://dudit.com.br",
+                },
+                {
+                    "@type": "ListItem",
+                    position: 2,
+                    name: "Sobre",
+                    item: "https://dudit.com.br/institucional/sobre",
+                },
+            ],
+        },
+        getInstitutionalFaqJsonLd(SOBRE_FAQ, "https://dudit.com.br/institucional/sobre#faq"),
+    ],
 };
 
 export default function InstitucionalSobreLayout({
@@ -39,13 +65,11 @@ export default function InstitucionalSobreLayout({
 }: {
     children: React.ReactNode;
 }) {
-    const faqJsonLd = getInstitutionalFaqJsonLd();
-
     return (
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(faqJsonLd) }}
+                dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(sobreJsonLd) }}
             />
             {children}
         </>

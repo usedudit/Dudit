@@ -387,7 +387,7 @@ export function MarketplaceLandingView({
                                 Pronto para vender na sua cidade e em todo o Brasil?
                             </h2>
                             <p className="text-white/70 text-base md:text-lg leading-relaxed mb-6">
-                                Crie sua vitrine em minutos, receba pedidos pelo WhatsApp ou direto na Dudit e venda com 0% de comissão. Sem taxas por pedido ou surpresas no fim do mês.
+                                Crie sua vitrine em minutos, receba pedidos pelo WhatsApp ou direto na Dudit e venda com 0% de comissão da plataforma!
                             </p>
                             <div className="flex flex-wrap items-center gap-3 justify-center md:justify-start">
                                 <Button asChild className="h-11">

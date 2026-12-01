@@ -1,40 +1,26 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-    title: "Sistema para Oficinas Mecânicas e Auto Centers: OS e Peças | Dudit",
-    description: "Gerencie ordens de serviço (OS) com fotos, aprovação pelo WhatsApp, controle de peças e estoque no celular. Sistema completo para oficinas e auto centers com 0% de comissão.",
+    title: {
+        absolute: "Ordem de Serviço Digital para Oficinas Mecânicas | Dudit",
+    },
+    description: "Emita ordens de serviço no celular, envie orçamentos para aprovação no WhatsApp e controle o estoque de peças com 0% de comissão.",
     openGraph: {
-        title: "Sistema para Oficinas Mecânicas e Auto Centers | Dudit",
-        description: "Emissão de ordens de serviço no celular, controle de estoque de peças, aprovação por WhatsApp e financeiro integrado.",
+        title: "Ordem de Serviço Digital para Oficinas Mecânicas | Dudit",
+        description: "Ordens de serviço, orçamentos pelo WhatsApp e controle de peças para oficinas e auto centers.",
         url: "https://dudit.com.br/segmentos/oficinas-e-tecnicos",
         siteName: "Dudit",
-        images: [
-            {
-                url: "https://dudit.com.br/og-image.png",
-                width: 1200,
-                height: 630,
-                alt: "Sistema Dudit para Oficinas e Auto Centers",
-            },
-        ],
         locale: "pt_BR",
         type: "website",
     },
     twitter: {
         card: "summary_large_image",
-        title: "Sistema para Oficinas Mecânicas e Auto Centers | Dudit",
-        description: "Ordens de serviço, controle de peças e aprovação por WhatsApp sem complicação.",
-        images: ["https://dudit.com.br/og-image.png"],
+        title: "Ordem de Serviço Digital para Oficinas Mecânicas | Dudit",
+        description: "Ordem de serviço, orçamentos e controle de peças no celular.",
     },
-    alternates: {
-        canonical: "https://dudit.com.br/segmentos/oficinas-e-tecnicos",
-    },
+    alternates: { canonical: "https://dudit.com.br/segmentos/oficinas-e-tecnicos" },
 };
 
-export default function OficinasETecnicosLayout({
-    children,
-}: {
-    children: React.ReactNode;
-}) {
+export default function OficinasETecnicosLayout({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
 }
-

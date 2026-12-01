@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react"
 import { StarIcon, XIcon, FlagIcon } from "@/lib/icons"
-import { DefaultModal } from "@/components/reusable"
+import { DefaultModal, IconPlaceholder } from "@/components/reusable"
 import { UserProfileImage } from "@/lib/utils/UserProfileImage"
 import { anonymizeName } from "@/lib/utils/avatar"
 import Pagination from "@/components/reusable/Pagination"
@@ -226,19 +226,13 @@ export function AllReviewsModal({
                     {/* Reviews List - scrollable content */}
                     <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-6 pr-2 custom-scrollbar">
                         {filteredAndSortedReviews.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-12 text-center">
-                                <div className="w-16 h-16 bg-brand-gray/50 dark:bg-dark-border/30 rounded-full flex items-center justify-center mb-4">
-                                    <StarIcon size={32} className="text-brand-inactive-text dark:text-dark-body fill-gray-300" strokeWidth={0} />
-                                </div>
-                                <h3 className="text-lg font-semibold text-brand-dark dark:text-dark-heading mb-1">
-                                    {ratingFilter !== "todas" ? "Nenhuma avaliação com este filtro" : "Nenhuma avaliação encontrada"}
-                                </h3>
-                                <p className="text-brand-inactive-text dark:text-dark-body text-sm">
-                                    {ratingFilter !== "todas"
-                                        ? "Tente alterar o filtro de nota ou remova o filtro para ver todas as avaliações."
-                                        : "Seja o primeiro a avaliar este item!"}
-                                </p>
-                            </div>
+                            <IconPlaceholder
+                                icon={StarIcon}
+                                title={ratingFilter !== "todas" ? "Nenhuma avaliação com este filtro" : "Nenhuma avaliação encontrada"}
+                                subtitle={ratingFilter !== "todas"
+                                    ? "Tente alterar o filtro de nota ou remova o filtro para ver todas as avaliações."
+                                    : "Seja o primeiro a avaliar este item!"}
+                            />
                         ) : (
                             <>
                                 {displayedReviews.map((rev) => {

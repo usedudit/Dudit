@@ -180,8 +180,8 @@ export const getCachedStoreReviews = async (storeId: string) => {
                     .from("reviews")
                     .select(`
                         id, rating, comment, created_at, updated_at, user_id, product_id, service_id, store_id, order_id,
-                        products:product_id(id, short_id, name, images, unit, partners:partner_id(user_id, addresses(city, state))),
-                        services:service_id(id, short_id, name, images, unit, partners:partner_id(user_id, addresses(city, state)))
+                        products:product_id(id, short_id, slug, name, images, unit, partners:partner_id(user_id, addresses(city, state))),
+                        services:service_id(id, short_id, slug, name, images, unit, partners:partner_id(user_id, addresses(city, state)))
                     `)
                     .eq("store_id", storeId)
                     .is("deleted_at", null)
@@ -190,6 +190,22 @@ export const getCachedStoreReviews = async (storeId: string) => {
                     .limit(50)
 
                 if (!reviewsData || reviewsData.length === 0) return []
+
+                // A URL canônica do item usa a cidade/estado da LOJA (não do parceiro,
+                // que muitas vezes não possui endereço). Sem isso o item caía em /brasil/.
+                const { data: storeRow } = await supabase
+                    .from("stores")
+                    .select("city, state, addresses!store_id!left(city, state)")
+                    .eq("id", storeId)
+                    .maybeSingle()
+                const storeAddr = Array.isArray((storeRow as any)?.addresses)
+                    ? (storeRow as any).addresses[0]
+                    : (storeRow as any)?.addresses
+                const storeCity = storeAddr?.city || (storeRow as any)?.city || null
+                const storeState = storeAddr?.state || (storeRow as any)?.state || null
+                const storePartner = storeAddr || storeCity || storeState
+                    ? { city: storeCity, state: storeState, addresses: storeAddr ? [storeAddr] : [] }
+                    : null
 
                 const userIds = Array.from(new Set(reviewsData.map((r: any) => r.user_id).filter(Boolean)))
                 const profilesMap = new Map<string, { full_name: string | null; avatar_url: string | null }>()
@@ -234,8 +250,7 @@ export const getCachedStoreReviews = async (storeId: string) => {
                     }
                 }
 
-                const { createSlug } = await import("@/lib/utils/slugify")
-                const { formatCityStateSlug } = await import("@/lib/utils/url-generator")
+                const { getProductUrl, getServiceUrl } = await import("@/lib/utils/url-generator")
 
                 return reviewsData.map((r: any) => {
                     const itemKey = `${r.order_id}_${r.product_id || r.service_id}`
@@ -247,15 +262,15 @@ export const getCachedStoreReviews = async (storeId: string) => {
 
                     let itemUrl: string | null = null
                     if (item) {
-                        const itemSlug = createSlug(item.name || "")
-                        const itemId = item.short_id || item.id
                         const partnerObj = Array.isArray(item.partners) ? item.partners[0] : item.partners
-                        const addr = Array.isArray(partnerObj?.addresses) ? partnerObj.addresses[0] : partnerObj?.addresses
-                        const city = addr?.city || null
-                        const state = addr?.state || null
-                        const cityStateSlug = formatCityStateSlug(city, state)
-                        const type = isProduct ? "p" : "s"
-                        itemUrl = `/${cityStateSlug}/${itemSlug}/${type}/${itemId}`
+                        const partnerAddr = Array.isArray(partnerObj?.addresses) ? partnerObj.addresses[0] : partnerObj?.addresses
+                        // Prioriza o endereço da loja (URL canônica vista em todo o marketplace);
+                        // cai para o endereço do parceiro caso a loja não tenha endereço.
+                        const urlPartner = storePartner || (partnerAddr ? { addresses: [partnerAddr] } : undefined)
+                        const itemForUrl = { ...item, id: item.id, short_id: item.short_id, slug: item.slug, name: item.name }
+                        itemUrl = isProduct
+                            ? getProductUrl(itemForUrl, urlPartner)
+                            : getServiceUrl(itemForUrl, urlPartner)
                     }
 
                     return {

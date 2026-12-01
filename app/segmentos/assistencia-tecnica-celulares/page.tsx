@@ -17,11 +17,21 @@ const softwareSchema = {
     operatingSystem: "Web, Android, iOS",
     applicationCategory: "BusinessApplication",
     offers: {
-        "@type": "Offer",
-        price: "0",
+        "@type": "AggregateOffer",
+        lowPrice: "0.00",
+        highPrice: "49.90",
         priceCurrency: "BRL",
     },
-    description: "Sistema para assistência técnica de celulares e informática: ficha de entrada com fotos, ordens de serviço (OS), orçamentos pelo WhatsApp e controle de peças no celular.",
+    description: "Ficha de entrada com fotos, ordens de serviço (OS), orçamentos pelo WhatsApp e controle de peças para assistências técnicas.",
+}
+
+const breadcrumbLd = {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Início", item: "https://dudit.com.br" },
+        { "@type": "ListItem", position: 2, name: "Segmentos", item: "https://dudit.com.br/institucional/segmentos" },
+        { "@type": "ListItem", position: 3, name: "Assistência Técnica de Celulares", item: "https://dudit.com.br/segmentos/assistencia-tecnica-celulares" },
+    ],
 }
 
 const faqs = [
@@ -58,21 +68,22 @@ const faqLd = {
 
 const schema = {
     "@context": "https://schema.org",
-    "@graph": [softwareSchema, faqLd],
+    "@graph": [softwareSchema, breadcrumbLd, faqLd],
 }
 
 export default function AssistenciaTecnicaSegmentPage() {
     return (
         <SegmentLanding
             schema={schema}
-            badge={{ text: "Especial para Assistências Técnicas e Celulares", icon: <WrenchIcon /> }}
+            badge={{ text: "Assistências Técnicas e Celulares", icon: <WrenchIcon /> }}
             title={
                 <>
-                    Controle suas Ordens de Serviço{" "}
-                    <span className="text-brand-green">e proteja sua assistência.</span>
+                    Ordem de serviço com fotos{" "}
+                    <span className="text-brand-green">para sua assistência técnica</span>
                 </>
             }
-            description="Acabe com a desorganização de fichas de papel e o medo de acusações de danos. Registre aparelhos com fotos, envie orçamentos com aprovação no WhatsApp e dê baixa automática em peças."
+            description="Registre aparelhos com fotos na entrada, envie orçamentos pelo WhatsApp e controle peças com 0% de comissão*."
+            heroFootnote="*Em pagamentos online, valem apenas as taxas do meio de pagamento."
             heroMockup={
                 <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border rounded-xl p-6 sm:p-8 shadow-xl relative w-full max-w-[380px]">
                     <div className="bg-white dark:bg-dark-surface rounded-2xl p-6 border border-gray-100 dark:border-dark-border shadow-sm space-y-4">
@@ -121,15 +132,16 @@ export default function AssistenciaTecnicaSegmentPage() {
                 </div>
             }
             features={{
-                subtitle: "RECURSOS FEITOS PARA A SUA BANCADA",
-                title: "Tudo o que sua assistência precisa em um só aplicativo",
-                lead: "Controle da entrada até a entrega do aparelho sem precisar de cadernos nem sistemas lentos.",
+                subtitle: "RECURSOS PARA SUA BANCADA",
+                title: "Da entrada do aparelho à entrega com garantia",
+                lead: "Orçamentos e controle de peças entram no plano Grátis. A ordem de serviço com fotos entra a partir do plano Crescer.",
                 items: [
                     {
                         label: "ENTRADA SEGURA COM FOTOS",
-                        title: "Evite discussões sobre arranhões ou peças faltando",
+                        planNote: "A partir do plano Crescer",
+                        title: "Evite discussões sobre riscos ou peças faltando",
                         description:
-                            "Tire fotos do aparelho no momento em que o cliente entregar na bancada. Registre marcas de uso, estado da tela e carcaça, e deixe tudo salvo na nuvem com data e hora.",
+                            "Tire fotos do aparelho na entrada da bancada. Registre marcas de uso, tela e carcaça com data e hora.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface rounded-xl p-5 border border-gray-100 dark:border-dark-border shadow-sm space-y-3">
                                 <div className="flex items-center gap-2 text-xs font-bold text-brand-dark dark:text-dark-heading">
@@ -150,32 +162,34 @@ export default function AssistenciaTecnicaSegmentPage() {
                         ),
                     },
                     {
-                        label: "APROVAÇÃO INSTANTÂNEA",
-                        title: "Envie o orçamento pelo WhatsApp e receba o sim na hora",
+                        label: "APROVAÇÃO RÁPIDA",
+                        planNote: "Disponível no plano Grátis",
+                        title: "Envie o orçamento pelo WhatsApp",
                         description:
-                            "Nada de mandar textos desorganizados. A Dudit gera um link profissional com o diagnóstico, fotos das peças trocadas e valores para o cliente aprovar em 1 clique.",
+                            "A Dudit gera um link com o diagnóstico, fotos e valores para o cliente aprovar direto pelo celular.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface rounded-xl p-5 border border-gray-100 dark:border-dark-border shadow-sm space-y-3">
                                 <span className="text-[10px] font-bold text-gray-400 dark:text-dark-body uppercase">Mensagem Automática</span>
                                 <p className="text-xs text-gray-700 dark:text-dark-body italic border-l-2 border-brand-green pl-2.5">
-                                    &ldquo;Olá Carlos! Seu orçamento para o conserto do Galaxy S22 está pronto. Veja os detalhes e aprove aqui: dudit.com.br/quote/1042&rdquo;
+                                    &ldquo;Olá Carlos! Seu orçamento para o conserto do aparelho está pronto. Veja os detalhes e aprove aqui: dudit.com.br/quote/2088&rdquo;
                                 </p>
                             </div>
                         ),
                     },
                     {
                         label: "ESTOQUE DE PEÇAS",
-                        title: "Baixa automática de telas, baterias e conectores",
+                        planNote: "Disponível no plano Grátis",
+                        title: "Baixa automática de telas e baterias",
                         description:
-                            "Ao fechar a ordem de serviço, o sistema debita automaticamente as peças usadas no seu estoque e calcula o lucro real daquele conserto.",
+                            "Ao fechar a ordem de serviço, o estoque desconta as peças usadas e calcula o lucro daquele conserto.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface rounded-xl p-5 border border-gray-100 dark:border-dark-border shadow-sm space-y-2 text-xs">
                                 <div className="flex justify-between items-center py-1 border-b border-gray-100 dark:border-dark-border">
-                                    <span>Bateria iPhone 11</span>
+                                    <span>Bateria Modelo A</span>
                                     <span className="text-emerald-600 dark:text-emerald-400 font-bold">12 em estoque</span>
                                 </div>
                                 <div className="flex justify-between items-center py-1">
-                                    <span>Conector Tipo-C Moto G</span>
+                                    <span>Conector Tipo-C</span>
                                     <span className="text-emerald-600 dark:text-emerald-400 font-bold">25 em estoque</span>
                                 </div>
                             </div>
@@ -185,22 +199,22 @@ export default function AssistenciaTecnicaSegmentPage() {
             }}
             benefits={{
                 subtitle: "POR QUE ASSISTÊNCIAS ESCOLHEM A DUDIT",
-                title: "Profissionalismo que gera confiança e evita prejuízos",
+                title: "Mais segurança na bancada e menos papel",
                 items: [
                     {
                         icon: <ShieldCheck className="w-5 h-5 text-brand-green" />,
-                        title: "Proteção contra calotes e disputas",
-                        description: "Histórico completo de cada conserto com fotos de entrada e saída, assinatura e comprovante de recebimento salvos.",
+                        title: "Histórico com fotos",
+                        description: "Cada conserto fica salvo com fotos de entrada e saída e comprovante de entrega.",
                     },
                     {
                         icon: <FileTextIcon className="w-5 h-5 text-brand-green" />,
-                        title: "Emissão de comprovante em PDF",
-                        description: "Gere o comprovante de entrega ou recibo em PDF para enviar ao cliente ou imprimir na impressora térmica.",
+                        title: "Comprovante em PDF",
+                        description: "Gere o recibo em PDF para enviar ao cliente pelo WhatsApp ou imprimir no balcão.",
                     },
                     {
                         icon: <MoneyIcon className="w-5 h-5 text-brand-green" />,
-                        title: "0% de taxa sobre seus consertos",
-                        description: "Tudo o que você fatura em serviços de bancada fica com você, sem comissão por ordem de serviço.",
+                        title: "0% de comissão sobre consertos",
+                        description: "Você não paga comissão por ordem de serviço; no checkout online, valem apenas as taxas do meio de pagamento.",
                     },
                 ],
             }}

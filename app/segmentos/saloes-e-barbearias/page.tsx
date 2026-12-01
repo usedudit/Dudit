@@ -18,11 +18,21 @@ const softwareSchema = {
     operatingSystem: "Web, Android, iOS",
     applicationCategory: "BusinessApplication",
     offers: {
-        "@type": "Offer",
-        price: "0",
+        "@type": "AggregateOffer",
+        lowPrice: "0.00",
+        highPrice: "49.90",
         priceCurrency: "BRL",
     },
-    description: "Sistema completo de agendamento online 24h, comissões de profissionais, PDV e controle de estoque de produtos para salões e barbearias.",
+    description: "Agenda online 24h, controle de equipe, venda de produtos no caixa e comissões para salões e barbearias.",
+}
+
+const breadcrumbLd = {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Início", item: "https://dudit.com.br" },
+        { "@type": "ListItem", position: 2, name: "Segmentos", item: "https://dudit.com.br/institucional/segmentos" },
+        { "@type": "ListItem", position: 3, name: "Salões e Barbearias", item: "https://dudit.com.br/segmentos/saloes-e-barbearias" },
+    ],
 }
 
 const faqs = [
@@ -55,21 +65,22 @@ const faqLd = {
 
 const schema = {
     "@context": "https://schema.org",
-    "@graph": [softwareSchema, faqLd],
+    "@graph": [softwareSchema, breadcrumbLd, faqLd],
 }
 
 export default function SaloesEBarbeariasSegmentPage() {
     return (
         <SegmentLanding
             schema={schema}
-            badge={{ text: "Especial para Barbearias, Salões e Estética", icon: <SparklesIcon /> }}
+            badge={{ text: "Barbearias, Salões e Estética", icon: <SparklesIcon /> }}
             title={
                 <>
-                    Seus clientes agendam 24h{" "}
-                    <span className="text-brand-green">sem você parar para atender.</span>
+                    Agenda online 24h{" "}
+                    <span className="text-brand-green">sem precisar responder toda hora</span>
                 </>
             }
-            description="Coloque o link da sua agenda no Instagram e WhatsApp. Os clientes escolhem o profissional e o horário disponível sozinhos, sem confusão de horários ou ligações."
+            description="Coloque o link da agenda na bio do Instagram e no WhatsApp. O cliente escolhe o profissional e o horário sozinho, com 0% de comissão*."
+            heroFootnote="*Em pagamentos online, valem apenas as taxas do meio de pagamento."
             heroMockup={
                 <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border rounded-xl p-6 sm:p-8 shadow-xl relative w-full max-w-[380px]">
                     <div className="bg-white dark:bg-dark-surface rounded-2xl p-6 border border-gray-100 dark:border-dark-border shadow-sm space-y-4">
@@ -107,15 +118,16 @@ export default function SaloesEBarbeariasSegmentPage() {
                 </div>
             }
             features={{
-                subtitle: "RECURSOS NATIVOS",
-                title: "Mais agendamentos, zero dor de cabeça",
-                lead: "Sua agenda trabalha por você enquanto você atende. O cliente marca sozinho e você só precisa aparecer no horário.",
+                subtitle: "RECURSOS PARA SEU SALÃO",
+                title: "Mais horários preenchidos no seu dia",
+                lead: "A agenda online e o caixa básico entram no plano Grátis. Equipe entra no Crescer, e comissões e lembretes no WhatsApp entram no Escalar.",
                 items: [
                     {
                         label: "AGENDA ONLINE",
+                        planNote: "Disponível no plano Grátis",
                         title: "Agenda no Instagram e WhatsApp",
                         description:
-                            "Seu link exclusivo deixa os horários livres visíveis 24h. O cliente marca o serviço em segundos, sem ligação.",
+                            "Seu link mostra os horários livres 24h. O cliente marca o serviço em segundos, sem ligação.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[240px] rounded-xl border border-brand-border text-xs">
                                 <div className="flex justify-between items-center mb-3 pb-2 border-b border-brand-gray dark:border-dark-border">
@@ -124,16 +136,16 @@ export default function SaloesEBarbeariasSegmentPage() {
                                 </div>
                                 <div className="space-y-2">
                                     <div className="flex items-center gap-3 bg-blue-50 dark:bg-blue-950/40 p-2 rounded-lg border border-blue-100 dark:border-blue-900/50">
-                                        <div className="text-[10px] font-bold text-blue-700 dark:text-blue-300">14:00</div>
+                                        <div className="text-[10px] font-bold text-blue-700 dark:text-blue-300">16:00</div>
                                         <div className="flex-1">
-                                            <div className="text-[10px] font-bold text-gray-900 dark:text-dark-heading">Corte Masculino</div>
-                                            <div className="text-[8px] text-gray-500 dark:text-dark-body">Cliente: Marcos</div>
+                                            <div className="text-[10px] font-bold text-gray-900 dark:text-dark-heading">Degradê + Sobrancelha</div>
+                                            <div className="text-[8px] text-gray-500 dark:text-dark-body">Cliente: Tiago</div>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-3 bg-brand-gray dark:bg-dark-border/40 p-2 rounded-lg border border-brand-border">
-                                        <div className="text-[10px] font-bold text-brand-inactive-text">15:00</div>
+                                        <div className="text-[10px] font-bold text-brand-inactive-text">17:00</div>
                                         <div className="flex-1">
-                                            <div className="text-[10px] font-bold text-brand-dark dark:text-dark-heading">Barba</div>
+                                            <div className="text-[10px] font-bold text-brand-dark dark:text-dark-heading">Barba completa</div>
                                             <div className="text-[8px] text-brand-green font-bold">Agendado</div>
                                         </div>
                                     </div>
@@ -142,14 +154,15 @@ export default function SaloesEBarbeariasSegmentPage() {
                         ),
                     },
                     {
-                        label: "CAIXA & ESTOQUE",
+                        label: "CAIXA E ESTOQUE",
+                        planNote: "Caixa básico no Grátis · Completo no Crescer",
                         title: "Venda de produtos no mesmo atendimento",
                         description:
-                            "Venda pomadas, shampoos e cosméticos no caixa, com baixa automática no estoque e tudo no fechamento do dia.",
+                            "Venda pomadas, shampoos e cosméticos no caixa, com baixa no estoque e fechamento do dia organizado.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[240px] rounded-xl border border-brand-border text-xs">
                                 <div className="flex justify-between items-center mb-3 pb-2 border-b border-brand-gray dark:border-dark-border">
-                                    <span className="text-[10px] font-bold text-brand-inactive-text uppercase">PDV</span>
+                                    <span className="text-[10px] font-bold text-brand-inactive-text uppercase">Caixa</span>
                                     <ShoppingBagIcon size={12} className="text-brand-inactive-text" />
                                 </div>
                                 <div className="flex gap-3 mb-3">
@@ -166,10 +179,11 @@ export default function SaloesEBarbeariasSegmentPage() {
                         ),
                     },
                     {
-                        label: "EQUIPE",
+                        label: "EQUIPE E COMISSÕES",
+                        planNote: "Equipe no Crescer · Comissões no Escalar",
                         title: "Comissão por profissional",
                         description:
-                            "Configure comissões diferentes por profissional ou por serviço. O fechamento financeiro do mês sai com 1 clique.",
+                            "Configure comissões por profissional ou serviço e veja o fechamento do mês sem conta manual.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[240px] rounded-xl border border-brand-border text-xs">
                                 <div className="flex justify-between items-center mb-3 pb-2 border-b border-brand-gray dark:border-dark-border">
@@ -202,19 +216,19 @@ export default function SaloesEBarbeariasSegmentPage() {
                         icon: <CalendarDays className="w-5 h-5 text-white" />,
                         title: "Menos faltas",
                         description:
-                            "Lembrete automático de agendamento no WhatsApp faz o cliente lembrar do horário e desmarcar com antecedência.",
+                            "No plano Escalar, lembretes automáticos no WhatsApp avisam o cliente antes do horário.",
                     },
                     {
                         icon: <Sparkles className="w-5 h-5 text-white" />,
                         title: "Cliente que volta",
                         description:
-                            "O histórico de atendimentos fica salvo. Em Sugestões & Oportunidades, a Dudit mostra clientes que não voltam há um tempo para você chamar de novo.",
+                            "O histórico de atendimentos fica salvo para você chamar quem não aparece há um tempo.",
                     },
                     {
                         icon: <Users className="w-5 h-5 text-white" />,
                         title: "Equipe organizada",
                         description:
-                            "Cada profissional vê apenas a própria agenda, com as próprias comissões e o próprio desempenho no mês.",
+                            "Cada profissional acessa a própria agenda e acompanha os próprios atendimentos no mês.",
                     },
                 ],
             }}

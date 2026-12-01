@@ -32,7 +32,7 @@ export default function BlogHeader({ isArticle = false, onBack, onShare }: BlogH
         return (
             <>
                 {/* Desktop Header - Hidden on tablet/mobile */}
-                <header className="hidden xl:sticky xl:top-0 xl:z-50 xl:w-full xl:border-b xl:border-white/10 xl:bg-brand-dark xl:dark:bg-dark-surface">
+                <header className="hidden xl:sticky xl:top-0 xl:z-50 xl:block xl:w-full xl:border-b xl:border-white/10 xl:bg-brand-dark xl:dark:bg-dark-surface">
                     <div className="mx-auto flex h-[68px] w-full max-w-[1400px] items-center justify-between gap-4 px-4 lg:px-2">
                         <Link href="/" prefetch={false} className="shrink-0 pt-1">
                             <img

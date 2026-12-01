@@ -12,15 +12,64 @@ import { getSponsoredAdsForSlot } from "@/app/actions/marketplace/ads"
 import type { SponsoredAd } from "@/lib/ads/types"
 import { cookies } from "next/headers"
 import { ESTADO_MAP } from "@/components/marketplace/explorar-constants"
+import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld"
+
+const homeJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "Organization",
+            "@id": "https://dudit.com.br/#organization",
+            name: "Dudit",
+            url: "https://dudit.com.br",
+            logo: "https://img.dudit.com.br/static/Icon.png",
+            description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios.",
+            areaServed: {
+                "@type": "Country",
+                name: "Brasil",
+            },
+            sameAs: [
+                "https://instagram.com/usedudit",
+                "https://twitter.com/usedudit",
+            ],
+            contactPoint: {
+                "@type": "ContactPoint",
+                contactType: "customer support",
+                email: "contato@dudit.com.br",
+                url: "https://dudit.com.br/institucional/contato",
+                availableLanguage: ["Portuguese"],
+            },
+        },
+        {
+            "@type": "WebSite",
+            "@id": "https://dudit.com.br/#website",
+            url: "https://dudit.com.br",
+            name: "Dudit",
+            description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios.",
+            publisher: {
+                "@id": "https://dudit.com.br/#organization",
+            },
+            inLanguage: "pt-BR",
+            potentialAction: {
+                "@type": "SearchAction",
+                target: {
+                    "@type": "EntryPoint",
+                    urlTemplate: "https://dudit.com.br/explorar?q={search_term_string}",
+                },
+                "query-input": "required name=search_term_string",
+            },
+        },
+    ],
+}
 
 export const metadata: Metadata = {
     title: {
         absolute: "Dudit | Comprou, Vendeu, Resolveu!",
     },
-    description: "Compre produtos, agende serviços e descubra lojas perto de você ou com envio para todo o Brasil. Para negócios: vitrine online e gestão com 0% de comissão.",
+    description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Compre perto de você ou receba em todo o Brasil.",
     openGraph: {
         title: "Dudit | Comprou, Vendeu, Resolveu!",
-        description: "Compre produtos, agende serviços e descubra lojas perto de você ou com envio para todo o Brasil. Para negócios: vitrine online e gestão com 0% de comissão.",
+        description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Compre perto de você ou receba em todo o Brasil.",
         url: "https://dudit.com.br",
         siteName: "Dudit",
         images: [
@@ -39,7 +88,7 @@ export const metadata: Metadata = {
         site: "@usedudit",
         creator: "@usedudit",
         title: "Dudit | Comprou, Vendeu, Resolveu!",
-        description: "Compre produtos, agende serviços e encontre lojas perto de você ou com envio para todo o Brasil.",
+        description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios.",
         images: ["https://dudit.com.br/og-image.png"],
     },
     alternates: {
@@ -252,6 +301,10 @@ export default async function HomePage() {
 
     return (
         <div className="bg-white min-h-screen font-sans text-brand-dark flex flex-col pt-[80px] lg:pt-[108px] dark:bg-dark-background dark:text-dark-heading overflow-x-clip">
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(homeJsonLd) }}
+            />
             <MarketplaceHeader currentView="home" userProfile={userProfile} cartCount={cartCount} />
 
             <main className="flex-grow flex flex-col">

@@ -14,33 +14,39 @@ const softwareSchema = {
     operatingSystem: "Web, Android, iOS",
     applicationCategory: "BusinessApplication",
     offers: {
-        "@type": "Offer",
-        price: "0",
+        "@type": "AggregateOffer",
+        lowPrice: "0.00",
+        highPrice: "49.90",
         priceCurrency: "BRL",
     },
-    description: "Vitrine online e canal de vendas com 0% de comissão para lojas de roupas e calçados, com integração a Tiny ERP e Bling — e grade de cor e tamanho, etiquetas com código de barras e PDV inclusos se precisar.",
+    description: "Catálogo na bio, grade de cor e tamanho, etiquetas com código de barras e integração com Tiny e Bling para lojas de roupas e calçados.",
+}
+
+const breadcrumbLd = {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Início", item: "https://dudit.com.br" },
+        { "@type": "ListItem", position: 2, name: "Segmentos", item: "https://dudit.com.br/institucional/segmentos" },
+        { "@type": "ListItem", position: 3, name: "Lojas de Roupas e Calçados", item: "https://dudit.com.br/segmentos/lojas-de-roupas-e-calcados" },
+    ],
 }
 
 const faqs = [
     {
-        question: "Já uso sistema (ERP) na minha loja de roupas. Preciso trocar para vender na Dudit?",
-        answer: "Não precisa trocar nada. Você pode usar a Dudit apenas como vitrine online, link na bio e mais um canal de vendas com 0% de comissão. Se você usa Tiny ERP ou Bling, pode conectar via integração nativa para sincronizar o estoque de cada tamanho e cor e enviar pedidos automaticamente. O PDV e o controle de estoque da Dudit ficam inclusos como opção caso você precise.",
+        question: "Já uso sistema na minha loja de roupas. Preciso trocar?",
+        answer: "Não precisa trocar de sistema. Você pode usar a Dudit só como vitrine online para vender mais, ou conectar Tiny e Bling a partir do plano Crescer para sincronizar estoque e pedidos.",
     },
     {
         question: "Como funciona o controle de grade de tamanhos e cores?",
-        answer: "No cadastro de produto, você adiciona um único item (ex: Vestido Canelado) e ativa as variações por Cor (Preto, Branco, Vermelho) e Tamanho (P, M, G, GG). O estoque de cada combinação é controlado de forma independente, evitando furos.",
+        answer: "A partir do plano Crescer, você cadastra um item e ativa variações por cor e tamanho (P, M, G ou numeração de calçados). O estoque de cada combinação é controlado separado.",
     },
     {
         question: "Posso imprimir etiquetas com código de barras para colar nas roupas?",
-        answer: "Sim! A Dudit gera etiquetas térmicas padrão ou em folhas A4 com o nome da loja, preço, variação (ex: M - Preto) e código de barras legível por qualquer leitor ou câmera de celular.",
+        answer: "Sim. A Dudit gera etiquetas térmicas ou em folha A4 com o nome da loja, preço, variação e código de barras.",
     },
     {
-        question: "Como funciona a vitrine online para colocar na bio do Instagram?",
-        answer: "Sua loja ganha um link público limpo com todas as fotos, tamanhos disponíveis e preços. As clientes escolhem o que querem e o pedido chega pronto no seu WhatsApp com endereço e itens somados.",
-    },
-    {
-        question: "O PDV de balcão funciona no celular ou precisa de computador?",
-        answer: "Funciona tanto no celular quanto no tablet ou notebook. Você pode usar a câmera do próprio celular para ler o código de barras da peça na hora de passar a venda.",
+        question: "O caixa funciona no celular ou precisa de computador?",
+        answer: "Funciona no celular, tablet ou computador. Você pode usar a câmera do próprio celular para ler o código de barras da peça na hora da venda.",
     },
 ]
 
@@ -59,21 +65,22 @@ const faqLd = {
 
 const schema = {
     "@context": "https://schema.org",
-    "@graph": [softwareSchema, faqLd],
+    "@graph": [softwareSchema, breadcrumbLd, faqLd],
 }
 
 export default function LojasDeRoupasSegmentPage() {
     return (
         <SegmentLanding
             schema={schema}
-            badge={{ text: "Especial para Lojas de Roupas e Calçados", icon: <ShoppingBagIcon /> }}
+            badge={{ text: "Lojas de Roupas e Calçados", icon: <ShoppingBagIcon /> }}
             title={
                 <>
-                    Mais um canal de vendas para sua loja de roupas{" "}
-                    <span className="text-brand-green">com 0% de comissão.</span>
+                    Vitrine na bio e grade de tamanhos{" "}
+                    <span className="text-brand-green">com 0% de comissão*</span>
                 </>
             }
-            description="Venda no link da bio, no WhatsApp e para todo o Brasil sem precisar trocar o sistema que você já usa. Conecte Tiny ERP ou Bling — e, se ainda não tiver ERP, grade de cor e tamanho, etiquetas e PDV já vêm inclusos."
+            description="Venda pelo link na bio e no WhatsApp. Se precisar, organize grade de cor e tamanho, etiquetas e caixa no mesmo lugar."
+            heroFootnote="*Em pagamentos online, valem apenas as taxas do meio de pagamento."
             heroMockup={
                 <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border rounded-xl p-6 sm:p-8 shadow-xl relative w-full max-w-[380px]">
                     <div className="bg-white dark:bg-dark-surface rounded-2xl p-6 border border-gray-100 dark:border-dark-border shadow-sm space-y-4">
@@ -113,15 +120,16 @@ export default function LojasDeRoupasSegmentPage() {
                 </div>
             }
             features={{
-                subtitle: "VITRINE + INTEGRAÇÃO (OU ERP INCLUSO)",
-                title: "Venda mais peças sem mudar o jeito que sua loja opera",
-                lead: "Use a Dudit como mais uma vitrine sem comissão, integre com seu ERP atual ou aproveite grade e etiquetas inclusas.",
+                subtitle: "RECURSOS PARA SUA LOJA",
+                title: "Da vitrine na bio ao controle de grade",
+                lead: "Comece pela vitrine no plano Grátis. Grade de variações, trocas e Tiny ou Bling entram no Crescer, e frete pelos Correios entra no Escalar.",
                 items: [
                     {
-                        label: "CATÁLOGO NA BIO DO INSTAGRAM",
-                        title: "Vitrine digital para suas clientes comprarem no WhatsApp",
+                        label: "CATÁLOGO NA BIO",
+                        planNote: "Disponível no plano Grátis",
+                        title: "Vitrine digital para pedidos no WhatsApp",
                         description:
-                            "Suas clientes navegam pelas peças organizadas por categoria, escolhem o tamanho e a cor e compram com entrega local ou envio nacional — com 0% de comissão da Dudit.",
+                            "Suas clientes escolhem as peças, tamanhos e cores e enviam o pedido montado no WhatsApp ou pelo site.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface rounded-xl p-5 border border-gray-100 dark:border-dark-border shadow-sm space-y-2 text-xs">
                                 <div className="flex justify-between items-center py-1 border-b border-gray-100 dark:border-dark-border">
@@ -129,7 +137,7 @@ export default function LojasDeRoupasSegmentPage() {
                                     <span className="text-brand-green font-bold">24 peças</span>
                                 </div>
                                 <div className="flex justify-between items-center py-1">
-                                    <span>Bolsas & Calçados</span>
+                                    <span>Bolsas &amp; Calçados</span>
                                     <span className="text-brand-green font-bold">18 modelos</span>
                                 </div>
                             </div>
@@ -137,9 +145,10 @@ export default function LojasDeRoupasSegmentPage() {
                     },
                     {
                         label: "GRADE DE CORES E TAMANHOS",
-                        title: "Acabe com a confusão de cadastrar a mesma peça 10 vezes",
+                        planNote: "A partir do plano Crescer",
+                        title: "Controle tamanhos e cores sem planilha",
                         description:
-                            "Crie grades completas com tamanhos (P, M, G, calçados do 34 ao 44) e cores em segundos. Veja em tempo real quais tamanhos estão acabando.",
+                            "Cadastre uma peça e controle P, M, G, numeração de calçados e cores em um só lugar, sem cadastrar o mesmo produto várias vezes.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface rounded-xl p-5 border border-gray-100 dark:border-dark-border shadow-sm space-y-3">
                                 <div className="flex items-center gap-2 text-xs font-bold text-brand-dark dark:text-dark-heading">
@@ -157,12 +166,13 @@ export default function LojasDeRoupasSegmentPage() {
                     },
                     {
                         label: "ETIQUETAS COM CÓDIGO DE BARRAS",
-                        title: "Imprima etiquetas para roupas e caixas com 1 clique",
+                        planNote: "Disponível no plano Grátis",
+                        title: "Imprima etiquetas para peças e caixas",
                         description:
-                            "Gere etiquetas térmicas prontas para impressão com o nome da loja, preço e código de barras legível por qualquer leitor.",
+                            "Gere etiquetas térmicas ou em folha A4 com o nome da loja, preço e código de barras legível no caixa.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface rounded-xl p-5 border border-gray-100 dark:border-dark-border shadow-sm space-y-2 text-center">
-                                <span className="text-[11px] font-bold text-brand-dark dark:text-dark-heading block">Dudit Boutique</span>
+                                <span className="text-[11px] font-bold text-brand-dark dark:text-dark-heading block">Moda Exemplo</span>
                                 <div className="bg-gray-100 dark:bg-dark-border/40 p-2 rounded flex justify-center items-center">
                                     <Barcode className="w-28 h-8 text-brand-dark dark:text-dark-heading" />
                                 </div>
@@ -174,22 +184,22 @@ export default function LojasDeRoupasSegmentPage() {
             }}
             benefits={{
                 subtitle: "VANTAGENS PARA SUA LOJA",
-                title: "Sem comissão por venda e sem obrigação de trocar de sistema",
+                title: "Mais organização no balcão e 0% de comissão",
                 items: [
                     {
                         icon: <MoneyIcon className="w-5 h-5 text-brand-green" />,
-                        title: "0% de comissão por venda",
-                        description: "Venda na loja física, na sua cidade ou envie para todo o Brasil sem pagar porcentagem sobre suas peças.",
+                        title: "Entrega local e envio nacional",
+                        description: "Atenda por retirada no plano Grátis, configure entregas locais no Crescer e envie pelos Correios no Escalar.",
                     },
                     {
                         icon: <CheckCircle2 className="w-5 h-5 text-brand-green" />,
-                        title: "Não precisa trocar de sistema",
-                        description: "Já usa Tiny ERP, Bling ou outro sistema no balcão? Continue usando normalmente e some a Dudit como mais um canal de vendas.",
+                        title: "Integra com Tiny e Bling",
+                        description: "Já usa Tiny ou Bling na loja? Conecte a partir do plano Crescer para sincronizar estoque e pedidos sem retrabalho.",
                     },
                     {
                         icon: <Tag className="w-5 h-5 text-brand-green" />,
-                        title: "PDV, grade e trocas de bônus",
-                        description: "Ainda não usa ERP ou quer simplificar? PDV de balcão, controle de grade por tamanho/cor e registro de trocas já vêm inclusos sem custo extra.",
+                        title: "Caixa, trocas e devoluções",
+                        description: "Passe vendas no caixa pelo celular e registre trocas de tamanho com retorno automático ao estoque (a partir do Crescer).",
                     },
                 ],
             }}

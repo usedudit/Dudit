@@ -16,11 +16,21 @@ const softwareSchema = {
     operatingSystem: "Web, Android, iOS",
     applicationCategory: "BusinessApplication",
     offers: {
-        "@type": "Offer",
-        price: "0",
+        "@type": "AggregateOffer",
+        lowPrice: "0.00",
+        highPrice: "49.90",
         priceCurrency: "BRL",
     },
-    description: "Cardápio digital na bio do Instagram, pedidos organizados no WhatsApp com 0% de comissão, complementos e controle de entregas para confeitarias e alimentação.",
+    description: "Cardápio digital na bio, pedidos organizados no WhatsApp com 0% de comissão, sabores, adicionais e entregas locais.",
+}
+
+const breadcrumbLd = {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Início", item: "https://dudit.com.br" },
+        { "@type": "ListItem", position: 2, name: "Segmentos", item: "https://dudit.com.br/institucional/segmentos" },
+        { "@type": "ListItem", position: 3, name: "Confeitarias e Alimentação", item: "https://dudit.com.br/segmentos/confeitarias-e-alimentacao" },
+    ],
 }
 
 const faqs = [
@@ -57,21 +67,22 @@ const faqLd = {
 
 const schema = {
     "@context": "https://schema.org",
-    "@graph": [softwareSchema, faqLd],
+    "@graph": [softwareSchema, breadcrumbLd, faqLd],
 }
 
 export default function ConfeitariasEAlimentacaoSegmentPage() {
     return (
         <SegmentLanding
             schema={schema}
-            badge={{ text: "Especial para Confeitarias, Doces e Marmitas", icon: <ShoppingBagIcon /> }}
+            badge={{ text: "Confeitarias, Doces e Marmitas", icon: <ShoppingBagIcon /> }}
             title={
                 <>
-                    Receba pedidos prontos no WhatsApp{" "}
-                    <span className="text-brand-green">com 0% de comissão.</span>
+                    Pedidos prontos no WhatsApp{" "}
+                    <span className="text-brand-green">com 0% de comissão*</span>
                 </>
             }
-            description="Pare de pagar taxas de até 27% para aplicativos de delivery. Crie seu cardápio digital limpo, receba pedidos com adicionais e endereço somados direto no seu celular."
+            description="Crie seu cardápio digital na bio e receba encomendas com sabores, adicionais e endereço somados direto no seu celular."
+            heroFootnote="*Em pagamentos online, valem apenas as taxas do meio de pagamento."
             heroMockup={
                 <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border rounded-xl p-6 sm:p-8 shadow-xl relative w-full max-w-[380px]">
                     <div className="bg-white dark:bg-dark-surface rounded-2xl p-6 border border-gray-100 dark:border-dark-border shadow-sm space-y-4">
@@ -96,21 +107,22 @@ export default function ConfeitariasEAlimentacaoSegmentPage() {
                         </div>
 
                         <div className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-[11px] p-2.5 rounded-lg font-medium text-center">
-                            ✓ Comissão da Dudit: <strong>R$ 0,00 (o valor do pedido é seu)</strong>
+                            ✓ Pedido pronto para produzir
                         </div>
                     </div>
                 </div>
             }
             features={{
-                subtitle: "RECURSOS NATIVOS",
-                title: "Mais encomendas, sem mensagens perdidas",
-                lead: "Seu cardápio trabalha pela internet enquanto você produz. O pedido chega completo, com variações, adicionais e endereço.",
+                subtitle: "RECURSOS PARA SUA COZINHA",
+                title: "Mais encomendas, sem mensagem perdida",
+                lead: "O cardápio digital e o caixa básico entram no plano Grátis. Adicionais, pagamento online e entregas locais entram a partir do Crescer.",
                 items: [
                     {
                         label: "CARDÁPIO DIGITAL",
+                        planNote: "Cardápio no Grátis · Adicionais no Crescer",
                         title: "Cardápio digital na bio",
                         description:
-                            "Seus clientes navegam pelas fotos, escolhem tamanho, recheio e adicionais, e o pedido chega pronto no WhatsApp.",
+                            "Seus clientes veem fotos, escolhem tamanho, recheio e adicionais, e o pedido chega pronto no WhatsApp.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[240px] rounded-xl border border-brand-border text-xs">
                                 <div className="flex justify-between items-center mb-3 pb-2 border-b border-brand-gray dark:border-dark-border">
@@ -136,41 +148,39 @@ export default function ConfeitariasEAlimentacaoSegmentPage() {
                         ),
                     },
                     {
-                        label: "SEM COMISSÃO",
-                        title: "Zero porcentagem por venda",
+                        label: "MENSALIDADE FIXA",
+                        planNote: "0% de comissão em todos os planos",
+                        title: "Sem porcentagem por pedido",
                         description:
-                        "Apps de entrega ficam com até um terço do seu faturamento. Na Dudit você paga um valor fixo e fica com o resto.",
+                            "Na Dudit você paga uma mensalidade fixa a partir de R$ 0 e não divide cada encomenda por comissão.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[240px] rounded-xl border border-brand-border text-xs">
                                 <div className="flex justify-between items-center mb-3 pb-2 border-b border-brand-gray dark:border-dark-border">
-                                    <span className="text-[10px] font-bold text-brand-inactive-text uppercase">Comparativo</span>
+                                    <span className="text-[10px] font-bold text-brand-inactive-text uppercase">Modelo Dudit</span>
                                     <MoneyIcon size={12} className="text-brand-inactive-text" />
                                 </div>
                                 <div className="space-y-1.5 mb-3">
-                                    <div className="flex justify-between items-center bg-brand-gray dark:bg-dark-border/40 p-2 rounded">
-                                        <span className="text-[10px] text-brand-dark dark:text-dark-heading">App de delivery</span>
-                                        <span className="text-[10px] font-bold text-brand-red">-27%</span>
-                                    </div>
-                                    <div className="flex justify-between items-center bg-brand-gray dark:bg-dark-border/40 p-2 rounded">
-                                        <span className="text-[10px] text-brand-dark dark:text-dark-heading">Marketplace</span>
-                                        <span className="text-[10px] font-bold text-brand-red">-18%</span>
-                                    </div>
                                     <div className="flex justify-between items-center bg-brand-green/10 p-2 rounded">
-                                        <span className="text-[10px] font-bold text-brand-green">Dudit</span>
+                                        <span className="text-[10px] font-bold text-brand-green">Comissão Dudit</span>
                                         <span className="text-[10px] font-bold text-brand-green">0%</span>
+                                    </div>
+                                    <div className="flex justify-between items-center bg-brand-gray dark:bg-dark-border/40 p-2 rounded">
+                                        <span className="text-[10px] text-brand-dark dark:text-dark-heading">Plano inicial</span>
+                                        <span className="text-[10px] font-bold text-brand-dark dark:text-dark-heading">R$ 0/mês</span>
                                     </div>
                                 </div>
                                 <div className="text-[9px] text-brand-inactive-text text-center">
-                                    Todo o valor do pedido é seu
+                                    *Taxas apenas no checkout online
                                 </div>
                             </div>
                         ),
                     },
                     {
-                        label: "GESTÃO OPCIONAL INCLUSA",
-                        title: "Balcão e encomendas (se precisar)",
+                        label: "CAIXA E ENCOMENDAS",
+                        planNote: "Caixa básico no Grátis · Completo no Crescer",
+                        title: "Balcão e encomendas juntos",
                         description:
-                            "Se já tem controle próprio, use só o cardápio digital. E se quiser juntar balcão, encomendas e fechamento do dia no mesmo lugar, o PDV já vem incluso.",
+                            "Se já tem seu controle, use só o cardápio. Quando quiser juntar balcão e encomendas, o caixa está aqui.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[240px] rounded-xl border border-brand-border text-xs">
                                 <div className="flex justify-between items-center mb-3 pb-2 border-b border-brand-gray dark:border-dark-border">

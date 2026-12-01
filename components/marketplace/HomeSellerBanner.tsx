@@ -14,18 +14,20 @@ export function HomeSellerBanner() {
                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] sm:w-[600px] sm:h-[600px] lg:w-[750px] lg:h-[750px] border border-white rounded-full" />
                     </div>
 
-                    {/* Texto + Botão */}
                     <div className="flex-1 text-center md:text-left relative z-10">
                         <h2 className="text-2xl md:text-[32px] font-black text-white mb-3 leading-tight">
-                            Pronto para vender na sua cidade e em todo o Brasil?
+                            Coloque sua loja no ar hoje
                         </h2>
-                        <p className="text-white/70 text-base md:text-lg leading-relaxed mb-6">
-                            Crie sua vitrine em minutos — sem precisar trocar seu sistema atual — receba pedidos pelo WhatsApp ou direto na Dudit e venda com 0% de comissão. Sem taxas por pedido ou surpresas no fim do mês.
+                        <p className="text-white/80 text-base md:text-lg leading-relaxed mb-3">
+                            Crie sua vitrine em minutos, coloque o link na bio e receba pedidos organizados no WhatsApp com 0% de comissão*.
+                        </p>
+                        <p className="text-white/70 text-sm mb-6">
+                            *Em pagamentos online, valem apenas as taxas do meio de pagamento.
                         </p>
                         <div className="flex flex-wrap items-center gap-3 justify-center md:justify-start">
                             <Button asChild className="h-11">
                                 <Link href="/auth/login?mode=partner" prefetch={false}>
-                                    Começar grátis
+                                    Criar minha loja
                                 </Link>
                             </Button>
                         </div>

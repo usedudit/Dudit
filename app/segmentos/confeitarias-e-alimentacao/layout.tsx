@@ -1,40 +1,26 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-    title: "Sistema para Confeitarias, Docerias e Marmitarias: Pedidos sem Taxa | Dudit",
-    description: "Receba encomendas pelo WhatsApp, controle produtos e estoque, organize entregas e tenha um catálogo online com 0% de comissão por venda.",
+    title: {
+        absolute: "Cardápio Digital no WhatsApp para Confeitarias | Dudit",
+    },
+    description: "Monte seu cardápio digital na bio com sabores, tamanhos e adicionais e receba pedidos prontos no WhatsApp com 0% de comissão.",
     openGraph: {
-        title: "Sistema para Confeitarias e Pequena Alimentação | Dudit",
-        description: "Catálogo digital, encomendas pelo WhatsApp, controle de produtos e entregas sem comissões altas de aplicativos.",
+        title: "Cardápio Digital no WhatsApp para Confeitarias | Dudit",
+        description: "Cardápio digital com sabores, tamanhos e adicionais para pedidos organizados no WhatsApp com 0% de comissão.",
         url: "https://dudit.com.br/segmentos/confeitarias-e-alimentacao",
         siteName: "Dudit",
-        images: [
-            {
-                url: "https://dudit.com.br/og-image.png",
-                width: 1200,
-                height: 630,
-                alt: "Sistema Dudit para Confeitarias e Alimentação",
-            },
-        ],
         locale: "pt_BR",
         type: "website",
     },
     twitter: {
         card: "summary_large_image",
-        title: "Sistema para Confeitarias e Pequena Alimentação | Dudit",
-        description: "Catálogo de encomendas, controle de estoque e vendas sem comissão.",
-        images: ["https://dudit.com.br/og-image.png"],
+        title: "Cardápio Digital no WhatsApp para Confeitarias | Dudit",
+        description: "Cardápio digital na bio e pedidos no WhatsApp com 0% de comissão.",
     },
-    alternates: {
-        canonical: "https://dudit.com.br/segmentos/confeitarias-e-alimentacao",
-    },
+    alternates: { canonical: "https://dudit.com.br/segmentos/confeitarias-e-alimentacao" },
 };
 
-export default function ConfeitariasEAlimentacaoLayout({
-    children,
-}: {
-    children: React.ReactNode;
-}) {
+export default function ConfeitariasEAlimentacaoLayout({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
 }
-

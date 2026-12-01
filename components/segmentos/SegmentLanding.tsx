@@ -18,6 +18,7 @@ import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld"
 
 export interface SegmentFeature {
     label: string
+    planNote?: string
     title: string
     description: string
     mockup: React.ReactNode
@@ -39,6 +40,7 @@ interface SegmentLandingProps {
     badge: { text: string; icon: React.ReactElement<{ className?: string }> }
     title: React.ReactNode
     description: string
+    heroFootnote?: string
     heroMockup: React.ReactNode
     features: {
         subtitle: string
@@ -58,14 +60,15 @@ interface SegmentLandingProps {
     }
 }
 
-const DEFAULT_PRIMARY_CTA = { label: "Começar Gratuitamente", href: "/auth/login?mode=partner" }
-const DEFAULT_SECONDARY_CTA = { label: "Ver Planos", href: "/institucional/planos" }
+const DEFAULT_PRIMARY_CTA = { label: "Criar minha loja", href: "/auth/login?mode=partner" }
+const DEFAULT_SECONDARY_CTA = { label: "Ver planos", href: "/institucional/planos" }
 
 export default function SegmentLanding({
     schema,
     badge,
     title,
     description,
+    heroFootnote,
     heroMockup,
     features,
     benefits,
@@ -108,7 +111,7 @@ export default function SegmentLanding({
                                     {badge.text}
                                 </Badge>
 
-                                <h1 className="text-5xl font-bold text-brand-dark dark:text-dark-heading mb-6 leading-tight">
+                                <h1 className="text-4xl md:text-5xl font-bold text-brand-dark dark:text-dark-heading mb-6 leading-tight">
                                     {title}
                                 </h1>
 
@@ -128,14 +131,23 @@ export default function SegmentLanding({
                                         </Link>
                                     </Button>
                                 </div>
+                                {heroFootnote && (
+                                    <p className="text-sm text-brand-dark/80 dark:text-dark-body mt-4">
+                                        {heroFootnote}
+                                    </p>
+                                )}
                             </motion.div>
 
                             <motion.div
                                 initial={{ opacity: 0, x: 50 }}
                                 animate={{ opacity: 1, x: 0 }}
                                 transition={{ duration: 0.8, delay: 0.2 }}
-                                className="relative flex items-center justify-center"
+                                aria-hidden="true"
+                                className="relative flex flex-col items-center justify-center"
                             >
+                                <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-inactive-text mb-2">
+                                    Exemplo ilustrativo
+                                </span>
                                 <div className="relative z-10 w-full flex items-center justify-center">
                                     {heroMockup}
                                 </div>
@@ -162,12 +174,17 @@ export default function SegmentLanding({
                                     viewport={{ once: true }}
                                     className="group flex flex-col justify-between"
                                 >
-                                    <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border h-64 rounded-xl overflow-hidden relative p-6 flex items-center justify-center">
+                                    <div aria-hidden="true" className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border h-64 rounded-xl overflow-hidden relative p-6 flex items-center justify-center">
                                         {feature.mockup}
                                     </div>
                                     <div className="pt-5">
                                         <span className="text-xs font-bold text-brand-green block mb-1">{feature.label}</span>
-                                        <h4 className="text-lg font-bold text-brand-dark dark:text-dark-heading mb-1">{feature.title}</h4>
+                                        {feature.planNote && (
+                                            <span className="text-[11px] font-semibold text-brand-inactive-text block mb-1.5">
+                                                {feature.planNote}
+                                            </span>
+                                        )}
+                                        <h3 className="text-lg font-bold text-brand-dark dark:text-dark-heading mb-1">{feature.title}</h3>
                                         <p className="text-brand-inactive-text text-sm leading-relaxed">{feature.description}</p>
                                     </div>
                                 </motion.div>
@@ -195,7 +212,7 @@ export default function SegmentLanding({
                                         <div className="w-10 h-10 bg-brand-dark rounded-full flex items-center justify-center shrink-0">
                                             {item.icon}
                                         </div>
-                                        <h4 className="text-lg font-bold text-brand-dark dark:text-dark-heading">{item.title}</h4>
+                                        <h3 className="text-lg font-bold text-brand-dark dark:text-dark-heading">{item.title}</h3>
                                     </div>
                                     <p className="text-brand-inactive-text text-sm leading-relaxed">
                                         {item.description}
@@ -206,7 +223,16 @@ export default function SegmentLanding({
                     </div>
                 </section>
 
-                <FaqSection title={faq.title} description={faq.description} items={faq.items} />
+                <FaqSection
+                    title={faq.title}
+                    description={faq.description}
+                    items={faq.items}
+                    footerLinks={[
+                        { label: "Ver planos e preços", href: "/institucional/planos" },
+                        { label: "Ver todos os segmentos", href: "/institucional/segmentos" },
+                        { label: "Abrir Central de Ajuda", href: "/ajuda" },
+                    ]}
+                />
 
                 <CTA onNavigate={onNavigate} />
             </main>

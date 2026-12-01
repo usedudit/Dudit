@@ -1,7 +1,6 @@
 import type React from "react"
 import type { Metadata, Viewport } from "next"
 import { Plus_Jakarta_Sans, Libre_Barcode_128_Text } from "next/font/google"
-import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld"
 import { headers } from "next/headers"
 import "./globals.css"
 import { SupabaseProvider } from "@/providers/supabase-provider"
@@ -54,7 +53,7 @@ export const metadata: Metadata = {
         template: "%s | Dudit",
     },
     description:
-        "Compre produtos, agende serviços e encontre lojas perto de você ou no Brasil inteiro. Para negócios: mais um canal de vendas com 0% de comissão, vitrine online, agenda, OS e integração com Tiny ERP e Bling.",
+        "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Compre perto de você ou venda com 0% de comissão.",
     authors: [{ name: "Dudit" }],
     creator: "Dudit",
     publisher: "Dudit",
@@ -76,7 +75,7 @@ export const metadata: Metadata = {
         siteName: "Dudit",
         title: "Dudit | Comprou, Vendeu, Resolveu!",
         description:
-            "Compre produtos, agende serviços e descubra lojas perto de você ou com envio nacional. Para negócios: mais um canal de vendas com 0% de comissão, sem precisar trocar de sistema.",
+            "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Compre perto de você ou venda com 0% de comissão.",
         images: [
             {
                 url: "https://dudit.com.br/og-image.png",
@@ -92,7 +91,7 @@ export const metadata: Metadata = {
         creator: "@usedudit",
         title: "Dudit | Comprou, Vendeu, Resolveu!",
         description:
-            "Compre produtos, agende serviços e descubra lojas perto de você ou com envio nacional. Para negócios: mais um canal de vendas com 0% de comissão, sem precisar trocar de sistema.",
+            "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Compre perto de você ou venda com 0% de comissão.",
         images: ["https://dudit.com.br/og-image.png"],
     },
     verification: {
@@ -121,161 +120,6 @@ export const metadata: Metadata = {
         "mobile-web-app-capable": "yes",
         "msapplication-TileColor": "#09211b",
     },
-}
-
-const jsonLd = {
-    "@context": "https://schema.org",
-    "@graph": [
-        {
-            "@type": "Organization",
-            "@id": "https://dudit.com.br/#organization",
-            name: "Dudit",
-            alternateName: ["Dudit Plataforma", "Dudit Brasil"],
-            url: "https://dudit.com.br",
-            logo: "https://img.dudit.com.br/static/Icon.png",
-            description:
-                "A Dudit é uma plataforma brasileira que une marketplace e vitrine online com 0% de comissão (local e nacional) à integração com ERPs como Tiny e Bling, além de ferramentas opcionais de agenda, ordens de serviço, orçamentos e gestão comercial (PDV, estoque e financeiro).",
-            areaServed: {
-                "@type": "Country",
-                name: "Brasil",
-            },
-            knowsAbout: [
-                "Marketplace de Produtos e Serviços Locais e Nacionais",
-                "Compras Online com Retirada, Entrega Local e Frete Nacional",
-                "Descoberta de Lojas e Prestadores de Serviços por Cidade",
-                "Agendamento Online de Serviços",
-                "Sistema de Gestão Comercial (ERP)",
-                "Integração com Tiny ERP e Bling",
-                "Sincronização de Estoque e Pedidos via ERP",
-                "PDV Frente de Caixa",
-                "Vendas Online com Envio Nacional",
-                "Integração Logística e Fretes com Transportadoras e Correios",
-                "Catálogo Digital sem Comissão",
-                "Controle de Estoque e Variações",
-                "Ordens de Serviço e Orçamentos",
-                "Controle Financeiro e Fechamento de Caixa",
-            ],
-            sameAs: [
-                "https://instagram.com/usedudit",
-                "https://x.com/usedudit"
-            ],
-            contactPoint: {
-                "@type": "ContactPoint",
-                contactType: "customer support",
-                availableLanguage: ["Portuguese"],
-            },
-            address: {
-                "@type": "PostalAddress",
-                addressCountry: "BR",
-            },
-        },
-        {
-            "@type": "WebSite",
-            "@id": "https://dudit.com.br/#website",
-            url: "https://dudit.com.br",
-            name: "Dudit",
-            alternateName: ["Dudit Plataforma", "Dudit Brasil"],
-            description:
-                "Marketplace para comprar produtos, agendar serviços e encontrar lojas perto de você ou no Brasil inteiro, além de mais um canal de vendas com 0% de comissão para negócios — sem precisar trocar de sistema.",
-            publisher: {
-                "@id": "https://dudit.com.br/#organization",
-            },
-            inLanguage: "pt-BR",
-            potentialAction: {
-                "@type": "SearchAction",
-                target: {
-                    "@type": "EntryPoint",
-                    urlTemplate:
-                        "https://dudit.com.br/explorar?q={search_term_string}",
-                },
-                "query-input": "required name=search_term_string",
-            },
-        },
-        {
-            "@type": "SoftwareApplication",
-            "@id": "https://dudit.com.br/#software",
-            name: "Dudit - Marketplace, Vitrine Online e Gestão Opcional",
-            applicationCategory: "BusinessApplication, CommerceApplication",
-            operatingSystem: "Web, Android, iOS",
-            description:
-                "Canal de vendas e marketplace com 0% de comissão para vendas locais e envio nacional, com integração nativa a Tiny ERP e Bling para quem já tem sistema, além de agendamento online, ordens de serviço, orçamentos e gestão comercial opcional (PDV, estoque e financeiro).",
-            url: "https://dudit.com.br",
-            offers: {
-                "@type": "Offer",
-                price: "0",
-                priceCurrency: "BRL",
-                description: "Plano gratuito disponível. Planos pagos a partir de R$ 29,90/mês com 0% de comissão por venda.",
-            },
-            featureList: [
-                "0% de comissão por venda (o valor da venda fica com o comerciante)",
-                "Integração nativa com Tiny ERP e Bling para sincronização de estoque e envio automático de pedidos",
-                "Envios para todo o Brasil via transportadoras e Correios integrados",
-                "Vendas locais com entrega própria, retirada no balcão ou motoboy",
-                "PDV balcão para frente de caixa e vendas presenciais",
-                "Catálogo digital e pedidos integrados ao WhatsApp",
-                "Gestão de estoque com grade de variações (cor, tamanho e atributos)",
-                "Ordens de serviço (OS) com fotos, orçamentos e aprovação digital",
-                "Agendamento online de horários e serviços para clientes",
-                "Controle financeiro, fechamento de caixa e relatórios operacionais",
-            ],
-        },
-        {
-            "@type": "ItemList",
-            "@id": "https://dudit.com.br/#navigation",
-            name: "Navegação Principal Dudit",
-            itemListElement: [
-                {
-                    "@type": "SiteNavigationElement",
-                    position: 1,
-                    name: "Explorar Produtos e Lojas",
-                    description: "Encontre produtos e lojas que entregam na sua cidade ou em todo o Brasil",
-                    url: "https://dudit.com.br/explorar",
-                },
-                {
-                    "@type": "SiteNavigationElement",
-                    position: 2,
-                    name: "Planos com 0% de Comissão",
-                    description: "Planos acessíveis sem cobrança de porcentagem sobre as vendas",
-                    url: "https://dudit.com.br/institucional/planos",
-                },
-                {
-                    "@type": "SiteNavigationElement",
-                    position: 3,
-                    name: "Segmentos Atendidos",
-                    description: "Soluções para roupas, alimentação, oficinas, salões e autônomos",
-                    url: "https://dudit.com.br/institucional/segmentos",
-                },
-                {
-                    "@type": "SiteNavigationElement",
-                    position: 4,
-                    name: "Ferramentas e Calculadoras",
-                    description: "Calculadoras gratuitas de taxas de marketplace, markup e margem",
-                    url: "https://dudit.com.br/ferramentas",
-                },
-                {
-                    "@type": "SiteNavigationElement",
-                    position: 5,
-                    name: "Sobre a Dudit",
-                    description: "Conheça nossa história e modelo de gestão e vendas sem comissão",
-                    url: "https://dudit.com.br/institucional/sobre",
-                },
-                {
-                    "@type": "SiteNavigationElement",
-                    position: 6,
-                    name: "Central de Ajuda",
-                    description: "Tutoriais e suporte passo a passo para lojistas e clientes",
-                    url: "https://dudit.com.br/ajuda",
-                },
-                {
-                    "@type": "SiteNavigationElement",
-                    position: 7,
-                    name: "Blog do Dino",
-                    description: "Dicas práticas de vendas, finanças, segurança e gestão para pequenos negócios",
-                    url: "https://dudit.com.br/blog",
-                },
-            ],
-        },
-    ],
 }
 
 export default async function RootLayout({
@@ -325,15 +169,6 @@ export default async function RootLayout({
 
     return (
         <html lang="pt-BR" suppressHydrationWarning className={`${plusJakartaSans.variable} ${libreBarcode.variable}`}>
-            <head>
-                <script
-                    type="application/ld+json"
-                    dangerouslySetInnerHTML={{
-                        __html: safeJsonLdStringify(jsonLd),
-                    }}
-                />
-            </head>
-
             <body className="font-sans overflow-x-clip">
                 <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
                     <PostHogProvider>

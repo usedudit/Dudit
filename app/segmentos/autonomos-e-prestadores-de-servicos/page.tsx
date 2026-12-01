@@ -17,11 +17,21 @@ const softwareSchema = {
     operatingSystem: "Web, Android, iOS",
     applicationCategory: "BusinessApplication",
     offers: {
-        "@type": "Offer",
-        price: "0",
+        "@type": "AggregateOffer",
+        lowPrice: "0.00",
+        highPrice: "49.90",
         priceCurrency: "BRL",
     },
-    description: "Sistema para autônomos e prestadores de serviços: vitrine online, orçamentos em PDF com aprovação, agenda de atendimentos, histórico de clientes e financeiro em um só lugar.",
+    description: "Vitrine de serviços, orçamentos em PDF, agenda online e controle de clientes para autônomos e prestadores de serviços.",
+}
+
+const breadcrumbLd = {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Início", item: "https://dudit.com.br" },
+        { "@type": "ListItem", position: 2, name: "Segmentos", item: "https://dudit.com.br/institucional/segmentos" },
+        { "@type": "ListItem", position: 3, name: "Autônomos e Prestadores de Serviços", item: "https://dudit.com.br/segmentos/autonomos-e-prestadores-de-servicos" },
+    ],
 }
 
 const faqs = [
@@ -62,21 +72,22 @@ const faqLd = {
 
 const schema = {
     "@context": "https://schema.org",
-    "@graph": [softwareSchema, faqLd],
+    "@graph": [softwareSchema, breadcrumbLd, faqLd],
 }
 
 export default function AutonomosEPrestadoresSegmentPage() {
     return (
         <SegmentLanding
             schema={schema}
-            badge={{ text: "Especial para Autônomos e Prestadores de Serviços", icon: <BriefcaseIcon /> }}
+            badge={{ text: "Autônomos e Prestadores de Serviços", icon: <BriefcaseIcon /> }}
             title={
                 <>
-                    Seus serviços organizados{" "}
-                    <span className="text-brand-green">e seus clientes em todo o Brasil.</span>
+                    Orçamentos e agenda online{" "}
+                    <span className="text-brand-green">com 0% de comissão*</span>
                 </>
             }
-            description="Crie sua vitrine de serviços, envie orçamentos em PDF, organize a agenda e acompanhe seus clientes. Na Dudit, o valor do serviço é seu."
+            description="Monte sua vitrine de serviços, envie orçamentos em PDF pelo WhatsApp e organize seus horários no celular."
+            heroFootnote="*Em pagamentos online, valem apenas as taxas do meio de pagamento."
             heroMockup={
                 <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border rounded-xl p-6 sm:p-8 shadow-xl relative w-full max-w-[380px]">
                     <div className="bg-white dark:bg-dark-surface rounded-2xl p-6 border border-gray-100 dark:border-dark-border shadow-sm space-y-4">
@@ -122,15 +133,16 @@ export default function AutonomosEPrestadoresSegmentPage() {
                 </div>
             }
             features={{
-                subtitle: "RECURSOS PARA QUEM VIVE DE SERVIÇO",
-                title: "Da proposta ao atendimento, tudo em um só lugar",
-                lead: "Sua vitrine apresenta o serviço, o orçamento fecha o combinado e a agenda organiza o resto.",
+                subtitle: "RECURSOS PARA QUEM PRESTA SERVIÇOS",
+                title: "Da proposta ao atendimento no mesmo lugar",
+                lead: "Vitrine, orçamentos em PDF e agenda entram no plano Grátis. Pagamento online e ordem de serviço (OS) entram a partir do Crescer.",
                 items: [
                     {
                         label: "VITRINE DE SERVIÇOS",
+                        planNote: "Disponível no plano Grátis",
                         title: "Seu trabalho apresentado do jeito certo",
                         description:
-                            "Cadastre seus serviços, fotos, preços e formas de atendimento. Compartilhe um link único na bio do Instagram e no WhatsApp para clientes da sua cidade e de todo o Brasil.",
+                            "Cadastre serviços, fotos e preços. Coloque o link na bio do Instagram e no WhatsApp.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[240px] rounded-xl border border-brand-border text-xs">
                                 <div className="flex items-center gap-3 mb-3 pb-2 border-b border-brand-gray dark:border-dark-border">
@@ -157,9 +169,10 @@ export default function AutonomosEPrestadoresSegmentPage() {
                     },
                     {
                         label: "ORÇAMENTOS",
+                        planNote: "Disponível no plano Grátis",
                         title: "Proposta profissional em PDF",
                         description:
-                            "Monte o orçamento com itens, fotos e condições, gere o PDF e envie pelo WhatsApp. O cliente aprova pelo link e você acompanha cada status.",
+                            "Monte o orçamento com itens, fotos e condições, gere o PDF e envie pelo WhatsApp para aprovação.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[240px] rounded-xl border border-brand-border text-xs relative overflow-hidden">
                                 <div className="absolute top-0 right-0 bg-brand-dark text-white text-[8px] px-2 py-1 rounded-bl-lg">PDF</div>
@@ -182,9 +195,10 @@ export default function AutonomosEPrestadoresSegmentPage() {
                     },
                     {
                         label: "AGENDA E CLIENTES",
+                        planNote: "Agenda no Grátis · OS no Crescer",
                         title: "Horários e histórico organizados",
                         description:
-                            "Os agendamentos entram direto na sua agenda, com o serviço, o cliente e o horário. O histórico fica salvo para você acompanhar cada atendimento.",
+                            "Os agendamentos entram direto na sua agenda e o histórico do cliente fica salvo no celular.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[240px] rounded-xl border border-brand-border text-xs">
                                 <div className="flex justify-between items-center mb-3 pb-2 border-b border-brand-gray dark:border-dark-border">

@@ -1,40 +1,26 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-    title: "Sistema para Salões de Beleza e Barbearias: Agendamento e Caixa | Dudit",
-    description: "Agendamento online integrado com WhatsApp, controle de comissões de profissionais, fechamento de caixa e vitrine online para salões, barbearias e estética.",
+    title: {
+        absolute: "Agenda Online para Salões e Barbearias | Dudit",
+    },
+    description: "Agenda online 24h no link da bio, controle de horários da equipe, comissões e venda de produtos no caixa com 0% de comissão.",
     openGraph: {
-        title: "Sistema para Salões de Beleza e Barbearias | Dudit",
-        description: "Agendamento online, controle de profissionais e comissões, vendas de produtos e vitrine online sem taxa de intermediação.",
+        title: "Agenda Online para Salões e Barbearias | Dudit",
+        description: "Agenda online 24h, controle de equipe e venda de produtos no caixa para salões e barbearias.",
         url: "https://dudit.com.br/segmentos/saloes-e-barbearias",
         siteName: "Dudit",
-        images: [
-            {
-                url: "https://dudit.com.br/og-image.png",
-                width: 1200,
-                height: 630,
-                alt: "Sistema Dudit para Salões e Barbearias",
-            },
-        ],
         locale: "pt_BR",
         type: "website",
     },
     twitter: {
         card: "summary_large_image",
-        title: "Sistema para Salões de Beleza e Barbearias | Dudit",
-        description: "Agendamento online, comissão de equipe e controle financeiro simples.",
-        images: ["https://dudit.com.br/og-image.png"],
+        title: "Agenda Online para Salões e Barbearias | Dudit",
+        description: "Cliente marca horário online 24h direto pelo link da bio.",
     },
-    alternates: {
-        canonical: "https://dudit.com.br/segmentos/saloes-e-barbearias",
-    },
+    alternates: { canonical: "https://dudit.com.br/segmentos/saloes-e-barbearias" },
 };
 
-export default function SaloesEBarbeariasLayout({
-    children,
-}: {
-    children: React.ReactNode;
-}) {
+export default function SaloesEBarbeariasLayout({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
 }
-

@@ -13,15 +13,25 @@ import {
 const softwareSchema = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: "Dudit para Oficinas e Assistência Técnica",
+    name: "Dudit para Oficinas Mecânicas e Auto Centers",
     operatingSystem: "Web, Android, iOS",
     applicationCategory: "BusinessApplication",
     offers: {
-        "@type": "Offer",
-        price: "0",
+        "@type": "AggregateOffer",
+        lowPrice: "0.00",
+        highPrice: "49.90",
         priceCurrency: "BRL",
     },
-    description: "Sistema completo de ordens de serviço (OS), orçamentos, estoque de peças e controle financeiro para oficinas mecânicas e assistências técnicas.",
+    description: "Ordens de serviço (OS), orçamentos com aprovação no WhatsApp, estoque de peças e comissões para oficinas mecânicas.",
+}
+
+const breadcrumbLd = {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Início", item: "https://dudit.com.br" },
+        { "@type": "ListItem", position: 2, name: "Segmentos", item: "https://dudit.com.br/institucional/segmentos" },
+        { "@type": "ListItem", position: 3, name: "Oficinas e Auto Centers", item: "https://dudit.com.br/segmentos/oficinas-e-tecnicos" },
+    ],
 }
 
 const faqs = [
@@ -54,28 +64,29 @@ const faqLd = {
 
 const schema = {
     "@context": "https://schema.org",
-    "@graph": [softwareSchema, faqLd],
+    "@graph": [softwareSchema, breadcrumbLd, faqLd],
 }
 
 export default function OficinasETecnicosSegmentPage() {
     return (
         <SegmentLanding
             schema={schema}
-            badge={{ text: "Especial para Oficinas e Auto Centers", icon: <WrenchIcon /> }}
+            badge={{ text: "Oficinas Mecânicas e Auto Centers", icon: <WrenchIcon /> }}
             title={
                 <>
-                    Ordens de Serviço e Orçamentos{" "}
-                    <span className="text-brand-green">sem papelada ou confusão.</span>
+                    Ordem de serviço e orçamentos{" "}
+                    <span className="text-brand-green">sem papelada na oficina</span>
                 </>
             }
-            description="Chega de blocos de papel e discussões com clientes. Emita OS digital no celular, envie orçamentos com aprovação pelo WhatsApp e controle suas peças com precisão."
+            description="Envie orçamentos para aprovação no WhatsApp, emita ordem de serviço (OS) no celular e controle peças com 0% de comissão*."
+            heroFootnote="*Em pagamentos online, valem apenas as taxas do meio de pagamento."
             heroMockup={
                 <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border rounded-xl p-6 sm:p-8 shadow-xl relative w-full max-w-[380px]">
                     <div className="bg-white dark:bg-dark-surface rounded-2xl p-6 border border-gray-100 dark:border-dark-border shadow-sm space-y-4">
                         <div className="flex justify-between items-center pb-4 border-b border-gray-100 dark:border-dark-border">
                             <div>
                                 <span className="text-[10px] font-bold text-gray-400 dark:text-dark-body uppercase">Ordem de Serviço</span>
-                                <h3 className="font-bold text-brand-dark dark:text-dark-heading text-lg">OS #1042</h3>
+                                <h3 className="font-bold text-brand-dark dark:text-dark-heading text-lg">OS #1284</h3>
                             </div>
                             <span className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
                                 Aprovada
@@ -105,15 +116,16 @@ export default function OficinasETecnicosSegmentPage() {
                 </div>
             }
             features={{
-                subtitle: "RECURSOS NATIVOS",
+                subtitle: "RECURSOS PARA SUA OFICINA",
                 title: "Tudo que sua oficina precisa no dia a dia",
-                lead: "Do primeiro orçamento até a entrega da peça, cada etapa fica registrada e sem discussão.",
+                lead: "Orçamentos e controle de peças entram no plano Grátis. A ordem de serviço (OS) entra no Crescer, e comissões e fluxo de caixa no Escalar.",
                 items: [
                     {
                         label: "ORÇAMENTOS",
+                        planNote: "Disponível no plano Grátis",
                         title: "Orçamentos com aprovação online",
                         description:
-                            "Envie propostas pelo WhatsApp com fotos e valores. O cliente aprova pelo link e a OS é gerada automaticamente.",
+                            "Envie propostas pelo WhatsApp com fotos e valores. O cliente aprova pelo link sem instalar nada.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[240px] rounded-xl border border-brand-border text-xs">
                                 <div className="flex justify-between items-center mb-3 pb-2 border-b border-brand-gray dark:border-dark-border">
@@ -137,10 +149,11 @@ export default function OficinasETecnicosSegmentPage() {
                         ),
                     },
                     {
-                        label: "ORDENS DE SERVIÇO",
+                        label: "ORDEM DE SERVIÇO",
+                        planNote: "A partir do plano Crescer",
                         title: "Ordens de serviço com status",
                         description:
-                            "Acompanhe cada OS (aguardando peças, em andamento, concluída) e mantenha o histórico completo do veículo.",
+                            "Acompanhe cada OS (aguardando peças, em andamento, concluída) com histórico do veículo e fotos.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[240px] rounded-xl border border-brand-border text-xs">
                                 <div className="flex justify-between items-center mb-3 pb-2 border-b border-brand-gray dark:border-dark-border">
@@ -149,15 +162,15 @@ export default function OficinasETecnicosSegmentPage() {
                                 </div>
                                 <div className="space-y-1.5">
                                     <div className="bg-brand-gray dark:bg-dark-border/40 p-2 rounded flex justify-between items-center">
-                                        <span className="text-[10px] font-bold text-brand-dark dark:text-dark-heading">OS #1042</span>
+                                        <span className="text-[10px] font-bold text-brand-dark dark:text-dark-heading">OS #1284</span>
                                         <span className="text-[8px] font-bold text-brand-orange bg-brand-orange-light dark:bg-brand-orange/20 px-1.5 py-0.5 rounded">EM ANDAMENTO</span>
                                     </div>
                                     <div className="bg-brand-gray dark:bg-dark-border/40 p-2 rounded flex justify-between items-center">
-                                        <span className="text-[10px] font-bold text-brand-dark dark:text-dark-heading">OS #1041</span>
+                                        <span className="text-[10px] font-bold text-brand-dark dark:text-dark-heading">OS #1283</span>
                                         <span className="text-[8px] font-bold text-brand-green">CONCLUÍDA</span>
                                     </div>
                                     <div className="bg-brand-gray dark:bg-dark-border/40 p-2 rounded flex justify-between items-center">
-                                        <span className="text-[10px] font-bold text-brand-inactive-text">OS #1040</span>
+                                        <span className="text-[10px] font-bold text-brand-inactive-text">OS #1282</span>
                                         <span className="text-[8px] font-bold text-brand-inactive-text">AGUARD. PEÇAS</span>
                                     </div>
                                 </div>
@@ -165,10 +178,11 @@ export default function OficinasETecnicosSegmentPage() {
                         ),
                     },
                     {
-                        label: "EQUIPE",
+                        label: "EQUIPE E CAIXA",
+                        planNote: "Comissões e fluxo no plano Escalar",
                         title: "Comissão de mecânicos e técnicos",
                         description:
-                            "Calcule a comissão de cada profissional por serviço realizado, com relatório detalhado e integração ao fluxo de caixa.",
+                            "Calcule a comissão de cada profissional por serviço realizado, com fechamento integrado ao fluxo de caixa.",
                         mockup: (
                             <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[240px] rounded-xl border border-brand-border text-xs">
                                 <div className="flex justify-between items-center mb-3 pb-2 border-b border-brand-gray dark:border-dark-border">

@@ -1,37 +1,45 @@
 import type { Metadata } from "next";
-import { getInstitutionalFaqJsonLd } from "@/lib/constants/institutional-faq";
+import { HOME_FAQ, getInstitutionalFaqJsonLd } from "@/lib/constants/institutional-faq";
 import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld";
 
 export const metadata: Metadata = {
     title: {
-        absolute: "Dudit | Mais um Canal de Vendas com 0% de Comissão (Local e Nacional)",
+        absolute: "Vitrine Online Grátis com 0% de Comissão | Dudit",
     },
-    description: "Use a Dudit como vitrine online e marketplace com 0% de comissão, sem precisar trocar seu sistema atual. Integra com Tiny ERP e Bling, e inclui agenda, OS e gestão opcional.",
+    description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Venda no WhatsApp e no Brasil com 0% de comissão.",
     openGraph: {
-        title: "Dudit | Mais um Canal de Vendas com 0% de Comissão (Local e Nacional)",
-        description: "Use a Dudit como vitrine online e marketplace com 0% de comissão, sem precisar trocar seu sistema atual. Integra com Tiny ERP e Bling, e inclui agenda, OS e gestão opcional.",
+        title: "Vitrine Online Grátis com 0% de Comissão | Dudit",
+        description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Venda no WhatsApp e no Brasil com 0% de comissão.",
         url: "https://dudit.com.br/institucional/inicio",
         siteName: "Dudit",
-        images: [
-            {
-                url: "https://dudit.com.br/og-image.png",
-                width: 1200,
-                height: 630,
-                alt: "Dudit - Marketplace, Vitrine Online e Canal de Vendas com 0% de Comissão",
-            },
-        ],
         locale: "pt_BR",
         type: "website",
     },
     twitter: {
         card: "summary_large_image",
-        title: "Dudit | Mais um Canal de Vendas com 0% de Comissão (Local e Nacional)",
-        description: "Use a Dudit como vitrine online e marketplace com 0% de comissão, sem precisar trocar seu sistema atual. Integra com Tiny ERP e Bling, e inclui agenda, OS e gestão opcional.",
-        images: ["https://dudit.com.br/og-image.png"],
+        title: "Vitrine Online Grátis com 0% de Comissão | Dudit",
+        description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Venda no WhatsApp e no Brasil com 0% de comissão.",
     },
     alternates: {
         canonical: "https://dudit.com.br/institucional/inicio",
     },
+};
+
+const inicioJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "WebPage",
+            "@id": "https://dudit.com.br/institucional/inicio#webpage",
+            url: "https://dudit.com.br/institucional/inicio",
+            name: "Vitrine Online Grátis com 0% de Comissão | Dudit",
+            description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Venda no WhatsApp e no Brasil com 0% de comissão.",
+            inLanguage: "pt-BR",
+            isPartOf: { "@id": "https://dudit.com.br/#website" },
+            about: { "@id": "https://dudit.com.br/#organization" },
+        },
+        getInstitutionalFaqJsonLd(HOME_FAQ, "https://dudit.com.br/institucional/inicio#faq"),
+    ],
 };
 
 export default function InstitucionalInicioLayout({
@@ -39,13 +47,11 @@ export default function InstitucionalInicioLayout({
 }: {
     children: React.ReactNode;
 }) {
-    const faqJsonLd = getInstitutionalFaqJsonLd();
-
     return (
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(faqJsonLd) }}
+                dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(inicioJsonLd) }}
             />
             {children}
         </>
