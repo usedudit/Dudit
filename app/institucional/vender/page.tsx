@@ -72,14 +72,14 @@ const Hero = () => {
                         transition={{ duration: 0.8, delay: 0.2 }}
                         className="relative"
                     >
-                        <div className="bg-white dark:bg-dark-surface rounded-xl overflow-hidden border border-gray-100 dark:border-dark-border shadow-xl">
-                            <div className="bg-gray-50 dark:bg-dark-border/30 p-3 border-b border-gray-100 dark:border-dark-border flex items-center gap-2">
+                        <div className="bg-white dark:bg-dark-surface rounded-xl overflow-hidden border border-brand-border dark:border-dark-border shadow-xl">
+                            <div className="bg-gray-50 dark:bg-dark-border/30 p-3 border-b border-brand-border dark:border-dark-border flex items-center gap-2">
                                 <div className="flex gap-1.5">
                                     <div className="w-2.5 h-2.5 rounded-full bg-brand-red"></div>
                                     <div className="w-2.5 h-2.5 rounded-full bg-yellow-400"></div>
                                     <div className="w-2.5 h-2.5 rounded-full bg-brand-green"></div>
                                 </div>
-                                <div className="bg-white dark:bg-dark-surface px-3 py-1 rounded text-[10px] text-brand-inactive-text flex-1 text-center font-mono border border-gray-100 dark:border-dark-border">dudit.com.br/sualoja</div>
+                                <div className="bg-white dark:bg-dark-surface px-3 py-1 rounded text-[10px] text-brand-inactive-text flex-1 text-center font-mono border border-brand-border dark:border-dark-border">dudit.com.br/sualoja</div>
                                 <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-green bg-brand-green/10 px-2 py-0.5 rounded-full shrink-0">
                                     Exemplo ilustrativo
                                 </span>
@@ -112,7 +112,7 @@ const Hero = () => {
                                         <div className="text-xs text-brand-inactive-text">Sua loja encontrada por clientes na Dudit</div>
                                     </div>
                                 </div>
-                                <div className="pt-3 border-t border-gray-100 dark:border-dark-border flex items-center justify-between">
+                                <div className="pt-3 border-t border-brand-border dark:border-dark-border flex items-center justify-between">
                                     <div className="text-center flex-1">
                                         <div className="text-xl font-bold text-brand-green">0%</div>
                                         <div className="text-[10px] text-brand-inactive-text">comissão da Dudit</div>
@@ -127,7 +127,7 @@ const Hero = () => {
                         </div>
 
                         <motion.div
-                            className="absolute -right-4 md:-right-8 -bottom-6 w-48 bg-white dark:bg-dark-surface rounded-2xl p-4 border border-gray-100 dark:border-dark-border shadow-lg hidden md:block"
+                            className="absolute -right-4 md:-right-8 -bottom-6 w-48 bg-white dark:bg-dark-surface rounded-2xl p-4 border border-brand-border dark:border-dark-border shadow-lg hidden md:block"
                             animate={{ y: [0, -10, 0] }}
                             transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
                         >
@@ -183,7 +183,7 @@ const BentoFeaturesComoAjuda = () => {
     ];
 
     return (
-        <section className="py-24 bg-white dark:bg-dark-surface relative border-t border-gray-100 dark:border-dark-border">
+        <section className="py-24 bg-white dark:bg-dark-surface relative border-t border-brand-border dark:border-dark-border">
             <GridLines />
             <div className="max-w-[1400px] w-full mx-auto px-4 relative z-10">
                 <SectionHeader
@@ -204,9 +204,9 @@ const BentoFeaturesComoAjuda = () => {
                             viewport={{ once: true }}
                             className="group flex flex-col justify-between"
                         >
-                            <div aria-hidden="true" className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border h-64 rounded-xl overflow-hidden relative p-6 flex items-center justify-center">
+                            <div aria-hidden="true" className="bg-brand-slate dark:bg-dark-border/30 border border-brand-border dark:border-dark-border h-64 rounded-xl overflow-hidden relative p-6 flex items-center justify-center">
                                 {card.type === 'store' && (
-                                    <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[220px] rounded-lg border border-gray-100 dark:border-dark-border text-xs">
+                                    <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[220px] rounded-lg border border-brand-border dark:border-dark-border text-xs">
                                         <div className="flex items-center gap-2 mb-3 pb-2 border-b border-gray-50 dark:border-dark-border">
                                             <Store className="w-4 h-4 text-brand-dark dark:text-dark-heading" />
                                             <span className="text-[10px] font-bold text-brand-dark dark:text-dark-heading">Sua Vitrine Online</span>
@@ -221,7 +221,7 @@ const BentoFeaturesComoAjuda = () => {
                                 )}
 
                                 {card.type === 'erp' && (
-                                    <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[220px] rounded-lg border border-gray-100 dark:border-dark-border text-xs">
+                                    <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[220px] rounded-lg border border-brand-border dark:border-dark-border text-xs">
                                         <div className="flex justify-between mb-3 border-b border-gray-50 dark:border-dark-border pb-2">
                                             <span className="text-[10px] font-bold text-brand-inactive-text uppercase">Gestão & ERP</span>
                                             <div className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 px-1.5 py-0.5 rounded text-[8px] font-bold">Sincronizado</div>
@@ -240,7 +240,7 @@ const BentoFeaturesComoAjuda = () => {
                                 )}
 
                                 {card.type === 'schedule' && (
-                                    <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[220px] rounded-lg border border-gray-100 dark:border-dark-border text-xs">
+                                    <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[220px] rounded-lg border border-brand-border dark:border-dark-border text-xs">
                                         <div className="flex justify-between items-center mb-3 border-b border-gray-50 dark:border-dark-border pb-2">
                                             <span className="text-[10px] font-bold text-brand-inactive-text uppercase">Agenda Hoje</span>
                                             <Calendar size={12} className="text-brand-inactive-text" />
@@ -259,7 +259,7 @@ const BentoFeaturesComoAjuda = () => {
                                 )}
 
                                 {card.type === 'buy' && (
-                                    <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[220px] rounded-lg border border-gray-100 dark:border-dark-border text-xs">
+                                    <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[220px] rounded-lg border border-brand-border dark:border-dark-border text-xs">
                                         <div className="flex items-center gap-2 mb-3 pb-2 border-b border-gray-50 dark:border-dark-border">
                                             <Search className="w-3.5 h-3.5 text-brand-green" />
                                             <span className="text-[10px] font-bold text-brand-dark dark:text-dark-heading">Buscar na Dudit</span>
@@ -310,7 +310,7 @@ const ComoFunciona = () => {
     ];
 
     return (
-        <section className="py-20 bg-brand-slate/60 dark:bg-dark-border/20 relative border-t border-gray-100 dark:border-dark-border">
+        <section className="py-20 bg-brand-slate/60 dark:bg-dark-border/20 relative border-t border-brand-border dark:border-dark-border">
             <div className="max-w-[1400px] w-full mx-auto px-4 relative z-10">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
                     <div>
@@ -336,7 +336,7 @@ const ComoFunciona = () => {
                     {steps.map((step) => (
                         <div
                             key={step.num}
-                            className="bg-white dark:bg-dark-surface p-6 rounded-2xl border border-gray-100 dark:border-dark-border"
+                            className="bg-white dark:bg-dark-surface p-6 rounded-2xl border border-brand-border dark:border-dark-border"
                         >
                             <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-brand-green/15 text-brand-green font-bold text-xs mb-4">
                                 {step.num}
@@ -378,7 +378,7 @@ const ParaQuemVende = () => {
     ];
 
     return (
-        <section className="relative py-24 bg-white dark:bg-dark-surface overflow-hidden border-t border-gray-100 dark:border-dark-border">
+        <section className="relative py-24 bg-white dark:bg-dark-surface overflow-hidden border-t border-brand-border dark:border-dark-border">
             <GridLines />
             <div className="max-w-[1400px] w-full mx-auto px-4 relative z-10">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
@@ -491,7 +491,7 @@ const GlobalScale = () => {
     ];
 
     return (
-        <section className="py-24 bg-white dark:bg-dark-surface relative border-t border-gray-100 dark:border-dark-border">
+        <section className="py-24 bg-white dark:bg-dark-surface relative border-t border-brand-border dark:border-dark-border">
             <GridLines />
             <div className="max-w-[1400px] w-full mx-auto px-4 relative z-10">
                 <div className="flex flex-col lg:flex-row min-h-[600px] rounded-3xl overflow-hidden shadow-xl">
@@ -585,7 +585,7 @@ const SegmentosResumo = () => {
     ];
 
     return (
-        <section className="py-20 bg-white dark:bg-dark-surface relative border-t border-gray-100 dark:border-dark-border">
+        <section className="py-20 bg-white dark:bg-dark-surface relative border-t border-brand-border dark:border-dark-border">
             <GridLines />
             <div className="max-w-[1400px] w-full mx-auto px-4 relative z-10">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
@@ -597,11 +597,6 @@ const SegmentosResumo = () => {
                             Feita para diferentes tipos de negócio
                         </h2>
                     </div>
-                    <Button asChild variant="outline">
-                        <Link href="/institucional/segmentos" prefetch={false}>
-                            Ver todos os segmentos
-                        </Link>
-                    </Button>
                 </div>
 
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -610,7 +605,7 @@ const SegmentosResumo = () => {
                             key={segment.href}
                             href={segment.href}
                             prefetch={false}
-                            className="group bg-white dark:bg-dark-surface border border-gray-100 dark:border-dark-border rounded-2xl p-5 flex items-center justify-between hover:border-brand-green/40 transition-colors"
+                            className="group bg-white dark:bg-dark-surface border border-brand-border dark:border-dark-border rounded-2xl p-5 flex items-center justify-between hover:border-brand-green/40 transition-colors"
                         >
                             <span className="font-semibold text-sm text-brand-dark dark:text-dark-heading group-hover:text-brand-green transition-colors">
                                 {segment.title}

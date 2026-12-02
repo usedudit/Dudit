@@ -30,6 +30,7 @@ import {
     ShieldIcon,
 } from "@/lib/icons"
 import { MarketplaceHeader } from "./MarketplaceHeader"
+import { recordUserInterest } from "@/lib/marketplace/user-interests"
 import { useFavorites } from "@/providers/favorites-provider"
 import { fetchCSRFTokenSingleton } from "@/hooks/use-csrf-token"
 import { getR2ImageUrl } from "@/lib/utils/get-r2-image-url"
@@ -231,6 +232,18 @@ export function ServiceDetailsPageClient({
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ entityType: "servico", entityId: service.id }),
             }).catch(() => { })
+
+            recordUserInterest({
+                action: "view",
+                entityType: "servico",
+                entityId: service.id,
+                categoryId: service.marketplace_category_id || null,
+                categoryName: service.marketplace_category?.parent?.name || service.marketplace_category?.name || null,
+                storeId: service.store_id || partner?.store_id || null,
+                partnerId: partner?.partner_id || partner?.id || service.partner_id || null,
+                price: Number(service.promotional_price || service.price || 0) || null,
+                query: service.name || null,
+            })
         }, 500)
         return () => clearTimeout(timer)
     }, [service?.id])

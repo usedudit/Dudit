@@ -11,8 +11,10 @@ import { Button } from "@/components/reusable/Button"
 import Link from "next/link"
 import { useRouter, useSearchParams, usePathname, useParams } from "next/navigation"
 import { CommunityVideosCarousel } from "./CommunityVideosCarousel"
+import { PersonalizedRecommendationsSection } from "./PersonalizedRecommendationsSection"
 import { Check } from "lucide-react"
 import { applySellerDiversity, calcCategoryBrowseScore, rankMarketplaceItems } from "@/lib/marketplace/ranking"
+import { recordUserInterest } from "@/lib/marketplace/user-interests"
 import { applyVendorUrgencyBadges } from "@/lib/marketplace/badges"
 import { searchMarketplace, type MarketplaceListCursor } from "@/app/actions/marketplace/search"
 import { useInfiniteList } from "@/hooks/use-infinite-list"
@@ -1105,6 +1107,12 @@ export function ExplorarPageClient({
             type: currentType,
             city: selectedCitySlug,
         })
+        if (term.length >= 2) {
+            recordUserInterest({
+                action: "search",
+                query: term,
+            })
+        }
     }, [query, currentType, selectedCitySlug, rawItems.length, isLoading])
 
     // Itens e lojas distantes (fallback sem anéis): normalizados, filtrados e ranqueados.
@@ -1870,6 +1878,15 @@ export function ExplorarPageClient({
                     {/* ─── SECTIONS MODE: Discover sections on top ─── */}
                     {showExploreSections && !isEmptyListing && (
                         <div className="mb-6 lg:mb-8 space-y-6 lg:space-y-10">
+                            {!query && (
+                                <PersonalizedRecommendationsSection
+                                    citySlug={selectedCitySlug}
+                                    userCoords={userCoords}
+                                    locationContext={locationContext}
+                                    isLoggedIn={Boolean(userProfile)}
+                                />
+                            )}
+
                             {/* 3. VÍDEOS DA COMUNIDADE */}
                             {showCommunityVideos && (
                                 <CommunityVideosCarousel

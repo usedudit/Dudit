@@ -29,6 +29,7 @@ import { invalidateCartCache } from "@/hooks/use-cart"
 import { getStoreUrl, getPlanUrl, formatCityStateSlug } from "@/lib/utils/url-generator"
 import { fetchCSRFTokenSingleton } from "@/hooks/use-csrf-token"
 import { normalizeFulfillmentModes } from "@/lib/commerce/capabilities"
+import { recordUserInterest } from "@/lib/marketplace/user-interests"
 
 interface PlanDetailsPageClientProps {
     plan: any
@@ -207,6 +208,28 @@ export function PlanDetailsPageClient({
             setUserId(user.id)
         }
     }, [user])
+
+    useEffect(() => {
+        if (!plan?.id || isPlanOwner) return
+        const timer = setTimeout(() => {
+            fetch("/api/marketplace/view", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ entityType: "plano", entityId: plan.id }),
+            }).catch(() => { })
+
+            recordUserInterest({
+                action: "view",
+                entityType: "plano",
+                entityId: plan.id,
+                storeId: partner?.store_id || plan.store_id || null,
+                partnerId: partner?.partner_id || plan.partner_id || null,
+                price: Number(plan.price || 0) || null,
+                query: plan.name || null,
+            })
+        }, 500)
+        return () => clearTimeout(timer)
+    }, [plan?.id, plan?.name, plan?.price, plan?.store_id, plan?.partner_id, partner?.store_id, partner?.partner_id, isPlanOwner])
 
     useEffect(() => {
         if (userId) {

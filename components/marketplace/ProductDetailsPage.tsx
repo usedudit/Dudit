@@ -23,6 +23,7 @@ import { ReportModal } from "./ReportModal"
 import { ReviewsSection } from "./ReviewsSection"
 import { addToCartAction } from "@/app/actions/marketplace/cart"
 import { trackEvent } from "@/lib/analytics"
+import { recordUserInterest } from "@/lib/marketplace/user-interests"
 import { prepareProductBuyNowCheckoutAction, getGiftItemDetailsAction, checkCanUserBuyFromStoreAction } from "@/app/actions/marketplace/cart-extensions"
 import { useNotification } from "@/hooks/use-notification"
 import { invalidateCartCache } from "@/hooks/use-cart"
@@ -340,6 +341,19 @@ export function ProductDetailsPageClient({
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ entityType: "produto", entityId: product.id }),
             }).catch(() => { })
+
+            recordUserInterest({
+                action: "view",
+                entityType: "produto",
+                entityId: product.id,
+                categoryId: product.marketplace_category_id || null,
+                categoryName: product.marketplace_category?.parent?.name || product.marketplace_category?.name || null,
+                brand: product.brand || null,
+                storeId: product.store_id || partner?.store_id || null,
+                partnerId: targetPartnerId,
+                price: Number(product.promotional_price || product.price || 0) || null,
+                query: product.name || null,
+            })
 
             getPartnerDeliveryConfigAction(targetPartnerId, partner.store_id || product.store_id).then((res: any) => {
                 if (res.success) setDeliveryConfig(res)

@@ -12,6 +12,7 @@ import { getR2ImageUrl } from "@/lib/utils/get-r2-image-url"
 import { getStoreUrl } from "@/lib/utils/url-generator"
 import { useModalLayer } from "@/lib/modal-stack"
 import { ReportModal } from "./ReportModal"
+import { recordUserInterest } from "@/lib/marketplace/user-interests"
 
 interface VideoData {
   id: string
@@ -85,6 +86,18 @@ export function VideoModal({ video, isOpen, onClose }: VideoModalProps) {
   }, [isOpen, video?.video_url])
 
   useEffect(() => {
+    if (!isOpen || !video?.id) return
+    recordUserInterest({
+      action: "view",
+      entityType: "video",
+      entityId: video.id,
+      partnerId: video.partner_id || null,
+      storeId: (video as any).store_id || video.partner?.id || null,
+      query: video.title || null,
+    })
+  }, [isOpen, video?.id, video?.partner_id, video?.title])
+
+  useEffect(() => {
     setDescriptionExpanded(false)
     if (!video?.linked_item_type || !video?.linked_item_id) {
       setLinkedItem(null)
@@ -103,8 +116,16 @@ export function VideoModal({ video, isOpen, onClose }: VideoModalProps) {
   const handleLinkedClick = useCallback(() => {
     if (video) {
       recordVideoClick(video.id).catch(() => {})
+      recordUserInterest({
+        action: "video_click",
+        entityType: video.linked_item_type === "service" ? "servico" : "produto",
+        entityId: video.linked_item_id || video.id,
+        partnerId: video.partner_id || null,
+        storeId: (video as any).store_id || video.partner?.id || null,
+        query: linkedItem?.name || video.title || null,
+      })
     }
-  }, [video])
+  }, [video, linkedItem?.name])
 
   const description = video?.description || ""
   const shouldTruncate = description.length > MAX_DESC_LENGTH

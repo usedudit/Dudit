@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect, useRef } from "react"
 import { MarketplaceHeader } from "./MarketplaceHeader"
 import MarketplaceFooter from "./MarketplaceFooter"
 import { HeroBanner, HorizontalCarousel, ItemCard, VitrineCard } from "./shared-components"
+import { PersonalizedRecommendationsSection } from "./PersonalizedRecommendationsSection"
 import { SponsoredAdsCarousel } from "@/components/marketplace/ads/SponsoredAdsCarousel"
 import { HomeSellerBanner } from "./HomeSellerBanner"
 import type { SponsoredAd } from "@/lib/ads/types"
@@ -146,6 +147,7 @@ export default function MarketplaceHome({
     const [searchQuery, setSearchQuery] = useState("")
     const [isIpLoading, setIsIpLoading] = useState(false)
     const [citiesList, setCitiesList] = useState<string[]>([])
+    const [hasClientPersonalizedProducts, setHasClientPersonalizedProducts] = useState(false)
     const stateDropdownRef = useRef<HTMLDivElement>(null)
 
     useEffect(() => {
@@ -595,6 +597,15 @@ export default function MarketplaceHome({
                         />
                     )}
 
+                    {/* Recomendações personalizadas estilo OLX (produtos, serviços e assinaturas) */}
+                    <PersonalizedRecommendationsSection
+                        citySlug={selectedCitySlug}
+                        userCoords={userCoords}
+                        locationContext={locationContext}
+                        isLoggedIn={Boolean(user)}
+                        onLoaded={setHasClientPersonalizedProducts}
+                    />
+
                     {/* 2. Seção de Produtos */}
                     {productSection && productSection.items.length > 0 && (
                         <HorizontalCarousel
@@ -670,7 +681,9 @@ export default function MarketplaceHome({
                     <HomeSellerBanner />
 
                     {/* 7. Outras seções eventuais */}
-                    {otherSections.map((section) => {
+                    {otherSections
+                        .filter((section) => !(hasClientPersonalizedProducts && section.id === "personalized"))
+                        .map((section) => {
                         const seeAllHref = section.seeMoreLink || undefined
                         if (section.id === "topVitrines") {
                             return (

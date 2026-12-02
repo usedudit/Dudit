@@ -1266,7 +1266,7 @@ async function fetchPersonalizedUncached(tiers: PartnerTiers, ctx: DiscoverCtx):
     if (favProductIds.length > 0) {
         const { data: favProducts, error: catErr } = await supabase
             .from("products")
-            .select("category_id")
+            .select("marketplace_category_id")
             .in("id", favProductIds)
 
         if (catErr) {
@@ -1275,7 +1275,7 @@ async function fetchPersonalizedUncached(tiers: PartnerTiers, ctx: DiscoverCtx):
             if (favProducts.length > 0) {
                 const counts = new Map<string, number>()
                 for (const p of favProducts) {
-                    if (p.category_id) counts.set(p.category_id, (counts.get(p.category_id) ?? 0) + 1)
+                    if (p.marketplace_category_id) counts.set(p.marketplace_category_id, (counts.get(p.marketplace_category_id) ?? 0) + 1)
                 }
                 preferredCatIds = [...counts.entries()]
                     .sort((a, b) => b[1] - a[1])
@@ -1297,7 +1297,7 @@ async function fetchPersonalizedUncached(tiers: PartnerTiers, ctx: DiscoverCtx):
         .is("deleted_at", null)
         .eq("show_in_marketplace", true)
         .in("partner_id", scopedPartnerIds)
-        .in("category_id", preferredCatIds)
+        .in("marketplace_category_id", preferredCatIds)
         .order("marketplace_score", { ascending: false })
         .limit(60)
 
