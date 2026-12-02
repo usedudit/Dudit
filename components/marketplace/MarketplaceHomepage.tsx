@@ -290,9 +290,11 @@ export default function MarketplaceHome({
         }
     }
 
-    const userCoords = userProfile?.latitude && userProfile?.longitude
-        ? { lat: userProfile.latitude, lng: userProfile.longitude }
-        : null
+    const userCoords = useMemo(() => {
+        return userProfile?.latitude && userProfile?.longitude
+            ? { lat: userProfile.latitude, lng: userProfile.longitude }
+            : null
+    }, [userProfile?.latitude, userProfile?.longitude])
 
     const locationContext = useMemo<LocationContext | null>(() => {
         if (!selectedCitySlug || selectedCityName === "Brasil" || selectedCitySlug === "brasil") return { scope: "country" }

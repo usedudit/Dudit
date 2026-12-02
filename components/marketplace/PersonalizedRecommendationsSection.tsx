@@ -1,13 +1,17 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { HorizontalCarousel, ItemCard } from "./shared-components"
 import type { LocationContext } from "@/lib/utils/location-label"
 import { enrichMarketplaceDistance } from "@/lib/services/location.service"
 import {
   getUserInterestSummary,
   USER_INTERESTS_UPDATED_EVENT,
+  type UserInterestSummary,
 } from "@/lib/marketplace/user-interests"
+
+const RECS_CACHE_KEY = "dudit_recs_cache_v1"
+const RECS_CACHE_TTL_MS = 2 * 60 * 1000 // 2 minutes
 
 interface RecommendationSection {
   id: string
@@ -25,6 +29,51 @@ interface PersonalizedRecommendationsSectionProps {
   onLoaded?: (hasProductsSection: boolean) => void
 }
 
+function buildCacheFingerprint(
+  citySlug: string | null | undefined,
+  summary: UserInterestSummary,
+  isLoggedIn: boolean,
+): string {
+  const prodCats = summary.topProductCategories.map((c) => c.id).join(",")
+  const servCats = summary.topServiceCategories.map((c) => c.id).join(",")
+  const topKw = summary.topKeywords[0]?.term || ""
+  const partners = summary.topPartnerIds.slice(0, 3).join(",")
+  return `${citySlug || "brasil"}|${isLoggedIn ? 1 : 0}|${prodCats}|${servCats}|${topKw}|${partners}|${summary.hasPlanInterest ? 1 : 0}`
+}
+
+function readCachedRecommendations(cacheKey: string): RecommendationSection[] | null {
+  if (typeof window === "undefined") return null
+  try {
+    const raw = window.sessionStorage.getItem(RECS_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (
+      parsed &&
+      parsed.key === cacheKey &&
+      typeof parsed.ts === "number" &&
+      Date.now() - parsed.ts < RECS_CACHE_TTL_MS &&
+      Array.isArray(parsed.sections)
+    ) {
+      return parsed.sections
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+function writeCachedRecommendations(cacheKey: string, sections: RecommendationSection[]): void {
+  if (typeof window === "undefined") return
+  try {
+    window.sessionStorage.setItem(
+      RECS_CACHE_KEY,
+      JSON.stringify({ ts: Date.now(), key: cacheKey, sections }),
+    )
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function PersonalizedRecommendationsSection({
   citySlug,
   userCoords,
@@ -32,8 +81,13 @@ export function PersonalizedRecommendationsSection({
   isLoggedIn = false,
   onLoaded,
 }: PersonalizedRecommendationsSectionProps) {
-  const [sections, setSections] = useState<RecommendationSection[]>([])
+  const [rawSections, setRawSections] = useState<RecommendationSection[]>([])
   const [refreshTick, setRefreshTick] = useState(0)
+
+  const onLoadedRef = useRef(onLoaded)
+  useEffect(() => {
+    onLoadedRef.current = onLoaded
+  }, [onLoaded])
 
   useEffect(() => {
     const handleUpdated = () => setRefreshTick((t) => t + 1)
@@ -44,8 +98,16 @@ export function PersonalizedRecommendationsSection({
   useEffect(() => {
     const summary = getUserInterestSummary()
     if (!summary.hasSignals && !isLoggedIn) {
-      setSections([])
-      onLoaded?.(false)
+      setRawSections([])
+      onLoadedRef.current?.(false)
+      return
+    }
+
+    const cacheKey = buildCacheFingerprint(citySlug, summary, isLoggedIn)
+    const cached = readCachedRecommendations(cacheKey)
+    if (cached) {
+      setRawSections(cached)
+      onLoadedRef.current?.(cached.some((s) => s.id === "rec-products" && s.items?.length > 0))
       return
     }
 
@@ -62,25 +124,29 @@ export function PersonalizedRecommendationsSection({
     })
       .then((res) => (res.ok ? res.json() : { sections: [] }))
       .then((data) => {
-        const rawSections: RecommendationSection[] = Array.isArray(data?.sections)
+        const nextSections: RecommendationSection[] = Array.isArray(data?.sections)
           ? data.sections
           : []
-        const enriched = userCoords
-          ? rawSections.map((sec) => ({
-              ...sec,
-              items: enrichMarketplaceDistance(sec.items || [], userCoords),
-            }))
-          : rawSections
-
-        setSections(enriched)
-        onLoaded?.(enriched.some((s) => s.id === "rec-products" && s.items?.length > 0))
+        writeCachedRecommendations(cacheKey, nextSections)
+        setRawSections(nextSections)
+        onLoadedRef.current?.(
+          nextSections.some((s) => s.id === "rec-products" && s.items?.length > 0),
+        )
       })
       .catch((err) => {
         if (err?.name === "AbortError") return
       })
 
     return () => controller.abort()
-  }, [citySlug, isLoggedIn, refreshTick, userCoords])
+  }, [citySlug, isLoggedIn, refreshTick])
+
+  const sections = useMemo(() => {
+    if (!userCoords || rawSections.length === 0) return rawSections
+    return rawSections.map((sec) => ({
+      ...sec,
+      items: enrichMarketplaceDistance(sec.items || [], userCoords),
+    }))
+  }, [rawSections, userCoords])
 
   if (sections.length === 0) return null
 

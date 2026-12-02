@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { unstable_cache } from "next/cache"
 import { getAdminClient } from "@/lib/supabase/admin"
 import { getCurrentUser } from "@/lib/auth/authorization"
 import { checkRateLimitForAPI } from "@/lib/security/require-rate-limit"
@@ -341,11 +342,10 @@ function sanitizeClientSummary(raw: any): UserInterestSummary {
   }
 }
 
-async function resolveRegionalPartnerIds(
-  supabase: ReturnType<typeof getAdminClient>,
-  citySlug?: string | null,
-): Promise<{ cityPartnerIds: string[] | null; statePartnerIds: string[] | null }> {
-  const slug = (citySlug || "").trim().toLowerCase()
+const fetchRegionalPartnerIdsUncached = async (
+  slugRaw: string,
+): Promise<{ cityPartnerIds: string[] | null; statePartnerIds: string[] | null }> => {
+  const slug = slugRaw.trim().toLowerCase()
   if (!slug || slug === "brasil") {
     return { cityPartnerIds: null, statePartnerIds: null }
   }
@@ -365,6 +365,7 @@ async function resolveRegionalPartnerIds(
 
   if (!targetState) return { cityPartnerIds: null, statePartnerIds: null }
 
+  const supabase = getAdminClient()
   const { data: stores } = await supabase
     .from("stores")
     .select(
@@ -398,6 +399,40 @@ async function resolveRegionalPartnerIds(
   }
 }
 
+const getCachedRegionalPartnerIds = (citySlug: string | null) => {
+  const key = (citySlug || "brasil").trim().toLowerCase()
+  return unstable_cache(
+    () => fetchRegionalPartnerIdsUncached(key),
+    [`marketplace-recs-partners-v1-${key}`],
+    { revalidate: 120, tags: ["stores", "partners", "addresses"] },
+  )()
+}
+
+function getPartnerScopesForSingleRoundtrip(
+  cityPartnerIds: string[] | null,
+  statePartnerIds: string[] | null,
+): (string[] | null)[] {
+  const scopes: (string[] | null)[] = []
+  if (cityPartnerIds && cityPartnerIds.length > 0) {
+    scopes.push(cityPartnerIds)
+  } else if (statePartnerIds && statePartnerIds.length > 0) {
+    scopes.push(statePartnerIds)
+  }
+  scopes.push(null)
+  return scopes
+}
+
+function regionalTierBonus(
+  partnerId: string | null | undefined,
+  cityPartnerSet: Set<string>,
+  statePartnerSet: Set<string>,
+): number {
+  if (!partnerId) return 0
+  if (cityPartnerSet.has(partnerId)) return 0.5
+  if (statePartnerSet.has(partnerId)) return 0.2
+  return 0
+}
+
 export async function POST(request: NextRequest) {
   try {
     const rateLimit = await checkRateLimitForAPI(RateLimitCategory.API_GENERAL)
@@ -414,8 +449,13 @@ export async function POST(request: NextRequest) {
     const supabase = getAdminClient()
     const excludeIds = new Set<string>(summary.recentViewedIds)
 
+    // Run user check and cached regional partner resolution in parallel
+    const [user, regional] = await Promise.all([
+      getCurrentUser().catch(() => null),
+      getCachedRegionalPartnerIds(citySlug),
+    ])
+
     // Merge logged-in user's recent favorites (cross-device signal)
-    const user = await getCurrentUser().catch(() => null)
     if (user?.id) {
       const { data: favs } = await supabase
         .from("favorites")
@@ -492,8 +532,10 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { cityPartnerIds, statePartnerIds } = await resolveRegionalPartnerIds(supabase, citySlug)
-    const primaryPartnerScope = cityPartnerIds ?? statePartnerIds
+    const { cityPartnerIds, statePartnerIds } = regional
+    const cityPartnerSet = new Set(cityPartnerIds || [])
+    const statePartnerSet = new Set(statePartnerIds || [])
+    const scopes = getPartnerScopesForSingleRoundtrip(cityPartnerIds, statePartnerIds)
     const exploreBase = citySlug ? `/explorar/${citySlug}` : "/explorar/brasil"
 
     const [productsSection, servicesSection, plansSection] = await Promise.all([
@@ -501,24 +543,27 @@ export async function POST(request: NextRequest) {
         supabase,
         summary,
         excludeIds,
-        primaryPartnerScope,
-        statePartnerIds,
+        scopes,
+        cityPartnerSet,
+        statePartnerSet,
         exploreBase,
       ),
       buildServiceRecommendations(
         supabase,
         summary,
         excludeIds,
-        primaryPartnerScope,
-        statePartnerIds,
+        scopes,
+        cityPartnerSet,
+        statePartnerSet,
         exploreBase,
       ),
       buildPlanRecommendations(
         supabase,
         summary,
         excludeIds,
-        primaryPartnerScope,
-        statePartnerIds,
+        scopes,
+        cityPartnerSet,
+        statePartnerSet,
         exploreBase,
       ),
     ])
@@ -546,18 +591,17 @@ async function buildProductRecommendations(
   supabase: ReturnType<typeof getAdminClient>,
   summary: UserInterestSummary,
   excludeIds: Set<string>,
-  primaryPartners: string[] | null,
-  statePartners: string[] | null,
+  scopes: (string[] | null)[],
+  cityPartnerSet: Set<string>,
+  statePartnerSet: Set<string>,
   exploreBase: string,
 ): Promise<RecommendationSection | null> {
   const catIds = summary.topProductCategories.map((c) => c.id)
   const topKw = summary.topKeywords[0]?.term || ""
   if (catIds.length === 0 && !topKw) return null
 
-  const runProductQueries = async (partnerScope: string[] | null) => {
-    if (partnerScope && partnerScope.length === 0) return []
-    const queries: PromiseLike<any>[] = []
-
+  const queries: PromiseLike<any>[] = []
+  for (const partnerScope of scopes) {
     if (catIds.length > 0) {
       let q = supabase
         .from("products")
@@ -567,7 +611,7 @@ async function buildProductRecommendations(
         .eq("show_in_marketplace", true)
         .in("marketplace_category_id", catIds)
         .order("marketplace_score", { ascending: false, nullsFirst: false })
-        .limit(35)
+        .limit(partnerScope ? 25 : 35)
       if (partnerScope) q = q.in("partner_id", partnerScope)
       queries.push(q)
     }
@@ -582,30 +626,22 @@ async function buildProductRecommendations(
         .eq("show_in_marketplace", true)
         .or(`name.ilike.${pattern},brand.ilike.${pattern}`)
         .order("marketplace_score", { ascending: false, nullsFirst: false })
-        .limit(25)
+        .limit(partnerScope ? 20 : 25)
       if (partnerScope) q = q.in("partner_id", partnerScope)
       queries.push(q)
     }
+  }
 
-    const results = await Promise.all(queries)
-    const map = new Map<string, any>()
-    for (const res of results) {
-      for (const row of res?.data || []) {
-        if (!isRowShowcaseSuspended(row) && !map.has(row.id)) {
-          map.set(row.id, row)
-        }
+  const results = await Promise.all(queries)
+  const rowMap = new Map<string, any>()
+  for (const res of results) {
+    for (const row of res?.data || []) {
+      if (!isRowShowcaseSuspended(row) && !rowMap.has(row.id)) {
+        rowMap.set(row.id, row)
       }
     }
-    return Array.from(map.values())
   }
-
-  let rows = await runProductQueries(primaryPartners)
-  if (rows.length < 4 && primaryPartners !== statePartners) {
-    rows = await runProductQueries(statePartners)
-  }
-  if (rows.length < 4 && statePartners !== null) {
-    rows = await runProductQueries(null)
-  }
+  const rows = Array.from(rowMap.values())
 
   if (rows.length === 0) return null
 
@@ -617,6 +653,8 @@ async function buildProductRecommendations(
 
   const scored = candidates.map((row) => {
     let score = Number(row.marketplace_score || 0)
+    score += regionalTierBonus(row.partner_id, cityPartnerSet, statePartnerSet)
+
     const catIdx = catRankMap.get(row.marketplace_category_id)
     if (catIdx !== undefined) {
       score += 0.25 - catIdx * 0.04
@@ -678,18 +716,17 @@ async function buildServiceRecommendations(
   supabase: ReturnType<typeof getAdminClient>,
   summary: UserInterestSummary,
   excludeIds: Set<string>,
-  primaryPartners: string[] | null,
-  statePartners: string[] | null,
+  scopes: (string[] | null)[],
+  cityPartnerSet: Set<string>,
+  statePartnerSet: Set<string>,
   exploreBase: string,
 ): Promise<RecommendationSection | null> {
   const catIds = summary.topServiceCategories.map((c) => c.id)
   const topKw = summary.topKeywords[0]?.term || ""
   if (catIds.length === 0 && !topKw) return null
 
-  const runServiceQueries = async (partnerScope: string[] | null) => {
-    if (partnerScope && partnerScope.length === 0) return []
-    const queries: PromiseLike<any>[] = []
-
+  const queries: PromiseLike<any>[] = []
+  for (const partnerScope of scopes) {
     if (catIds.length > 0) {
       let q = supabase
         .from("services")
@@ -699,7 +736,7 @@ async function buildServiceRecommendations(
         .eq("show_in_marketplace", true)
         .in("marketplace_category_id", catIds)
         .order("marketplace_score", { ascending: false, nullsFirst: false })
-        .limit(24)
+        .limit(partnerScope ? 20 : 24)
       if (partnerScope) q = q.in("partner_id", partnerScope)
       queries.push(q)
     }
@@ -712,32 +749,24 @@ async function buildServiceRecommendations(
         .in("status", ["ativo", "active"])
         .is("deleted_at", null)
         .eq("show_in_marketplace", true)
-        .or(`name.ilike.${pattern},description.ilike.${pattern}`)
+        .ilike("name", pattern)
         .order("marketplace_score", { ascending: false, nullsFirst: false })
-        .limit(20)
+        .limit(partnerScope ? 15 : 20)
       if (partnerScope) q = q.in("partner_id", partnerScope)
       queries.push(q)
     }
+  }
 
-    const results = await Promise.all(queries)
-    const map = new Map<string, any>()
-    for (const res of results) {
-      for (const row of res?.data || []) {
-        if (!isRowShowcaseSuspended(row) && !map.has(row.id)) {
-          map.set(row.id, row)
-        }
+  const results = await Promise.all(queries)
+  const rowMap = new Map<string, any>()
+  for (const res of results) {
+    for (const row of res?.data || []) {
+      if (!isRowShowcaseSuspended(row) && !rowMap.has(row.id)) {
+        rowMap.set(row.id, row)
       }
     }
-    return Array.from(map.values())
   }
-
-  let rows = await runServiceQueries(primaryPartners)
-  if (rows.length < 2 && primaryPartners !== statePartners) {
-    rows = await runServiceQueries(statePartners)
-  }
-  if (rows.length < 2 && statePartners !== null) {
-    rows = await runServiceQueries(null)
-  }
+  const rows = Array.from(rowMap.values())
 
   const filtered = rows.filter((r) => !excludeIds.has(r.id))
   const candidates = filtered.length >= 2 ? filtered : rows
@@ -745,6 +774,7 @@ async function buildServiceRecommendations(
 
   const scored = candidates.map((row) => {
     let score = Number(row.marketplace_score || 0)
+    score += regionalTierBonus(row.partner_id, cityPartnerSet, statePartnerSet)
     if (catIds.includes(row.marketplace_category_id)) score += 0.3
     const hay = normalizeInterestText(`${row.name || ""} ${row.description || ""}`)
     if (topKw && hay.includes(topKw)) score += 0.2
@@ -770,16 +800,16 @@ async function buildPlanRecommendations(
   supabase: ReturnType<typeof getAdminClient>,
   summary: UserInterestSummary,
   excludeIds: Set<string>,
-  primaryPartners: string[] | null,
-  statePartners: string[] | null,
+  scopes: (string[] | null)[],
+  cityPartnerSet: Set<string>,
+  statePartnerSet: Set<string>,
   exploreBase: string,
 ): Promise<RecommendationSection | null> {
   if (!summary.hasPlanInterest && summary.topPartnerIds.length === 0 && summary.topKeywords.length === 0) {
     return null
   }
 
-  const runPlanQuery = async (partnerScope: string[] | null): Promise<any[]> => {
-    if (partnerScope && partnerScope.length === 0) return []
+  const queries: PromiseLike<any>[] = scopes.map((partnerScope) => {
     let q = supabase
       .from("recurring_plans")
       .select(PLAN_FIELDS)
@@ -787,19 +817,21 @@ async function buildPlanRecommendations(
       .eq("show_in_marketplace", true)
       .or("moderation_status.eq.approved,moderation_status.is.null")
       .order("marketplace_score", { ascending: false, nullsFirst: false })
-      .limit(30)
+      .limit(partnerScope ? 20 : 30)
     if (partnerScope) q = q.in("partner_id", partnerScope)
-    const { data } = await q
-    return (data || []).filter((r: any) => !isRowShowcaseSuspended(r))
-  }
+    return q
+  })
 
-  let rows: any[] = await runPlanQuery(primaryPartners)
-  if (rows.length < 2 && primaryPartners !== statePartners) {
-    rows = await runPlanQuery(statePartners)
+  const results = await Promise.all(queries)
+  const rowMap = new Map<string, any>()
+  for (const res of results) {
+    for (const row of res?.data || []) {
+      if (!isRowShowcaseSuspended(row) && !rowMap.has(row.id)) {
+        rowMap.set(row.id, row)
+      }
+    }
   }
-  if (rows.length < 2 && statePartners !== null) {
-    rows = await runPlanQuery(null)
-  }
+  const rows = Array.from(rowMap.values())
 
   const filtered = rows.filter((r: any) => !excludeIds.has(r.id))
   const candidates = filtered.length >= 2 ? filtered : rows
@@ -810,6 +842,7 @@ async function buildPlanRecommendations(
 
   const scored: { row: any; score: number }[] = candidates.map((row: any) => {
     let score = Number(row.marketplace_score || 0)
+    score += regionalTierBonus(row.partner_id, cityPartnerSet, statePartnerSet)
     if (row.partner_id && partnerSet.has(row.partner_id)) {
       score += 0.4
       hasAffinityMatch = true
