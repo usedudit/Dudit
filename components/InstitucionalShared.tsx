@@ -133,20 +133,14 @@ export const FaqSection = ({ title = "Dúvidas Frequentes", description, items }
     );
 };
 
-export const Navbar = ({ onNavigate }: { onNavigate: (page: string) => void }) => {
+export const Navbar = ({ onNavigate: _onNavigate }: { onNavigate?: (page: string) => void }) => {
     const [mobileOpen, setMobileOpen] = useState(false);
 
-    const handleNav = (page: string) => {
-        onNavigate(page);
-        setMobileOpen(false);
-        window.scrollTo(0, 0);
-    };
-
     const navItems = [
-        { label: 'Início', page: 'home' },
-        { label: 'Sobre', page: 'about' },
-        { label: 'Segmentos', page: 'segments' },
-        { label: 'Planos', page: 'pricing' },
+        { label: 'Quero vender', href: '/institucional/vender' },
+        { label: 'Segmentos', href: '/institucional/segmentos' },
+        { label: 'Planos', href: '/institucional/planos' },
+        { label: 'Explorar', href: '/explorar' },
     ];
 
     return (
@@ -164,13 +158,14 @@ export const Navbar = ({ onNavigate }: { onNavigate: (page: string) => void }) =
 
                 <nav className="hidden xl:flex items-center gap-6 xl:gap-8 text-gray-300 font-medium text-sm">
                     {navItems.map((item) => (
-                        <button
-                            key={item.page}
-                            onClick={() => handleNav(item.page)}
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            prefetch={false}
                             className="hover:text-brand-green transition-colors"
                         >
                             {item.label}
-                        </button>
+                        </Link>
                     ))}
                 </nav>
 
@@ -226,13 +221,15 @@ export const Navbar = ({ onNavigate }: { onNavigate: (page: string) => void }) =
                     >
                         <div className="max-w-[1400px] mx-auto px-4 py-4 flex flex-col gap-1">
                             {navItems.map((item) => (
-                                <button
-                                    key={item.page}
-                                    onClick={() => handleNav(item.page)}
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    prefetch={false}
+                                    onClick={() => setMobileOpen(false)}
                                     className="text-gray-300 block py-3 text-left text-sm font-medium hover:text-brand-green transition-colors"
                                 >
                                     {item.label}
-                                </button>
+                                </Link>
                             ))}
                             <Button asChild className="w-full justify-center mt-3">
                                 <Link

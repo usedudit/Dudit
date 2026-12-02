@@ -81,7 +81,7 @@ const COMMON_CITY_ACCENTS: Record<string, string> = {
     "joao-pessoa": "João Pessoa",
 };
 
-import { ShoppingBagIcon, XIcon, SearchIcon, WhatsappIcon, MapPinIcon, CheckIcon, ChevronDownIcon, GlobeIcon } from "@/lib/icons"
+import { ShoppingBagIcon, XIcon, SearchIcon, WhatsappIcon, MapPinIcon, CheckIcon, ChevronDownIcon, GlobeIcon, CalendarIcon, TruckIcon } from "@/lib/icons"
 import { ESTADO_MAP } from "@/components/marketplace/explorar-constants"
 import type { LocationContext } from "@/lib/utils/location-label"
 
@@ -533,6 +533,41 @@ export default function MarketplaceHome({
         const vitrineSection = sections.find(s => s.id === "topVitrines")
         const otherSections = sections.filter(s => s !== productSection && s !== serviceSection && s !== vitrineSection && s !== brasilTodoSection && s !== brasilTodoVitrinesSection)
 
+        const localItemIds = new Set<string>()
+        for (const sec of [vitrineSection, productSection, serviceSection, ...otherSections]) {
+            if (!sec?.items) continue
+            for (const item of sec.items) {
+                if (item?.id != null) localItemIds.add(String(item.id))
+            }
+        }
+        const distinctBrasilTodoCount = brasilTodoSection?.items
+            ? brasilTodoSection.items.filter((item: any) => item?.id != null && !localItemIds.has(String(item.id))).length
+            : 0
+        const showBrasilTodoSection = !isCountryScope && Boolean(brasilTodoSection) && distinctBrasilTodoCount >= 4
+
+        const trustCards = [
+            {
+                title: "Fale direto com a loja",
+                description: "Tire dúvidas ou combine o pedido pelo WhatsApp do vendedor.",
+                icon: WhatsappIcon,
+            },
+            {
+                title: "Retirada ou entrega local",
+                description: "Veja lojas perto de você para retirar no balcão ou receber na cidade.",
+                icon: MapPinIcon,
+            },
+            {
+                title: "Agende serviços online",
+                description: "Escolha data e horário disponíveis ou combine direto pelo WhatsApp.",
+                icon: CalendarIcon,
+            },
+            {
+                title: "Envio para todo o Brasil",
+                description: "Compre de lojas que enviam pelos Correios e transportadoras.",
+                icon: TruckIcon,
+            },
+        ]
+
         const exploreHref = useMemo(() => {
             if (selectedCityName === "Brasil") return "/explorar/brasil"
             if (selectedCitySlug) return `/explorar/${selectedCitySlug}`
@@ -586,8 +621,33 @@ export default function MarketplaceHome({
                         />
                     )}
 
-                    {/* 4. Seção de Destaques em todo o Brasil (oculta quando já está vendo o Brasil todo) */}
-                    {!isCountryScope && brasilTodoSection && brasilTodoSection.items.length > 0 && (
+                    {/* Bloco de confiança (2x2 no celular) acima de Destaques em todo o Brasil */}
+                    <section aria-label="Como funciona comprar na Dudit" className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+                        {trustCards.map((card) => {
+                            const Icon = card.icon
+                            return (
+                                <div
+                                    key={card.title}
+                                    className="rounded-2xl border border-brand-border dark:border-dark-border bg-white dark:bg-dark-surface p-4 md:p-5 flex flex-col gap-3"
+                                >
+                                    <div className="w-10 h-10 rounded-xl bg-brand-green/10 text-brand-green flex items-center justify-center shrink-0">
+                                        <Icon size={20} />
+                                    </div>
+                                    <div>
+                                        <h2 className="text-sm md:text-base font-bold text-brand-dark dark:text-dark-heading leading-snug mb-1">
+                                            {card.title}
+                                        </h2>
+                                        <p className="text-xs md:text-sm text-brand-inactive-text dark:text-dark-body leading-relaxed">
+                                            {card.description}
+                                        </p>
+                                    </div>
+                                </div>
+                            )
+                        })}
+                    </section>
+
+                    {/* 4. Seção de Destaques em todo o Brasil (oculta quando já está vendo o Brasil todo ou quando há menos de 4 itens distintos) */}
+                    {showBrasilTodoSection && brasilTodoSection && (
                         <HorizontalCarousel
                             key={brasilTodoSection.id}
                             title={brasilTodoSection.title}

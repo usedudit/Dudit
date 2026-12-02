@@ -1993,20 +1993,15 @@ export function ExplorarPageClient({
                                         subtitle={emptySubtitle}
                                         buttons={[
                                             {
-                                                text: seeAllLocationLabel,
-                                                action: seeAllLocationHref,
-                                                variant: "default"
-                                            },
-                                            {
                                                 text: "Eu vendo",
                                                 action: () => {
                                                     router.push(userProfile ? "/erp/inicio" : "/auth/login?mode=partner")
                                                 },
-                                                variant: "outline"
+                                                variant: "default"
                                             },
                                             {
-                                                text: "Conheço quem vende",
-                                                action: handleInvite,
+                                                text: seeAllLocationLabel,
+                                                action: seeAllLocationHref,
                                                 variant: "outline"
                                             },
                                             {
@@ -2034,20 +2029,15 @@ export function ExplorarPageClient({
                                                 subtitle={emptySubtitle}
                                                 buttons={[
                                                     {
-                                                        text: seeAllLocationLabel,
-                                                        action: seeAllLocationHref,
-                                                        variant: "default"
-                                                    },
-                                                    {
                                                         text: "Eu vendo",
                                                         action: () => {
                                                             router.push(userProfile ? "/erp/inicio" : "/auth/login?mode=partner")
                                                         },
-                                                        variant: "outline"
+                                                        variant: "default"
                                                     },
                                                     {
-                                                        text: "Conheço quem vende",
-                                                        action: handleInvite,
+                                                        text: seeAllLocationLabel,
+                                                        action: seeAllLocationHref,
                                                         variant: "outline"
                                                     },
                                                     {
@@ -2129,20 +2119,15 @@ export function ExplorarPageClient({
                                                         ]
                                                         : [
                                                             {
-                                                                text: seeAllLocationLabel,
-                                                                action: seeAllLocationHref,
-                                                                variant: "default"
-                                                            },
-                                                            {
                                                                 text: "Eu vendo",
                                                                 action: () => {
                                                                     router.push(userProfile ? "/erp/inicio" : "/auth/login?mode=partner")
                                                                 },
-                                                                variant: "outline"
+                                                                variant: "default"
                                                             },
                                                             {
-                                                                text: "Conheço quem vende",
-                                                                action: handleInvite,
+                                                                text: seeAllLocationLabel,
+                                                                action: seeAllLocationHref,
                                                                 variant: "outline"
                                                             },
                                                             {

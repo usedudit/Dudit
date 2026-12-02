@@ -23,7 +23,7 @@ export function HomeSellerBanner() {
                         </p>
                         <div className="flex flex-wrap items-center gap-3 justify-center md:justify-start">
                             <Button asChild className="h-11">
-                                <Link href="/auth/login?mode=partner" prefetch={false}>
+                                <Link href="/institucional/vender" prefetch={false}>
                                     Criar minha loja
                                 </Link>
                             </Button>

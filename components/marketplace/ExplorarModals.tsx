@@ -353,7 +353,7 @@ export const ExplorarDemandModal = memo(function ExplorarDemandModal({
                                 title="Quero comprar"
                                 description="Produtos, peças, eletrônicos, roupas ou itens físicos"
                                 className={`p-3.5 transition-all cursor-pointer ${selectedDemandType === "comprar"
-                                    ? "border-brand-green ring-1 ring-brand-green bg-green-50/20 dark:bg-green-950/20"
+                                    ? "border-brand-green"
                                     : ""
                                     }`}
                                 onClick={() => setSelectedDemandType("comprar")}

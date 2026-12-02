@@ -213,7 +213,7 @@ export function estimateDeliveryFeeLabel(params?: DeliveryFeeEstimateParams | nu
     }
 
     if (params.deliveryPayer === "seller") {
-        return "Grátis"
+        return "Entrega grátis"
     }
 
     // Se nenhuma configuração de taxa foi fornecida (ex: delivery_settings não carregado/inexistente), não inventar "Grátis"
@@ -227,18 +227,18 @@ export function estimateDeliveryFeeLabel(params?: DeliveryFeeEstimateParams | nu
     const extraKmPrice = Number(params.extraKmPrice ?? 0)
 
     if (baseFee === 0 && extraKmPrice === 0) {
-        return "Grátis"
+        return "Entrega grátis"
     }
 
     if (distanceKm != null && isFiniteNumber(distanceKm)) {
         const extraKm = Math.max(0, distanceKm - includedKm)
         const totalFee = baseFee + (extraKm * extraKmPrice)
-        if (totalFee === 0) return "Grátis"
-        return `R$ ${totalFee.toFixed(2).replace(".", ",")}`
+        if (totalFee === 0) return "Entrega grátis"
+        return `Entrega R$ ${totalFee.toFixed(2).replace(".", ",")}`
     }
 
     if (baseFee > 0) {
-        return `R$ ${baseFee.toFixed(2).replace(".", ",")}`
+        return `Entrega R$ ${baseFee.toFixed(2).replace(".", ",")}`
     }
 
     return null

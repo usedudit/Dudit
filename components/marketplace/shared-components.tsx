@@ -34,7 +34,7 @@ export const HeroBanner: React.FC<{ height?: number; href?: string }> = ({ href 
                     src="https://img.dudit.com.br/cdn-cgi/image/width=1400,format=auto,quality=85/static/banners/Banner-1.png"
                     srcSet="https://img.dudit.com.br/cdn-cgi/image/width=750,format=auto,quality=80/static/banners/Banner-1.png 750w, https://img.dudit.com.br/cdn-cgi/image/width=1400,format=auto,quality=85/static/banners/Banner-1.png 1400w"
                     sizes="(max-width: 768px) 100vw, 1400px"
-                    alt="Dudit"
+                    alt="Dudit — Encontre lojas, produtos e serviços perto de você ou com entrega para todo o Brasil"
                     width={1400}
                     height={300}
                     className="w-full h-full object-cover object-center transition-transform duration-500"
@@ -965,6 +965,7 @@ export const HorizontalCarousel = ({
     items,
     renderItem,
     onSeeAll,
+    seeAllHref,
     banner,
     itemWidthClass = "w-[230px]"
 }: {
@@ -973,6 +974,7 @@ export const HorizontalCarousel = ({
     items: any[]
     renderItem: (item: any) => React.ReactNode
     onSeeAll?: () => void
+    seeAllHref?: string
     banner?: {
         title: string
         subtitle?: string
@@ -1043,7 +1045,17 @@ export const HorizontalCarousel = ({
                 description={subtitle}
                 headerRight={
                     <div className="flex items-center gap-2">
-                        {onSeeAll && (
+                        {seeAllHref ? (
+                            <Button
+                                asChild
+                                variant="link"
+                                className="text-xs px-2 py-1 select-none"
+                            >
+                                <Link href={seeAllHref} prefetch={false}>
+                                    Ver tudo
+                                </Link>
+                            </Button>
+                        ) : onSeeAll ? (
                             <Button
                                 variant="link"
                                 onClick={onSeeAll}
@@ -1051,7 +1063,7 @@ export const HorizontalCarousel = ({
                             >
                                 Ver tudo
                             </Button>
-                        )}
+                        ) : null}
                         <div className="hidden lg:flex items-center gap-1">
                             {showLeftArrow && (
                                 <Button
