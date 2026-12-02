@@ -31,11 +31,11 @@ export default function BlogFooter() {
                                 <InstagramIcon size={16} />
                             </a>
                             <a
-                                href="https://twitter.com/usedudit"
+                                href="https://x.com/usedudit"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-gray-400 transition-all hover:border-white/30 hover:bg-white/5 hover:text-white"
-                                aria-label="Twitter da Dudit"
+                                aria-label="X da Dudit"
                             >
                                 <TwitterIcon size={16} />
                             </a>
@@ -70,7 +70,7 @@ export default function BlogFooter() {
                         <div>
                             <h3 className="mb-4 text-sm font-semibold text-white">Dudit</h3>
                             <ul className="space-y-3">
-                                <li><Link href="/institucional/inicio" prefetch={false} className="text-sm text-gray-400 transition-colors hover:text-brand-green">Como funciona</Link></li>
+                                <li><Link href="/institucional/vender" prefetch={false} className="text-sm text-gray-400 transition-colors hover:text-brand-green">Como vender na Dudit</Link></li>
                                 <li><Link href="/institucional/segmentos" prefetch={false} className="text-sm text-gray-400 transition-colors hover:text-brand-green">Segmentos</Link></li>
                                 <li><Link href="/institucional/planos" prefetch={false} className="text-sm text-gray-400 transition-colors hover:text-brand-green">Planos</Link></li>
                                 <li><Link href="/mapa-do-site" prefetch={false} className="text-sm text-gray-400 transition-colors hover:text-brand-green">Mapa do site</Link></li>

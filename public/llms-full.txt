@@ -80,8 +80,8 @@ Sim. A Dudit integra nativamente com Tiny ERP e Bling para sincronizar estoque e
 
 ## Recursos e Links Oficiais
 - **Página Inicial**: https://dudit.com.br
-- **Para Vendedores (Institucional)**: https://dudit.com.br/institucional/inicio
-- **Sobre a Dudit**: https://dudit.com.br/institucional/sobre
+- **Para Vendedores (Para quem vende)**: https://dudit.com.br/institucional/vender
+- **Quem somos**: https://dudit.com.br/institucional/sobre
 - **Planos e Preços**: https://dudit.com.br/institucional/planos
 - **Estatísticas de Mercado**: https://dudit.com.br/institucional/estatisticas
 - **Central de Ajuda**: https://dudit.com.br/ajuda

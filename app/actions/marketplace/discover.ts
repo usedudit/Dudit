@@ -2135,6 +2135,13 @@ function fetchPersonalized(tiers: PartnerTiers, ctx: DiscoverCtx): Promise<HomeS
 }
 
 
+const inFlightSharedHomeSections = new Map<string, Promise<HomeSection[]>>()
+
+const PERSONALIZED_SECTION_TTL_MS = 2 * 60 * 1000 // 2 minutes per user+location
+const PERSONALIZED_SECTION_MAX = 500
+const personalizedSectionCache = new Map<string, { data: HomeSection | null; expiresAt: number }>()
+const inFlightPersonalizedSection = new Map<string, Promise<HomeSection | null>>()
+
 const getSharedHomeSections = (
     scope: string,
     citySlug: string,
@@ -2150,12 +2157,22 @@ const getSharedHomeSections = (
 )
 
 export async function getHomeSections(ctx: DiscoverCtx): Promise<HomeSection[]> {
-    const shared = await getSharedHomeSections(
-        ctx.scope,
-        ctx.citySlug,
-        ctx.stateOnly,
-        ctx
-    )()
+    const sharedKey = `${ctx.scope}:${ctx.citySlug}:${ctx.stateOnly ? "state" : "city"}`
+    let sharedPromise = inFlightSharedHomeSections.get(sharedKey)
+    if (!sharedPromise) {
+        sharedPromise = getSharedHomeSections(
+            ctx.scope,
+            ctx.citySlug,
+            ctx.stateOnly,
+            ctx
+        )().finally(() => {
+            if (inFlightSharedHomeSections.get(sharedKey) === sharedPromise) {
+                inFlightSharedHomeSections.delete(sharedKey)
+            }
+        })
+        inFlightSharedHomeSections.set(sharedKey, sharedPromise)
+    }
+    const shared = await sharedPromise
 
     // Clone section objects so per-user enrichment/filtering never mutates unstable_cache entries in memory
     const sections: HomeSection[] = shared.map((section) => ({
@@ -2225,15 +2242,49 @@ export async function getHomeSections(ctx: DiscoverCtx): Promise<HomeSection[]> 
     }
 
     if (ctx.userId) {
-        const tiers = await getPartnerIdsByTier(ctx.city, ctx.state, ctx.stateOnly)
-        if (tiers.allIds.size > 0) {
-            const persResult = await fetchPersonalized(tiers, ctx)
-            if (persResult) {
-                if (sections.length >= 6) {
-                    sections[5] = persResult
-                } else {
-                    sections.push(persResult)
-                }
+        const persKey = `${ctx.userId}:${sharedKey}`
+        const cachedPers = personalizedSectionCache.get(persKey)
+        let persResult: HomeSection | null
+
+        if (cachedPers && Date.now() < cachedPers.expiresAt) {
+            persResult = cachedPers.data
+        } else {
+            let persPromise = inFlightPersonalizedSection.get(persKey)
+            if (!persPromise) {
+                persPromise = (async () => {
+                    const tiers = await getPartnerIdsByTier(ctx.city, ctx.state, ctx.stateOnly)
+                    if (tiers.allIds.size === 0) return null
+                    return fetchPersonalized(tiers, ctx)
+                })()
+                    .then((res) => {
+                        if (personalizedSectionCache.size >= PERSONALIZED_SECTION_MAX) {
+                            personalizedSectionCache.clear()
+                        }
+                        personalizedSectionCache.set(persKey, {
+                            data: res,
+                            expiresAt: Date.now() + PERSONALIZED_SECTION_TTL_MS,
+                        })
+                        return res
+                    })
+                    .finally(() => {
+                        if (inFlightPersonalizedSection.get(persKey) === persPromise) {
+                            inFlightPersonalizedSection.delete(persKey)
+                        }
+                    })
+                inFlightPersonalizedSection.set(persKey, persPromise)
+            }
+            persResult = await persPromise
+        }
+
+        if (persResult) {
+            const clonedPers: HomeSection = {
+                ...persResult,
+                items: Array.isArray(persResult.items) ? [...persResult.items] : [],
+            }
+            if (sections.length >= 6) {
+                sections[5] = clonedPers
+            } else {
+                sections.push(clonedPers)
             }
         }
     }

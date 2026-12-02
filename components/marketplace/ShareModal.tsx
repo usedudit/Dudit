@@ -61,7 +61,7 @@ export function ShareModal({
             icon: TwitterIcon,
             name: "X",
             color: "bg-black",
-            url: `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`
+            url: `https://x.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`
         },
         {
             icon: TelegramIcon,

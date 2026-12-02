@@ -62,11 +62,11 @@ const Footer: React.FC<FooterProps> = ({ setView, showOnMobile = false }) => {
                                 <InstagramIcon className="w-4 h-4 text-gray-400 dark:text-dark-body group-hover:text-white" />
                             </a>
                             <a
-                                href="https://twitter.com/usedudit"
+                                href="https://x.com/usedudit"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-white/5 hover:border-white/30 transition-all group"
-                                title="Siga a Dudit no Twitter"
+                                title="Siga a Dudit no X"
                             >
                                 <TwitterIcon className="w-4 h-4 text-gray-400 dark:text-dark-body group-hover:text-white" />
                             </a>
@@ -76,19 +76,28 @@ const Footer: React.FC<FooterProps> = ({ setView, showOnMobile = false }) => {
                     {/* Colunas de Links */}
                     <div className="flex-1 flex flex-wrap justify-between gap-8">
 
-                        {/* Coluna 1: Comprar e Vender */}
+                        {/* Coluna 1: Para quem compra */}
                         <div>
-                            <h2 className="text-sm font-semibold text-white mb-6">Comprar e Vender</h2>
+                            <h2 className="text-sm font-semibold text-white mb-6">Para quem compra</h2>
                             <ul className="space-y-3">
                                 <li><Link href="/explorar" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Explorar produtos e cidades</Link></li>
-                                <li><Link href="/auth/login?mode=partner" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Criar minha vitrine grátis</Link></li>
-                                <li><Link href="/institucional/segmentos" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Soluções por segmento</Link></li>
-                                <li><Link href="/institucional/planos" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Planos com 0% de comissão</Link></li>
                                 <li><Link href="/explorar/brasil" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Comprar no Brasil inteiro</Link></li>
+                                <li><Link href="/ajuda/marketplace" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Como comprar</Link></li>
                             </ul>
                         </div>
 
-                        {/* Coluna 2: Calculadoras para Negócios */}
+                        {/* Coluna 2: Para quem vende */}
+                        <div>
+                            <h2 className="text-sm font-semibold text-white mb-6">Para quem vende</h2>
+                            <ul className="space-y-3">
+                                <li><Link href="/auth/login?mode=partner" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Criar minha vitrine grátis</Link></li>
+                                <li><Link href="/institucional/planos" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Planos</Link></li>
+                                <li><Link href="/institucional/segmentos" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Soluções por segmento</Link></li>
+                                <li><Link href="/institucional/vender" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Como vender na Dudit</Link></li>
+                            </ul>
+                        </div>
+
+                        {/* Coluna 3: Calculadoras para Negócios */}
                         <div>
                             <h2 className="text-sm font-semibold text-white mb-6">Calculadoras do Negócio</h2>
                             <ul className="space-y-3">
@@ -100,12 +109,11 @@ const Footer: React.FC<FooterProps> = ({ setView, showOnMobile = false }) => {
                             </ul>
                         </div>
 
-                        {/* Coluna 3: A Dudit */}
+                        {/* Coluna 4: A Dudit */}
                         <div>
                             <h2 className="text-sm font-semibold text-white mb-6">A Dudit</h2>
                             <ul className="space-y-3">
-                                <li><Link href="/institucional/inicio" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Como a Dudit funciona</Link></li>
-                                <li><Link href="/institucional/sobre" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Por que a Dudit existe</Link></li>
+                                <li><Link href="/institucional/sobre" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Quem somos</Link></li>
                                 <li><Link href="/blog" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Blog do Dino</Link></li>
                                 <li><Link href="/ajuda" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Central de Ajuda</Link></li>
                                 <li><Link href="/institucional/contato" prefetch={false} className="text-sm text-gray-400 hover:text-brand-green transition-colors">Fale com a gente</Link></li>

@@ -554,7 +554,7 @@ export default function MarketplaceHome({
                             title={vitrineSection.title}
                             subtitle={vitrineSection.subtitle}
                             items={vitrineSection.items}
-                            onSeeAll={vitrineSection.seeMoreLink ? () => router.push(vitrineSection.seeMoreLink!) : undefined}
+                            seeAllHref={vitrineSection.seeMoreLink || undefined}
                             renderItem={(item: any) => <VitrineCard vitrine={item} userCoords={userCoords} locationContext={locationContext} className="w-full" />}
                             itemWidthClass="w-[270px] sm:w-[320px]"
                         />
@@ -567,7 +567,7 @@ export default function MarketplaceHome({
                             title={productSection.title}
                             subtitle={productSection.subtitle}
                             items={productSection.items}
-                            onSeeAll={productSection.seeMoreLink ? () => router.push(productSection.seeMoreLink!) : undefined}
+                            seeAllHref={productSection.seeMoreLink || undefined}
                             renderItem={(item: any) => <ItemCard product={item} userCoords={userCoords} locationContext={locationContext} className="w-full" />}
                             itemWidthClass="w-[150px] md:w-[230px]"
                         />
@@ -580,7 +580,7 @@ export default function MarketplaceHome({
                             title={serviceSection.title}
                             subtitle={serviceSection.subtitle}
                             items={serviceSection.items}
-                            onSeeAll={serviceSection.seeMoreLink ? () => router.push(serviceSection.seeMoreLink!) : undefined}
+                            seeAllHref={serviceSection.seeMoreLink || undefined}
                             renderItem={(item: any) => <ItemCard product={item} userCoords={userCoords} locationContext={locationContext} className="w-full" />}
                             itemWidthClass="w-[150px] md:w-[230px]"
                         />
@@ -593,7 +593,7 @@ export default function MarketplaceHome({
                             title={brasilTodoSection.title}
                             subtitle={brasilTodoSection.subtitle}
                             items={brasilTodoSection.items}
-                            onSeeAll={brasilTodoSection.seeMoreLink ? () => router.push(brasilTodoSection.seeMoreLink!) : undefined}
+                            seeAllHref={brasilTodoSection.seeMoreLink || undefined}
                             renderItem={(item: any) => (
                                 <ItemCard
                                     product={item}
@@ -611,7 +611,7 @@ export default function MarketplaceHome({
 
                     {/* 7. Outras seções eventuais */}
                     {otherSections.map((section) => {
-                        const onSeeAll = section.seeMoreLink ? () => router.push(section.seeMoreLink!) : undefined
+                        const seeAllHref = section.seeMoreLink || undefined
                         if (section.id === "topVitrines") {
                             return (
                                 <HorizontalCarousel
@@ -619,7 +619,7 @@ export default function MarketplaceHome({
                                     title={section.title}
                                     subtitle={section.subtitle}
                                     items={section.items}
-                                    onSeeAll={onSeeAll}
+                                    seeAllHref={seeAllHref}
                                     renderItem={(item: any) => <VitrineCard vitrine={item} userCoords={userCoords} locationContext={locationContext} className="w-full" />}
                                     itemWidthClass="w-[270px] sm:w-[320px]"
                                 />
@@ -631,7 +631,7 @@ export default function MarketplaceHome({
                                 title={section.title}
                                 subtitle={section.subtitle}
                                 items={section.items}
-                                onSeeAll={onSeeAll}
+                                seeAllHref={seeAllHref}
                                 renderItem={(item: any) => <ItemCard product={item} userCoords={userCoords} locationContext={locationContext} className="w-full" />}
                                 itemWidthClass="w-[150px] md:w-[230px]"
                             />

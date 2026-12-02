@@ -8797,6 +8797,60 @@ Confira em Minhas Assinaturas se ela vem de um plano seu.
 **"Quero trocar o endereço de entrega."**
 Atualize em **Meu Perfil > Endereço** antes da próxima execução.
 `
+            },
+            {
+                id: "como-agendar-um-servico",
+                title: "Como agendar um serviço",
+                description: "Veja como escolher data, horário e profissional ou combinar o atendimento pelo WhatsApp.",
+                slug: "como-agendar-um-servico",
+                category: "marketplace",
+                content: `
+## Onde encontrar serviços
+Use a busca no topo ou acesse **Explorar** filtrando por **Serviços** na sua cidade.
+
+## Como agendar pelo site
+1. Abra a página do serviço e confira o preço, a duração e as fotos.
+2. Se o agendamento online estiver ativo, escolha a **data** disponível.
+3. Selecione o **horário** e o **profissional**, quando houver mais de uma opção.
+4. Confira o local do atendimento e finalize a confirmação.
+
+## Como agendar pelo WhatsApp
+Alguns prestadores atendem apenas por conversa. Nesses casos, clique em **Agendar pelo WhatsApp** para combinar dia, horário, endereço e pagamento direto com o profissional.
+
+> [!TIP]
+> Confirme antes se o atendimento acontece no endereço do prestador ou no seu endereço e como será feito o pagamento.
+
+## Onde acompanhar
+Os agendamentos confirmados pelo sistema ficam salvos na sua conta para consulta. Se precisar remarcar ou cancelar, fale com o prestador pelo WhatsApp informado na página da vitrine.
+`
+            },
+            {
+                id: "como-comprar-com-seguranca",
+                title: "Como comprar com segurança e evitar golpes",
+                description: "Entenda o papel da Dudit, como pagar com mais cuidado e o que observar antes de fechar pedido.",
+                slug: "como-comprar-com-seguranca",
+                category: "marketplace",
+                content: `
+## O papel da Dudit
+A Dudit conecta compradores a lojas e prestadores de serviço. Cada vendedor é responsável pelo produto ou serviço anunciado, pelo envio ou retirada e pela garantia.
+
+## Como pagar
+O pagamento depende do que cada loja oferece:
+- **Pelo sistema**: algumas lojas aceitam pagamento online integrado, como Mercado Pago (Pix, cartão ou boleto).
+- **Direto com o vendedor**: outras lojas combinam o pagamento na retirada, na entrega ou pelo WhatsApp.
+
+## Dicas para evitar golpes
+- **Confira a vitrine**: olhe fotos, descrição, endereço e avaliações de outros clientes antes de comprar.
+- **Desconfie de pressa e preço fora da realidade**: ofertas muito abaixo do mercado ou cobranças urgentes por transferência merecem atenção redobrada.
+- **Conferência no Pix**: antes de confirmar um pagamento direto, confira se o nome e os dados do recebedor batem com a loja ou o prestador.
+- **Use o contato do anúncio**: prefira iniciar a conversa pelo botão de WhatsApp da página do produto ou da loja.
+- **Guarde comprovantes**: mantenha o histórico de mensagens, o resumo do pedido e os comprovantes de pagamento.
+
+Para reconhecer sinais comuns de fraude em conversas, leia também: **[Como evitar golpes no WhatsApp](/blog/como-evitar-golpes-ao-vender-pelo-whatsapp)**.
+
+## Se algo der errado
+Quando o pedido foi feito pelo sistema, abra **Pedidos** no topo do site para solicitar troca, devolução ou usar o botão **Reportar à Dudit**.
+`
             }
         ]
     },

@@ -279,6 +279,11 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: '/institucional/inicio',
+        destination: '/institucional/vender',
+        permanent: true,
+      },
+      {
         source: '/produto/:slug/:cidadeUf/p/:id',
         destination: '/:cidadeUf/:slug/p/:id',
         permanent: true,

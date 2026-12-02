@@ -59,10 +59,13 @@ interface CacheEntry<T> {
 }
 
 const CAPABILITIES_CACHE_TTL_MS = 60_000 // 60 seconds (invalidated on plan/settings changes)
+const CAPABILITIES_CACHE_MAX = 1000
 const capabilitiesCache = new Map<string, CacheEntry<MarketplaceCapabilities>>()
+const campaignEligibilityCache = new Map<string, CacheEntry<boolean>>()
 
 export function invalidateMarketplaceCapabilitiesCache(partnerId?: string): void {
   if (partnerId) {
+    campaignEligibilityCache.delete(partnerId)
     for (const key of capabilitiesCache.keys()) {
       if (key.startsWith(`${partnerId}:`)) {
         capabilitiesCache.delete(key)
@@ -70,6 +73,7 @@ export function invalidateMarketplaceCapabilitiesCache(partnerId?: string): void
     }
   } else {
     capabilitiesCache.clear()
+    campaignEligibilityCache.clear()
   }
 }
 
@@ -324,12 +328,17 @@ export async function filterCampaignEligiblePartnerIds(partnerIds: string[]): Pr
   const now = Date.now()
 
   for (const partnerId of uniqueIds) {
-    const cached = capabilitiesCache.get(`${partnerId}:default`)
-    if (cached && now <= cached.expiresAt) {
-      if (cached.data.campaignsEnabled) eligible.push(partnerId)
-    } else {
-      uncachedIds.push(partnerId)
+    const cachedCap = capabilitiesCache.get(`${partnerId}:default`)
+    if (cachedCap && now <= cachedCap.expiresAt) {
+      if (cachedCap.data.campaignsEnabled) eligible.push(partnerId)
+      continue
     }
+    const cachedElig = campaignEligibilityCache.get(partnerId)
+    if (cachedElig && now <= cachedElig.expiresAt) {
+      if (cachedElig.data) eligible.push(partnerId)
+      continue
+    }
+    uncachedIds.push(partnerId)
   }
 
   if (uncachedIds.length === 0) return eligible
@@ -350,11 +359,18 @@ export async function filterCampaignEligiblePartnerIds(partnerIds: string[]): Pr
     }
   }
 
+  const expiresAt = Date.now() + CAPABILITIES_CACHE_TTL_MS
+  if (campaignEligibilityCache.size + uncachedIds.length >= CAPABILITIES_CACHE_MAX) {
+    campaignEligibilityCache.clear()
+  }
+
   for (const partnerId of uncachedIds) {
     const businessInfo = normalizeBusinessInfo(businessInfoByPartner.get(partnerId))
     const activeResources = resolveActiveResources(businessInfo)
     const planSlug = plansMap.get(partnerId)?.slug || "free"
-    if (activeResources.includes("campaigns") && hasMinimumPlan(planSlug, "escalar")) {
+    const enabled = activeResources.includes("campaigns") && hasMinimumPlan(planSlug, "escalar")
+    campaignEligibilityCache.set(partnerId, { data: enabled, expiresAt })
+    if (enabled) {
       eligible.push(partnerId)
     }
   }

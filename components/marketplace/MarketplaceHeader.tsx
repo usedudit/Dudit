@@ -1061,14 +1061,13 @@ const Header: React.FC<HeaderProps> = ({
                                 </span>
                                 <ChevronRightIcon size={14} className="opacity-60 shrink-0 text-white" />
                             </button>
-                            <button
-                                type="button"
-                                onClick={handleOpenAnnounceModal}
+                            <IntentPrefetchLink
+                                href="/institucional/vender"
                                 className="shrink-0 text-brand-orange font-bold text-[12px] flex items-center gap-0.5 whitespace-nowrap cursor-pointer hover:opacity-80 transition-opacity"
                             >
                                 <PlusIcon size={14} />
                                 <span>Anunciar<span className="hidden min-[360px]:inline">&nbsp;grátis</span></span>
-                            </button>
+                            </IntentPrefetchLink>
                         </div>
                     )}
                 </div>
@@ -1302,14 +1301,14 @@ const Header: React.FC<HeaderProps> = ({
                             </IntentPrefetchLink>
                         ))}
                         <div className="border-t border-gray-100 mt-2 pt-2">
-                            <button
-                                type="button"
-                                onClick={handleOpenAnnounceModal}
+                            <IntentPrefetchLink
+                                href="/institucional/vender"
+                                onClick={() => setIsMobileCategoryMenuOpen(false)}
                                 className="w-full text-left px-6 py-3 font-bold text-brand-orange hover:bg-brand-gray cursor-pointer text-[15px] flex items-center justify-between transition-colors"
                             >
                                 <span>Anunciar grátis</span>
                                 <ChevronRightIcon size={16} />
-                            </button>
+                            </IntentPrefetchLink>
                         </div>
                     </div>
                 </BottomSheet>
@@ -1526,14 +1525,13 @@ const Header: React.FC<HeaderProps> = ({
                         ))}
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={handleOpenAnnounceModal}
+                    <IntentPrefetchLink
+                        href="/institucional/vender"
                         className="ml-auto font-bold text-brand-orange hover:text-brand-orange/70 cursor-pointer text-[13px] flex items-center gap-1 py-1"
                     >
                         <span>Anunciar grátis</span>
                         <ChevronRightIcon size={14} />
-                    </button>
+                    </IntentPrefetchLink>
                 </div>
             </header>
 

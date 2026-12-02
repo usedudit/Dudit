@@ -298,7 +298,7 @@ export async function createReviewAction(data: {
     if (data.productId) {
         const { data: p } = await adminSupabase
             .from("products")
-            .select("name, slug, short_id, id, partners!inner(*)")
+            .select("name, short_id, id, partners!inner(*)")
             .eq("id", data.productId)
             .maybeSingle()
         if (p) {
@@ -308,7 +308,7 @@ export async function createReviewAction(data: {
     } else if (data.serviceId) {
         const { data: s } = await adminSupabase
             .from("services")
-            .select("name, slug, short_id, id, partners!inner(*)")
+            .select("name, short_id, id, partners!inner(*)")
             .eq("id", data.serviceId)
             .maybeSingle()
         if (s) {

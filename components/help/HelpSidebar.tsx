@@ -236,7 +236,7 @@ export default function HelpSidebar({
                     <Button
                         variant="outline"
                         className="rounded-full w-10 h-10 p-0 border-gray-200 dark:border-dark-border text-gray-500 dark:text-dark-body hover:text-brand-green dark:hover:text-brand-green hover:border-brand-green dark:hover:border-brand-green transition-all"
-                        onClick={() => window.open("https://twitter.com/usedudit", "_blank")}
+                        onClick={() => window.open("https://x.com/usedudit", "_blank")}
                     >
                         <TwitterIcon size={18} />
                     </Button>

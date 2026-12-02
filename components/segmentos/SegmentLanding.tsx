@@ -77,7 +77,7 @@ export default function SegmentLanding({
     const router = useRouter()
 
     const onNavigate = (page: string) => {
-        if (page === 'home') router.push('/institucional/inicio')
+        if (page === 'home') router.push('/institucional/vender')
         else if (page === 'start-selling') router.push('/auth/login?mode=partner')
         else if (page === 'explore') router.push('/')
         else if (page === 'segments') router.push('/institucional/segmentos')

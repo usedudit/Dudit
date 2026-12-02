@@ -132,6 +132,33 @@ export async function recordLegalConsent(input: {
   return { success: true }
 }
 
+const LEGAL_DOCS_CACHE_TTL_MS = 10 * 60 * 1000 // 10 minutes
+const CLEAN_CONSENTS_CACHE_TTL_MS = 10 * 60 * 1000
+const CLEAN_CONSENTS_CACHE_MAX = 1000
+let activeLegalDocsCache: { data: LegalDocumentRow[]; expiresAt: number } | null = null
+const userNoPendingConsentsUntil = new Map<string, number>()
+
+async function getActiveLegalDocumentsCached(admin: ReturnType<typeof getAdminClient>): Promise<LegalDocumentRow[]> {
+  const nowMs = Date.now()
+  if (activeLegalDocsCache && nowMs < activeLegalDocsCache.expiresAt) {
+    return activeLegalDocsCache.data
+  }
+
+  const nowIso = new Date(nowMs).toISOString()
+  const { data } = (await admin
+    .from("legal_documents")
+    .select("id, tipo, versao, url, publicado_em, vigente_em")
+    .lte("vigente_em", nowIso)
+    .order("vigente_em", { ascending: false })) as unknown as {
+      data: LegalDocumentRow[] | null
+      error: unknown
+    }
+
+  const docs = data ?? []
+  activeLegalDocsCache = { data: docs, expiresAt: nowMs + LEGAL_DOCS_CACHE_TTL_MS }
+  return docs
+}
+
 /**
  * Retorna os documentos legais vigentes (versão em vigor no momento) que o
  * usuário ainda não aceitou. Usado pelo banner de re-consentimento.
@@ -141,18 +168,16 @@ export async function getPendingLegalConsents(): Promise<PendingLegalConsent[]> 
   const user = await getCurrentUser()
   if (!user) return []
 
-  const admin = getAdminClient()
-  const now = new Date().toISOString()
+  const nowMs = Date.now()
+  const cleanUntil = userNoPendingConsentsUntil.get(user.id)
+  if (cleanUntil !== undefined && nowMs < cleanUntil) {
+    return []
+  }
 
-  const [{ data: documents }, { data: partner }, { data: consents }] = await Promise.all([
-    admin
-      .from("legal_documents")
-      .select("id, tipo, versao, url, publicado_em, vigente_em")
-      .lte("vigente_em", now)
-      .order("vigente_em", { ascending: false }) as unknown as Promise<{
-        data: LegalDocumentRow[] | null
-        error: unknown
-      }>,
+  const admin = getAdminClient()
+
+  const [documents, { data: partner }, { data: consents }] = await Promise.all([
+    getActiveLegalDocumentsCached(admin),
     admin
       .from("partners")
       .select("id")
@@ -171,8 +196,16 @@ export async function getPendingLegalConsents(): Promise<PendingLegalConsent[]> 
   if (!documents || documents.length === 0) return []
 
   const applicableDocs = partner ? documents : documents.filter((d) => d.tipo !== "dpa")
+  const pending = computePendingLegalConsents(applicableDocs, consents ?? [])
 
-  return computePendingLegalConsents(applicableDocs, consents ?? [])
+  if (pending.length === 0) {
+    if (userNoPendingConsentsUntil.size >= CLEAN_CONSENTS_CACHE_MAX) {
+      userNoPendingConsentsUntil.clear()
+    }
+    userNoPendingConsentsUntil.set(user.id, nowMs + CLEAN_CONSENTS_CACHE_TTL_MS)
+  }
+
+  return pending
 }
 
 /**

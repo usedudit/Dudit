@@ -1282,6 +1282,11 @@ export function ExplorarPageClient({
         document.title = `${pageTitle} | Dudit`
     }, [pageTitle])
 
+    const seeAllLocationHref = selectedCitySlug ? `/explorar/${selectedCitySlug}` : "/explorar/brasil"
+    const seeAllLocationLabel = !selectedCitySlug || selectedCitySlug === "brasil"
+        ? "Ver tudo no Brasil"
+        : `Ver tudo em ${formatCitySlug(selectedCitySlug).split(" - ")[0]}`
+
     const emptySubtitle = useMemo(() => {
         const cityNameOnly = selectedCitySlug
             ? formatCitySlug(selectedCitySlug).split(" - ")[0]
@@ -1988,11 +1993,16 @@ export function ExplorarPageClient({
                                         subtitle={emptySubtitle}
                                         buttons={[
                                             {
+                                                text: seeAllLocationLabel,
+                                                action: seeAllLocationHref,
+                                                variant: "default"
+                                            },
+                                            {
                                                 text: "Eu vendo",
                                                 action: () => {
                                                     router.push(userProfile ? "/erp/inicio" : "/auth/login?mode=partner")
                                                 },
-                                                variant: "default"
+                                                variant: "outline"
                                             },
                                             {
                                                 text: "Conheço quem vende",
@@ -2024,11 +2034,16 @@ export function ExplorarPageClient({
                                                 subtitle={emptySubtitle}
                                                 buttons={[
                                                     {
+                                                        text: seeAllLocationLabel,
+                                                        action: seeAllLocationHref,
+                                                        variant: "default"
+                                                    },
+                                                    {
                                                         text: "Eu vendo",
                                                         action: () => {
                                                             router.push(userProfile ? "/erp/inicio" : "/auth/login?mode=partner")
                                                         },
-                                                        variant: "default"
+                                                        variant: "outline"
                                                     },
                                                     {
                                                         text: "Conheço quem vende",
@@ -2102,6 +2117,11 @@ export function ExplorarPageClient({
                                                                 variant: "default"
                                                             },
                                                             {
+                                                                text: seeAllLocationLabel,
+                                                                action: seeAllLocationHref,
+                                                                variant: "outline"
+                                                            },
+                                                            {
                                                                 text: "Estou procurando isso",
                                                                 action: handleOpenDemandModal,
                                                                 variant: "outline"
@@ -2109,11 +2129,16 @@ export function ExplorarPageClient({
                                                         ]
                                                         : [
                                                             {
+                                                                text: seeAllLocationLabel,
+                                                                action: seeAllLocationHref,
+                                                                variant: "default"
+                                                            },
+                                                            {
                                                                 text: "Eu vendo",
                                                                 action: () => {
                                                                     router.push(userProfile ? "/erp/inicio" : "/auth/login?mode=partner")
                                                                 },
-                                                                variant: "default"
+                                                                variant: "outline"
                                                             },
                                                             {
                                                                 text: "Conheço quem vende",

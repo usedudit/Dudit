@@ -69,7 +69,7 @@ function MenuItem({
 export function MarketplaceBottomMenu() {
     const pathname = usePathname()
     const { user, supabase } = useSupabase()
-    const { profile } = useUserSession()
+    const { profile } = useUserSession(undefined, { skipMountFetch: true })
     const [isMenuOpen, setIsMenuOpen] = useState(false)
     const [citySlug, setCitySlug] = useState<string | null>(null)
     const collectionMenu = useCollectionDetailMenu()
@@ -321,7 +321,7 @@ export function MarketplaceBottomMenu() {
                                 A Dudit
                             </span>
                             <div className="space-y-1">
-                                <MenuItem label="Como a Dudit funciona" href="/institucional/inicio" icon={InfoIcon} onClose={() => setIsMenuOpen(false)} />
+                                <MenuItem label="Como vender na Dudit" href="/institucional/vender" icon={InfoIcon} onClose={() => setIsMenuOpen(false)} />
                                 <MenuItem label="Por que a Dudit existe" href="/institucional/sobre" icon={TargetIcon} onClose={() => setIsMenuOpen(false)} />
                                 <MenuItem label="Blog do Dino" href="/blog" icon={NewsIcon} onClose={() => setIsMenuOpen(false)} />
                                 <MenuItem label="Central de Ajuda" href="/ajuda" icon={HelpCircleIcon} onClose={() => setIsMenuOpen(false)} />

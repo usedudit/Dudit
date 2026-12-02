@@ -180,8 +180,8 @@ export const getCachedStoreReviews = async (storeId: string) => {
                     .from("reviews")
                     .select(`
                         id, rating, comment, created_at, updated_at, user_id, product_id, service_id, store_id, order_id,
-                        products:product_id(id, short_id, slug, name, images, unit, partners:partner_id(user_id, addresses(city, state))),
-                        services:service_id(id, short_id, slug, name, images, unit, partners:partner_id(user_id, addresses(city, state)))
+                        products:product_id(id, short_id, name, images, unit, partners:partner_id(user_id, addresses(city, state))),
+                        services:service_id(id, short_id, name, images, unit, partners:partner_id(user_id, addresses(city, state)))
                     `)
                     .eq("store_id", storeId)
                     .is("deleted_at", null)
@@ -267,7 +267,7 @@ export const getCachedStoreReviews = async (storeId: string) => {
                         // Prioriza o endereço da loja (URL canônica vista em todo o marketplace);
                         // cai para o endereço do parceiro caso a loja não tenha endereço.
                         const urlPartner = storePartner || (partnerAddr ? { addresses: [partnerAddr] } : undefined)
-                        const itemForUrl = { ...item, id: item.id, short_id: item.short_id, slug: item.slug, name: item.name }
+                        const itemForUrl = { ...item, id: item.id, short_id: item.short_id, name: item.name }
                         itemUrl = isProduct
                             ? getProductUrl(itemForUrl, urlPartner)
                             : getServiceUrl(itemForUrl, urlPartner)
@@ -292,7 +292,7 @@ export const getCachedStoreReviews = async (storeId: string) => {
                     }
                 })
             },
-            [`store-reviews-${storeId}`],
+            [`store-reviews-v2-${storeId}`],
             { tags: ["store-reviews", `store-${storeId}`] }
         )
         storeReviewsCacheMap.set(storeId, fn)

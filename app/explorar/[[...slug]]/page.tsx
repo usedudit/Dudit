@@ -36,10 +36,14 @@ function isValidLocationSlug(slug: string): boolean {
 
 export async function generateMetadata({
     params,
+    searchParams,
 }: {
     params: Promise<{ slug?: string[] }>
+    searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }): Promise<Metadata> {
     const resolvedParams = await params
+    const resolvedSearchParams = await searchParams
+    const hasSearchQuery = typeof resolvedSearchParams?.q === "string" && resolvedSearchParams.q.trim().length > 0
     const slug = resolvedParams.slug || []
     if (slug.length > 2) {
         return {
@@ -79,7 +83,7 @@ export async function generateMetadata({
         return {
             title,
             description,
-            robots: { index: true, follow: true },
+            robots: hasSearchQuery ? { index: false, follow: true } : { index: true, follow: true },
             alternates: { canonical },
             openGraph: {
                 title: resolvedOgTitle,
@@ -120,13 +124,13 @@ export async function generateMetadata({
         if (categoryName) {
             return buildExploreMetadata(
                 `${categoryName} no Brasil inteiro`,
-                `Encontre ${categoryName.toLowerCase()} em todo o Brasil. Compre direto de quem vende na Dudit, com 0% de comissão da plataforma.`
+                `Encontre ${categoryName.toLowerCase()} em todo o Brasil. Compre direto de quem vende na Dudit e fale com a loja pelo WhatsApp.`
             )
         }
 
         return buildExploreMetadata(
             "Comprar no Brasil inteiro - Produtos e serviços",
-            "Encontre produtos, serviços e lojas em todo o Brasil. Compre direto de quem vende na Dudit, com 0% de comissão da plataforma."
+            "Encontre produtos, serviços e lojas em todo o Brasil. Compre direto de quem vende na Dudit."
         )
     }
 
@@ -139,13 +143,13 @@ export async function generateMetadata({
         if (categoryName) {
             return buildExploreMetadata(
                 `${categoryName} em ${estadoNome}`,
-                `Encontre ${categoryName.toLowerCase()} em ${estadoNome}. Compre direto de lojas e prestadores na Dudit, sem comissão da plataforma.`
+                `Encontre ${categoryName.toLowerCase()} em ${estadoNome}. Compre direto de lojas e prestadores na Dudit.`
             )
         }
 
         return buildExploreMetadata(
             `Comprar em ${estadoNome} - Produtos e serviços`,
-            `Encontre produtos e serviços em ${estadoNome}. Compre direto de quem vende na Dudit, sem comissão da plataforma.`
+            `Encontre produtos e serviços em ${estadoNome}. Compre direto de quem vende na Dudit.`
         )
     }
 
@@ -166,13 +170,13 @@ export async function generateMetadata({
     if (categoryName) {
         return buildExploreMetadata(
             `${categoryName} em ${cidadeDisplay}`,
-            `Encontre ${categoryName.toLowerCase()} em ${cidadeDisplay}. Compre direto de quem vende perto de você, sem comissão da plataforma.`
+            `Encontre ${categoryName.toLowerCase()} em ${cidadeDisplay}. Compre direto de quem vende perto de você na Dudit.`
         )
     }
 
     return buildExploreMetadata(
         `Comprar em ${cidadeDisplay} - Produtos e serviços`,
-        `Encontre produtos e serviços em ${cidadeDisplay}. Compre direto de quem vende perto de você, sem comissão da plataforma.`
+        `Encontre produtos e serviços em ${cidadeDisplay}. Compre direto de quem vende perto de você na Dudit.`
     )
 }
 

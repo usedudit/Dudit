@@ -3,28 +3,30 @@ export interface InstitutionalFaqItem {
     answer: string;
 }
 
-export const HOME_FAQ: InstitutionalFaqItem[] = [
-    {
-        question: "O que é a Dudit?",
-        answer: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Você divulga produtos ou serviços, recebe pedidos e, quando quiser, organiza caixa, estoque, agenda e financeiro no mesmo lugar.",
-    },
-    {
-        question: "A Dudit cobra comissão sobre as vendas?",
-        answer: "Não. A Dudit cobra 0% de comissão sobre os pedidos. Você paga apenas a mensalidade fixa do plano escolhido, ou usa o plano gratuito. Se ativar pagamento online integrado, aplicam-se apenas as taxas do meio de pagamento.",
-    },
-    {
-        question: "Já uso outro sistema. Preciso trocar para vender na Dudit?",
-        answer: "Não precisa trocar de sistema. Você pode usar a Dudit só como vitrine online para vender mais. Quem usa Tiny ou Bling também pode sincronizar estoque e pedidos a partir do plano Crescer.",
-    },
-    {
-        question: "A Dudit funciona só na minha cidade ou no Brasil inteiro?",
-        answer: "Funciona nos dois. No plano gratuito você atende por retirada e combina a entrega no WhatsApp. A entrega local configurada entra no plano Crescer, e o frete automático pelos Correios e transportadoras entra no plano Escalar.",
-    },
+export const VENDER_FAQ: InstitutionalFaqItem[] = [
     {
         question: "Preciso ter CNPJ ou cartão de crédito para criar minha loja?",
         answer: "Não. Autônomos, MEIs e empresas podem abrir a vitrine sem cartão de crédito e sem contrato de fidelidade.",
     },
+    {
+        question: "A Dudit cobra comissão sobre as vendas?",
+        answer: "Não. A Dudit cobra 0% de comissão sobre os pedidos. Você usa o plano gratuito ou paga apenas a mensalidade fixa do plano escolhido. Se ativar pagamento online pelo Mercado Pago, aplicam-se apenas as taxas do meio de pagamento.",
+    },
+    {
+        question: "Já uso outro sistema. Preciso trocar para vender na Dudit?",
+        answer: "Não precisa trocar de sistema. Você pode usar a Dudit só como vitrine online, ou integrar Tiny e Bling a partir do plano Crescer para sincronizar estoque e pedidos.",
+    },
+    {
+        question: "Como funciona a entrega na minha cidade e para todo o Brasil?",
+        answer: "No plano Grátis você atende por retirada e combina a entrega no WhatsApp. A entrega local configurada entra no plano Crescer. O frete automático pelos Correios e transportadoras para todo o Brasil entra no plano Escalar.",
+    },
+    {
+        question: "Posso cancelar ou mudar de plano quando quiser?",
+        answer: "Sim. Não existe fidelidade nem multa. Você muda de plano ou cancela direto pelo painel, e seus dados continuam salvos.",
+    },
 ];
+
+export const HOME_FAQ: InstitutionalFaqItem[] = VENDER_FAQ;
 
 export const SOBRE_FAQ: InstitutionalFaqItem[] = [
     {
@@ -87,10 +89,10 @@ export const SEGMENTOS_FAQ: InstitutionalFaqItem[] = [
     },
 ];
 
-export const INSTITUTIONAL_FAQ: InstitutionalFaqItem[] = HOME_FAQ;
+export const INSTITUTIONAL_FAQ: InstitutionalFaqItem[] = VENDER_FAQ;
 
 export function getInstitutionalFaqJsonLd(
-    items: InstitutionalFaqItem[] = HOME_FAQ,
+    items: InstitutionalFaqItem[] = VENDER_FAQ,
     id?: string
 ) {
     return {

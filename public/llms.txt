@@ -34,8 +34,8 @@ A Dudit conecta compradores diretamente a lojas e prestadores de serviços sem c
 - [Explorar Brasil](https://dudit.com.br/explorar/brasil): Catálogo de produtos, serviços e vitrines disponíveis em todo o país.
 - [Explorar por Cidade (ex.: Franca - SP)](https://dudit.com.br/explorar/franca-sp): Padrão `/explorar/{cidade-uf}`.
 - [Explorar por Estado (ex.: São Paulo)](https://dudit.com.br/explorar/estado-sp): Padrão `/explorar/estado-{uf}`.
-- [Institucional / Para Vendedores](https://dudit.com.br/institucional/inicio): Como a Dudit funciona para lojistas e prestadores de serviço.
-- [Sobre a Dudit](https://dudit.com.br/institucional/sobre): História, missão e modelo de gestão e vendas sem comissão.
+- [Para quem vende](https://dudit.com.br/institucional/vender): Vitrine online grátis, pedidos no WhatsApp e sistema de gestão com 0% de comissão.
+- [Quem somos](https://dudit.com.br/institucional/sobre): Informações institucionais sobre a Dudit.
 
 ## Soluções por Segmento
 

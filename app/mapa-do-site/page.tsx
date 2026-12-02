@@ -35,8 +35,8 @@ const sitemapSections: SiteMapSection[] = [
         description: "Conheça mais sobre a Dudit, nossa proposta e modelos de planos.",
         icon: Store,
         links: [
-            { label: "Página Inicial Institucional", href: "/institucional/inicio", description: "Visão geral da plataforma para vendas locais e nacionais" },
-            { label: "Sobre a Dudit", href: "/institucional/sobre", description: "Nossa história, missão e como facilitamos o comércio" },
+            { label: "Para quem vende", href: "/institucional/vender", description: "Vitrine online grátis, pedidos no WhatsApp e gestão com 0% de comissão" },
+            { label: "Quem somos", href: "/institucional/sobre", description: "Informações institucionais sobre a Dudit" },
             { label: "Planos e Preços", href: "/institucional/planos", description: "Plano gratuito e assinaturas com 0% de comissão sobre vendas", badge: "0% Taxa" },
             { label: "Segmentos Atendidos", href: "/institucional/segmentos", description: "Hub de soluções especializadas por tipo de negócio" },
             { label: "Fale Conosco", href: "/institucional/contato", description: "Canais de contato com a equipe da Dudit" },
@@ -98,6 +98,7 @@ const sitemapSections: SiteMapSection[] = [
         links: [
             { label: "Explorar", href: "/explorar", description: "Encontre produtos, serviços e comércios na sua região ou com envio nacional" },
             { label: "Cadastrar meu Negócio", href: "/auth/login?mode=partner", description: "Crie sua loja ou perfil profissional gratuitamente", badge: "Grátis" },
+            { label: "Como comprar na Dudit", href: "/ajuda/marketplace", description: "Guia de compras, agendamentos, pagamentos e segurança" },
             { label: "Central de Ajuda e Tutoriais", href: "/ajuda", description: "Guias passo a passo sobre pedidos, PDV, estoque e entregas" },
             { label: "Termos de Uso", href: "/institucional/termos", description: "Termos e condições gerais de uso da plataforma" },
             { label: "Política de Privacidade", href: "/institucional/privacidade", description: "Diretrizes de proteção e tratamento de dados (LGPD)" },
@@ -122,7 +123,7 @@ export default function MapaDoSitePage() {
     const router = useRouter();
 
     const onNavigate = (page: string) => {
-        if (page === "home") router.push("/institucional/inicio");
+        if (page === "home") router.push("/institucional/vender");
         else if (page === "segments") router.push("/institucional/segmentos");
         else if (page === "pricing") router.push("/institucional/planos");
         else if (page === "terms") router.push("/institucional/termos");

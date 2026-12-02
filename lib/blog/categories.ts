@@ -184,7 +184,7 @@ export const BLOG_RELATED_LINKS: Record<string, RelatedBlogLink[]> = {
             description: "Tutoriais completos de todos os módulos.",
         },
         {
-            href: "/institucional/inicio",
+            href: "/institucional/vender",
             label: "Como a Dudit funciona",
             description: "Conheça os recursos da plataforma.",
         },
@@ -218,7 +218,7 @@ export const BLOG_RELATED_LINKS: Record<string, RelatedBlogLink[]> = {
             description: "Guias passo a passo da plataforma.",
         },
         {
-            href: "/institucional/inicio",
+            href: "/institucional/vender",
             label: "Como a Dudit funciona",
             description: "Conheça os recursos da plataforma.",
         },

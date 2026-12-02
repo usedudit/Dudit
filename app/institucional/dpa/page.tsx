@@ -10,7 +10,7 @@ export default function DpaPage() {
     const router = useRouter();
 
     const onNavigate = (page: string) => {
-        if (page === 'home') router.push('/institucional/inicio');
+        if (page === 'home') router.push('/institucional/vender');
         else if (page === 'segments') router.push('/institucional/segmentos');
         else if (page === 'pricing') router.push('/institucional/planos');
         else if (page === 'terms') router.push('/institucional/termos');

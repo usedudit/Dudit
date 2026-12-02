@@ -334,7 +334,7 @@ export async function createReport(data: {
         if (data.targetType === "product") {
             const { data: p } = await adminClient
                 .from("products")
-                .select("name, slug, short_id, id, partners!inner(*)")
+                .select("name, short_id, id, partners!inner(*)")
                 .eq("id", finalTargetId)
                 .maybeSingle()
             entityName = p?.name || ""
@@ -342,7 +342,7 @@ export async function createReport(data: {
         } else if (data.targetType === "service") {
             const { data: s } = await adminClient
                 .from("services")
-                .select("name, slug, short_id, id, partners!inner(*)")
+                .select("name, short_id, id, partners!inner(*)")
                 .eq("id", finalTargetId)
                 .maybeSingle()
             entityName = s?.name || ""
@@ -365,7 +365,7 @@ export async function createReport(data: {
         } else if (data.targetType === "review") {
             const { data: r } = await adminClient
                 .from("reviews")
-                .select("comment, rating, product_id, service_id, partner_id, products(id, name, slug, short_id, partners!inner(*)), services(id, name, slug, short_id, partners!inner(*)), partners!inner(id, stores(name))")
+                .select("comment, rating, product_id, service_id, partner_id, products(id, name, short_id, partners!inner(*)), services(id, name, short_id, partners!inner(*)), partners!inner(id, stores(name))")
                 .eq("id", finalTargetId)
                 .maybeSingle()
             entityName = r?.comment ? r.comment : ""

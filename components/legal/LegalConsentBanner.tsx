@@ -38,19 +38,34 @@ export function LegalConsentBanner() {
     pathname?.startsWith("/print")
 
   const queryKey = ["legal", "pending-consents", user?.id] as const
+  const sessionOkKey = user?.id ? `dudit_legal_consents_ok_${user.id}` : null
+  const alreadyCheckedOkInSession = (() => {
+    if (typeof window === "undefined" || !sessionOkKey) return false
+    try {
+      return window.sessionStorage.getItem(sessionOkKey) === "1"
+    } catch {
+      return false
+    }
+  })()
 
   const { data: pending = null } = useQuery<PendingLegalConsent[]>({
     queryKey,
     queryFn: async () => {
       try {
-        return await getPendingLegalConsents()
+        const res = await getPendingLegalConsents()
+        if (res.length === 0 && typeof window !== "undefined" && sessionOkKey) {
+          try {
+            window.sessionStorage.setItem(sessionOkKey, "1")
+          } catch { }
+        }
+        return res
       } catch {
         return []
       }
     },
-    enabled: Boolean(user?.id && !isExcludedPath),
-    staleTime: 5 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
+    enabled: Boolean(user?.id && !isExcludedPath && !alreadyCheckedOkInSession),
+    staleTime: 10 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
   })
@@ -82,6 +97,11 @@ export function LegalConsentBanner() {
         return
       }
       queryClient.setQueryData<PendingLegalConsent[]>(queryKey, [])
+      if (typeof window !== "undefined" && sessionOkKey) {
+        try {
+          window.sessionStorage.setItem(sessionOkKey, "1")
+        } catch { }
+      }
     } catch {
       setError("Não foi possível registrar o aceite. Tente novamente.")
     } finally {

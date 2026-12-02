@@ -30,7 +30,7 @@ const homeJsonLd = {
             },
             sameAs: [
                 "https://instagram.com/usedudit",
-                "https://twitter.com/usedudit",
+                "https://x.com/usedudit",
             ],
             contactPoint: {
                 "@type": "ContactPoint",
@@ -66,10 +66,10 @@ export const metadata: Metadata = {
     title: {
         absolute: "Dudit | Comprou, Vendeu, Resolveu!",
     },
-    description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Compre perto de você ou receba em todo o Brasil.",
+    description: "Encontre lojas, produtos e serviços perto de você ou com entrega para todo o Brasil. Veja o que tem na sua cidade e fale direto com quem vende.",
     openGraph: {
         title: "Dudit | Comprou, Vendeu, Resolveu!",
-        description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios. Compre perto de você ou receba em todo o Brasil.",
+        description: "Encontre lojas, produtos e serviços perto de você ou com entrega para todo o Brasil. Veja o que tem na sua cidade e fale direto com quem vende.",
         url: "https://dudit.com.br",
         siteName: "Dudit",
         images: [
@@ -88,7 +88,7 @@ export const metadata: Metadata = {
         site: "@usedudit",
         creator: "@usedudit",
         title: "Dudit | Comprou, Vendeu, Resolveu!",
-        description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios.",
+        description: "Encontre lojas, produtos e serviços perto de você ou com entrega para todo o Brasil. Veja o que tem na sua cidade e fale direto com quem vende.",
         images: ["https://dudit.com.br/og-image.png"],
     },
     alternates: {
@@ -309,7 +309,7 @@ export default async function HomePage() {
 
             <main className="flex-grow flex flex-col">
                 <h1 className="sr-only">
-                    Dudit | Compre perto de você e receba de qualquer lugar do Brasil com 0% de comissão
+                    Dudit — Encontre lojas, produtos e serviços perto de você ou com entrega para todo o Brasil
                 </h1>
                 <Suspense fallback={<HomeFeedSkeleton exploreHref={exploreHref} />}>
                     <ProductFeedWrapper

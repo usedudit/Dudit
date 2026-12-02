@@ -36,7 +36,10 @@ function normalizeCityToSlug(city: string, state: string): string {
   return `${normCity}-${state.toLowerCase()}`
 }
 
-export function useUserSession(serverData?: UserSessionData | null): UserSessionHookResult {
+export function useUserSession(
+  serverData?: UserSessionData | null,
+  options?: { skipMountFetch?: boolean }
+): UserSessionHookResult {
   const { user, supabase, isLoading: isAuthLoading } = useSupabase()
 
   const fetcher = useCallback(async (): Promise<UserSessionData | null> => {
@@ -105,7 +108,7 @@ export function useUserSession(serverData?: UserSessionData | null): UserSession
     fetcher,
     {
       fallbackData: serverData || undefined,
-      revalidateOnMount: serverData === undefined,
+      revalidateOnMount: options?.skipMountFetch ? false : serverData === undefined,
       revalidateIfStale: false,
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
