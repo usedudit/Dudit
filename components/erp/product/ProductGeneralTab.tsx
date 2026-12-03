@@ -665,19 +665,21 @@ export const ProductGeneralTab: React.FC<ProductGeneralTabProps> = ({
                                     name="price"
                                     value={productData.price || ""}
                                     onChange={(val) => handleFieldChange({ target: { name: "price", value: val } })}
-                                    disabled={!isEditing || !showPrice || isExternalErpLocked}
+                                    disabled={!isEditing || !showPrice}
                                     required={showPrice}
                                     error={fieldErrors?.has("price")}
                                     errorMessage={fieldErrors?.has("price") ? "Preço de venda é obrigatório" : undefined}
                                     dataField="price"
                                 />
-                                {isEditing && showPrice && !isDesapego && !isExternalErpLocked && (
+                                {isEditing && showPrice && !isDesapego && (
                                     <SalePriceCalculator
                                         costPrice={Number(productData.costPrice || 0)}
                                         sellingPrice={Number(productData.price || 0)}
                                         defaultMarginPercent={defaultMargin}
                                         onApply={(cost, sell) => {
-                                            handleFieldChange({ target: { name: "costPrice", value: cost } })
+                                            if (!isExternalErpLocked) {
+                                                handleFieldChange({ target: { name: "costPrice", value: cost } })
+                                            }
                                             handleFieldChange({ target: { name: "price", value: sell } })
                                         }}
                                     />

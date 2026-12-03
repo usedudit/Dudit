@@ -482,7 +482,7 @@ export async function syncBlingProductsToDudit(params: {
 
           let { data: existingProduct } = await supabase
             .from("products")
-            .select("id, stock_reserved, description, images")
+            .select("id, price, stock_reserved, description, images")
             .eq("partner_id", partnerId)
             .eq("external_provider", BLING_PROVIDER)
             .eq("external_id", externalId)
@@ -491,7 +491,7 @@ export async function syncBlingProductsToDudit(params: {
           if (!existingProduct && sku) {
             const { data: bySku } = await supabase
               .from("products")
-              .select("id, stock_reserved, description, images")
+              .select("id, price, stock_reserved, description, images")
               .eq("partner_id", partnerId)
               .eq("sku", sku)
               .maybeSingle()
@@ -503,13 +503,14 @@ export async function syncBlingProductsToDudit(params: {
 
           if (existingProduct) {
             targetProductId = existingProduct.id
+            const hasExistingPrice = Number(existingProduct.price || 0) > 0
             const hasExistingDescription = Boolean(String(existingProduct.description || "").trim())
             const hasExistingImages = Array.isArray(existingProduct.images) && existingProduct.images.length > 0
             const { error: updateErr } = await supabase
               .from("products")
               .update({
                 name,
-                price,
+                price: !hasExistingPrice ? price : undefined,
                 cost_price: costPrice,
                 sku,
                 gtin,

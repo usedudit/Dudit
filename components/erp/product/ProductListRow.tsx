@@ -90,7 +90,7 @@ const ProductListItem = React.memo(
                                         </Tooltip>
                                     ) : null}
                                 </span>
-                                <span className="text-xs font-medium text-brand-inactive-text dark:text-dark-body truncate">
+                                <span className={`text-xs font-medium truncate ${hasVariants ? "text-brand-green" : "text-brand-inactive-text dark:text-dark-body"}`}>
                                     {hasVariants
                                         ? `${variationsCount} ${variationsCount === 1 ? "variação" : "variações"}`
                                         : (product.sku || "-")}
@@ -154,11 +154,11 @@ const ProductListItem = React.memo(
                             ) : product.promotional_price && product.promotional_price > 0 && product.promotional_price < product.price ? (
                                 <>
                                     <div className="flex items-center gap-1.5">
-                                        <span className="text-xs text-brand-orange font-semibold">
-                                            -{Math.round(((product.price - product.promotional_price) / product.price) * 100)}%
-                                        </span>
                                         <span className="text-xs text-brand-inactive-text line-through">
                                             {formatCurrency(product.price)}
+                                        </span>
+                                        <span className="text-xs text-brand-orange font-semibold">
+                                            -{Math.round(((product.price - product.promotional_price) / product.price) * 100)}%
                                         </span>
                                     </div>
                                     <span className="text-[13px] font-bold text-brand-dark dark:text-dark-heading mt-0.5">

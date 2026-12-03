@@ -550,11 +550,11 @@ export const ShowcaseSubPage = ({
                                                     )}
 
                                                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all flex items-center justify-center gap-3 opacity-0 group-hover:opacity-100 z-10">
-                                                        <Button variant="filled" onClick={() => bannerInputRef.current?.click()} className="bg-white text-brand-dark hover:bg-gray-100 border-none">
+                                                        <Button variant="filled" onClick={() => bannerInputRef.current?.click()}>
                                                             Trocar Banner
                                                         </Button>
                                                         {bannerPreview && !bannerPreview.includes('default/') && (
-                                                            <Button variant="outline" onClick={handleRemoveBanner} className="bg-white/10 text-white hover:bg-white/20 border-white/40">
+                                                            <Button variant="outlinered" onClick={handleRemoveBanner}>
                                                                 Remover
                                                             </Button>
                                                         )}

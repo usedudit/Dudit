@@ -537,6 +537,122 @@ export async function POST(request: NextRequest) {
   }
 }
 
+type CategoryNode = { id: string; name: string; parent_id: string | null }
+
+const getCachedCategoryTree = (
+  table: "marketplace_product_categories" | "marketplace_service_categories",
+) =>
+  unstable_cache(
+    async (): Promise<CategoryNode[]> => {
+      const supabase = getAdminClient()
+      const { data } = await supabase.from(table).select("id, name, parent_id")
+      return (data || []) as CategoryNode[]
+    },
+    [`marketplace-recs-cat-tree-v1-${table}`],
+    { revalidate: 300, tags: ["categories"] },
+  )()
+
+function expandCategoryIdsWithSiblings(catIds: string[], tree: CategoryNode[]): string[] {
+  if (catIds.length === 0 || tree.length === 0) return catIds
+  const byId = new Map(tree.map((c) => [c.id, c]))
+  const rootIds = new Set<string>()
+  for (const id of catIds) {
+    const node = byId.get(id)
+    if (!node) continue
+    rootIds.add(node.parent_id || node.id)
+  }
+  if (rootIds.size === 0) return catIds
+  const expanded = new Set<string>(catIds)
+  for (const node of tree) {
+    const rootId = node.parent_id || node.id
+    if (rootIds.has(rootId)) {
+      expanded.add(node.id)
+    }
+  }
+  return Array.from(expanded)
+}
+
+function finalizeCategorySection<T extends { category?: string | null }>(
+  mappedItems: T[],
+  preferredCategories: { id: string; name: string; score: number }[],
+  limit: number,
+  allowFallback: boolean,
+  isService: boolean,
+): { title: string; items: T[] } {
+  const genericTitle = isService
+    ? "Serviços recomendados para você"
+    : "Recomendados para você"
+  const prefix = isService
+    ? "Serviços recomendados em "
+    : "Recomendados para você em "
+  const minPureCount = isService ? 2 : 3
+
+  const preferredByNorm = new Map<string, string>()
+  for (const cat of preferredCategories) {
+    const norm = normalizeInterestText(cat.name)
+    if (norm && norm !== "categoria" && !preferredByNorm.has(norm)) {
+      preferredByNorm.set(norm, cat.name)
+    }
+  }
+
+  // On Homepage carousels, prefer a pure category carousel matching the user's top interest
+  // that actually has enough items in that category.
+  if (!allowFallback && limit <= 16) {
+    for (const cat of preferredCategories) {
+      const targetNorm = normalizeInterestText(cat.name)
+      if (!targetNorm || targetNorm === "categoria") continue
+      const matching = mappedItems.filter(
+        (item) => normalizeInterestText(item.category || "") === targetNorm,
+      )
+      if (matching.length >= minPureCount) {
+        return {
+          title: `${prefix}${cat.name}`,
+          items: matching.slice(0, limit),
+        }
+      }
+    }
+  }
+
+  const finalItems = mappedItems.slice(0, limit)
+  if (finalItems.length === 0) {
+    return { title: genericTitle, items: [] }
+  }
+
+  // Only show "em {Categoria}" if >= 80% of the ACTUAL returned items belong to that category
+  // AND that category is one of the user's tracked interests.
+  const counts = new Map<string, { name: string; count: number }>()
+  for (const item of finalItems) {
+    const norm = normalizeInterestText(item.category || "")
+    if (!norm) continue
+    const prev = counts.get(norm)
+    if (prev) {
+      prev.count++
+    } else {
+      counts.set(norm, { name: item.category as string, count: 1 })
+    }
+  }
+
+  let dominant: { norm: string; name: string; count: number } | null = null
+  for (const [norm, entry] of counts.entries()) {
+    if (!dominant || entry.count > dominant.count) {
+      dominant = { norm, name: entry.name, count: entry.count }
+    }
+  }
+
+  if (
+    dominant &&
+    dominant.count / finalItems.length >= 0.8 &&
+    preferredByNorm.has(dominant.norm)
+  ) {
+    return {
+      title: `${prefix}${preferredByNorm.get(dominant.norm) || dominant.name}`,
+      items: finalItems,
+    }
+  }
+
+  return { title: genericTitle, items: finalItems }
+}
+
 async function buildProductRecommendations(
   supabase: ReturnType<typeof getAdminClient>,
   summary: UserInterestSummary,
@@ -548,9 +664,17 @@ async function buildProductRecommendations(
   limit = 16,
   allowFallback = false,
 ): Promise<RecommendationSection | null> {
-  const catIds = summary.topProductCategories.map((c) => c.id)
+  const rawCatIds = summary.topProductCategories.map((c) => c.id)
   const topKw = summary.topKeywords[0]?.term || ""
-  if (catIds.length === 0 && !topKw && !allowFallback) return null
+  if (rawCatIds.length === 0 && !topKw && !allowFallback) return null
+
+  const catIds =
+    rawCatIds.length > 0
+      ? expandCategoryIdsWithSiblings(
+          rawCatIds,
+          await getCachedCategoryTree("marketplace_product_categories"),
+        )
+      : []
 
   const queryCap = limit > 16 ? Math.min(100, limit * 2) : 35
   const kwCap = limit > 16 ? Math.min(80, limit) : 25
@@ -617,7 +741,7 @@ async function buildProductRecommendations(
   const candidates = filtered.length >= 4 ? filtered : rows
 
   const catRankMap = new Map(summary.topProductCategories.map((c, idx) => [c.id, idx]))
-  let kwHitCount = 0
+  const expandedCatSet = new Set(catIds)
 
   const scored = candidates.map((row) => {
     let score = Number(row.marketplace_score || 0)
@@ -626,18 +750,17 @@ async function buildProductRecommendations(
     const catIdx = catRankMap.get(row.marketplace_category_id)
     if (catIdx !== undefined) {
       score += 0.25 - catIdx * 0.04
+    } else if (expandedCatSet.has(row.marketplace_category_id)) {
+      score += 0.16
     }
 
     const hay = normalizeInterestText(`${row.name || ""} ${row.brand || ""}`)
-    let matchedKw = false
     for (const kw of summary.topKeywords.slice(0, 3)) {
       if (hay.includes(kw.term)) {
         score += 0.25
-        matchedKw = true
         break
       }
     }
-    if (matchedKw) kwHitCount++
 
     const price = Number(row.promotional_price || row.price || 0)
     if (summary.avgProductPrice && price > 0) {
@@ -652,16 +775,15 @@ async function buildProductRecommendations(
 
   scored.sort((a, b) => b.score - a.score)
   const diversified = applySellerDiversity(scored.map((s) => s.row))
-  const items = diversified.slice(0, limit).map(mapProductItem)
+  const mappedAll = diversified.map(mapProductItem)
+  const { title, items } = finalizeCategorySection(
+    mappedAll,
+    summary.topProductCategories,
+    limit,
+    allowFallback,
+    false,
+  )
   if (items.length === 0) return null
-
-  const topCat = summary.topProductCategories[0]
-  const isKeywordDriven = kwHitCount >= 2 && topKw.length >= 2
-
-  const title =
-    topCat && (!isKeywordDriven || catIds.length > 0)
-      ? `Recomendados para você em ${topCat.name}`
-      : "Recomendados para você"
 
   return {
     id: "rec-products",
@@ -683,9 +805,17 @@ async function buildServiceRecommendations(
   limit = 14,
   allowFallback = false,
 ): Promise<RecommendationSection | null> {
-  const catIds = summary.topServiceCategories.map((c) => c.id)
+  const rawCatIds = summary.topServiceCategories.map((c) => c.id)
   const topKw = summary.topKeywords[0]?.term || ""
-  if (catIds.length === 0 && !topKw && !allowFallback) return null
+  if (rawCatIds.length === 0 && !topKw && !allowFallback) return null
+
+  const catIds =
+    rawCatIds.length > 0
+      ? expandCategoryIdsWithSiblings(
+          rawCatIds,
+          await getCachedCategoryTree("marketplace_service_categories"),
+        )
+      : []
 
   const queryCap = limit > 14 ? Math.min(100, limit * 2) : 24
   const kwCap = limit > 14 ? Math.min(80, limit) : 20
@@ -750,10 +880,14 @@ async function buildServiceRecommendations(
   const candidates = filtered.length >= 2 ? filtered : rows
   if (candidates.length < 2) return null
 
+  const exactCatSet = new Set(rawCatIds)
+  const expandedCatSet = new Set(catIds)
+
   const scored = candidates.map((row) => {
     let score = Number(row.marketplace_score || 0)
     score += regionalTierBonus(row.partner_id, cityPartnerSet, statePartnerSet)
-    if (catIds.includes(row.marketplace_category_id)) score += 0.3
+    if (exactCatSet.has(row.marketplace_category_id)) score += 0.3
+    else if (expandedCatSet.has(row.marketplace_category_id)) score += 0.18
     const hay = normalizeInterestText(`${row.name || ""} ${row.description || ""}`)
     if (topKw && hay.includes(topKw)) score += 0.2
     return { row, score }
@@ -761,13 +895,19 @@ async function buildServiceRecommendations(
   scored.sort((a, b) => b.score - a.score)
 
   const diversified = applySellerDiversity(scored.map((s) => s.row))
-  const items = diversified.slice(0, limit).map(mapServiceItem)
+  const mappedAll = diversified.map(mapServiceItem)
+  const { title, items } = finalizeCategorySection(
+    mappedAll,
+    summary.topServiceCategories,
+    limit,
+    allowFallback,
+    true,
+  )
   if (items.length < 2) return null
 
-  const topCat = summary.topServiceCategories[0]
   return {
     id: "rec-services",
-    title: topCat ? `Serviços recomendados em ${topCat.name}` : "Serviços que você pode gostar",
+    title,
     subtitle: "",
     items,
     seeMoreLink: `${exploreBase}?section=for-you&type=servicos`,

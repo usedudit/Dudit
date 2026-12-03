@@ -198,7 +198,7 @@ export async function syncTinyProductsToDudit(params: {
           // Checa se já existe na Dudit pelo external_id (do próprio Tiny) ou SKU
           let { data: existingProduct } = await supabase
             .from("products")
-            .select("id, stock_quantity, stock_reserved, description, images, promotional_price")
+            .select("id, price, stock_quantity, stock_reserved, description, images, promotional_price")
             .eq("partner_id", partnerId)
             .eq("external_provider", TINY_PROVIDER)
             .eq("external_id", externalId)
@@ -207,7 +207,7 @@ export async function syncTinyProductsToDudit(params: {
           if (!existingProduct && sku) {
             const { data: bySku } = await supabase
               .from("products")
-              .select("id, stock_quantity, stock_reserved, description, images, promotional_price")
+              .select("id, price, stock_quantity, stock_reserved, description, images, promotional_price")
               .eq("partner_id", partnerId)
               .eq("sku", sku)
               .maybeSingle()
@@ -219,15 +219,16 @@ export async function syncTinyProductsToDudit(params: {
 
           if (existingProduct) {
             targetProductId = existingProduct.id
+            const hasExistingPrice = Number(existingProduct.price || 0) > 0
             const hasExistingDescription = Boolean(String(existingProduct.description || "").trim())
             const hasExistingImages = Array.isArray(existingProduct.images) && existingProduct.images.length > 0
             const hasExistingPromo = existingProduct.promotional_price !== null && existingProduct.promotional_price !== undefined && Number(existingProduct.promotional_price) > 0
-            // Atualiza produto existente (preservando customizações de vitrine da Dudit)
+            // Atualiza produto existente (preservando preço de venda e customizações de vitrine da Dudit)
             const { error: updateErr } = await supabase
               .from("products")
               .update({
                 name,
-                price,
+                price: !hasExistingPrice ? price : undefined,
                 promotional_price: !hasExistingPromo ? promotionalPrice : undefined,
                 cost_price: costPrice,
                 sku,

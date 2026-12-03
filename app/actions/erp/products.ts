@@ -1298,13 +1298,12 @@ export async function updateProductComprehensiveAction(productId: string, data: 
             : (product.moderation_status || 'approved')
 
         // Produtos sincronizados com Bling/Tiny: protege campos críticos gerenciados pelo ERP
-        // (permite editar livremente campos de vitrine: descrição, fotos, vídeo, preço promocional, categoria, tags, etc.)
+        // (permite editar livremente preço de venda e campos de vitrine: descrição, fotos, vídeo, preço promocional, categoria, tags, etc.)
         if (erpLabel) {
             delete payload.name
             delete payload.sku
             delete payload.gtin
             delete payload.unit
-            delete payload.price
             delete payload.cost_price
             delete payload.stock_quantity
             delete fiscalPayload.ncm
@@ -1832,9 +1831,9 @@ export async function updateProductVariantAction(variantId: string, data: {
         const erpLabel = getExternalErpLabel((product as any).external_provider)
         if (
             erpLabel &&
-            (data.variantName !== undefined || data.sku !== undefined || data.price !== undefined || data.stockQuantity !== undefined)
+            (data.variantName !== undefined || data.sku !== undefined || data.stockQuantity !== undefined)
         ) {
-            return errorResponse(`SKU, nome, preço e estoque de variações são gerenciados pelo ${erpLabel}. Altere no ${erpLabel} ou desvincule o produto primeiro.`)
+            return errorResponse(`SKU, nome e estoque de variações são gerenciados pelo ${erpLabel}. Altere no ${erpLabel} ou desvincule o produto primeiro.`)
         }
         if (data.stockQuantity !== undefined) {
             const user = await requireUser()
@@ -1991,12 +1990,12 @@ export async function batchUpdateVariantsAction(updates: Array<{ id: string; pri
         }
         const productPartnerId = await verifyVariantBatchOwnership(variants, user)
 
-        if (updates.some((u) => u.price !== undefined || u.stock !== undefined)) {
+        if (updates.some((u) => u.stock !== undefined)) {
             for (const v of variants as any[]) {
                 const prod = Array.isArray(v.products) ? v.products[0] : v.products
                 const erpLabel = getExternalErpLabel(prod?.external_provider)
                 if (erpLabel) {
-                    return errorResponse(`Preço e estoque das variações são gerenciados pelo ${erpLabel}. Altere no ${erpLabel} ou desvincule o produto primeiro.`)
+                    return errorResponse(`O estoque das variações é gerenciado pelo ${erpLabel}. Altere no ${erpLabel} ou desvincule o produto primeiro.`)
                 }
             }
         }
@@ -2897,12 +2896,8 @@ export async function updateProductSalePriceAction(params: {
         if (params.price !== undefined && (!Number.isFinite(Number(params.price)) || Number(params.price) < 0)) {
             return { error: "Preço de venda inválido" }
         }
-        const product = await fetchProductAndVerifyOwnership(params.productId, "edit", "id, partner_id, store_id, external_provider")
+        const product = await fetchProductAndVerifyOwnership(params.productId, "edit", "id, partner_id, store_id")
         if (product.partner_id !== params.partnerId) return { error: "Produto não encontrado" }
-        const erpLabel = getExternalErpLabel((product as any).external_provider)
-        if (erpLabel && params.price !== undefined) {
-            return { error: `O preço de venda deste produto é gerenciado pelo ${erpLabel}. Altere no ${erpLabel} ou desvincule o produto primeiro.` }
-        }
         await requirePermission(params.partnerId, "products", "edit")
         const admin = getAdminClient()
 
@@ -3074,9 +3069,9 @@ export async function batchUpdateProductsAction(updates: Array<{ id: string;[key
 
         const admin = getAdminClient()
 
-        // Impede alteração em lote de preço ou estoque em produtos vinculados ao Bling/Tiny
+        // Impede alteração em lote de estoque em produtos vinculados ao Bling/Tiny
         const criticalIds = normalizedUpdates
-            .filter(({ data }) => "price" in data || "stock_quantity" in data)
+            .filter(({ data }) => "stock_quantity" in data)
             .map(({ id }) => id)
         if (criticalIds.length > 0) {
             const { data: extRows } = await admin
@@ -3087,7 +3082,7 @@ export async function batchUpdateProductsAction(updates: Array<{ id: string;[key
                 .in("external_provider", ["bling", "tiny"])
             if (extRows && extRows.length > 0) {
                 const erpLabel = getExternalErpLabel(extRows[0].external_provider) || "ERP externo"
-                return { error: `Um ou mais produtos selecionados estão sincronizados com o ${erpLabel}. Altere preço e estoque diretamente no ${erpLabel} ou desvincule-os primeiro.` }
+                return { error: `Um ou mais produtos selecionados estão sincronizados com o ${erpLabel}. Altere o estoque diretamente no ${erpLabel} ou desvincule-os primeiro.` }
             }
         }
 

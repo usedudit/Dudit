@@ -361,12 +361,14 @@ export function ExplorarFiltersBottomSheet({
                                             <Check className="h-3.5 w-3.5 text-white" />
                                         )}
                                     </span>
-                                    {cat.icon_url && (
+                                    {cat.icon_url ? (
                                         <img
                                             src={cat.icon_url}
-                                            alt=""
+                                            alt={cat.name}
                                             className="h-5 w-5 object-contain"
                                         />
+                                    ) : (
+                                        <span className="text-lg">📦</span>
                                     )}
                                     <span className="min-w-0 flex-1 truncate">
                                         {cat.name}

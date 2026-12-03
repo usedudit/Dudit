@@ -1899,7 +1899,9 @@ export function ExplorarPageClient({
                                             {cat.icon_url ? (
                                                 <img src={cat.icon_url} alt={cat.name} className="w-9 h-9 object-contain" />
                                             ) : (
-                                                <span className="text-2xl">📦</span>
+                                                <span className="text-2xl">
+                                                    {"groupType" in cat && cat.groupType === "servicos" ? "🔧" : "groupType" in cat && cat.groupType === "vitrines" ? "🏪" : "📦"}
+                                                </span>
                                             )}
                                         </div>
                                         <span className="text-[11px] font-bold text-center leading-tight text-brand-dark dark:text-dark-heading line-clamp-2">{cat.name}</span>

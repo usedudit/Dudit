@@ -62,8 +62,8 @@ export default function CalculadoraTaxasMarketplacePage() {
             answer: "A maioria dos marketplaces tradicionais e aplicativos de delivery cobra entre 12% e 27% sobre o valor total do pedido, além de uma taxa fixa por transação (que varia de R$ 1,50 a R$ 4,50). Em pedidos de valor menor, essa combinação pode consumir mais de 30% da sua margem de lucro."
         },
         {
-            question: "Como a Dudit consegue cobrar 0% de comissão por venda?",
-            answer: "A Dudit opera no modelo SaaS (Software como Serviço) com planos fixos muito acessíveis (a partir de R$ 0 no plano gratuito ou R$ 29,90/mês). Nós não cobramos porcentagem sobre as suas vendas. Todo o valor transacionado cai direto na sua conta.",
+            question: "Como reduzir o impacto das taxas sem perder vendas?",
+            answer: "Uma estratégia comum é manter sua própria vitrine com link na bio e WhatsApp para atender clientes recorrentes e da sua cidade sem pagar comissão por pedido, e ajustar seus preços nos marketplaces considerando o percentual e a taxa fixa de cada canal.",
         },
         {
             question: "Posso continuar vendendo nos marketplaces e também usar a Dudit?",

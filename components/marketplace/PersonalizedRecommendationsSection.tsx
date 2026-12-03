@@ -10,7 +10,7 @@ import {
   type UserInterestSummary,
 } from "@/lib/marketplace/user-interests"
 
-const RECS_CACHE_KEY = "dudit_recs_cache_v2"
+const RECS_CACHE_KEY = "dudit_recs_cache_v3"
 const RECS_CACHE_TTL_MS = 2 * 60 * 1000 // 2 minutes
 
 interface RecommendationSection {

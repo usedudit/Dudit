@@ -1336,7 +1336,7 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                 cartCount={cartCount}
             />
 
-            <div className="flex-1 flex flex-col container mx-auto px-4 max-w-[1400px] w-full pt-6 md:pt-10 pb-20 mt-[78px] lg:mt-[108px] relative overflow-hidden">
+            <div className="flex-1 flex flex-col container mx-auto px-4 max-w-[1400px] w-full md:pt-10 pb-20 mt-[78px] lg:mt-[108px] relative overflow-hidden">
                 <div className="hidden lg:block items-center mb-8">
                     <div>
                         <h1 className="text-2xl font-bold text-brand-dark dark:text-dark-heading">Minha sacola</h1>
@@ -1480,17 +1480,18 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                                                                             </div>,
                                                                             ...section.items,
                                                                         ],
-                                                                ).map((entry: any, index: number) => {
+                                                                ).map((entry: any, index: number, arr: any[]) => {
                                                                     if (!entry?.id) return entry
                                                                     const item = entry
                                                                     const itemSelected = getItemSelected(item)
                                                                     const itemQty = getItemQuantity(item)
+                                                                    const isLastItem = index === arr.length - 1
 
                                                                     return (
                                                                         <div
                                                                             key={item.id}
                                                                             data-cart-item-id={item.id}
-                                                                            className={`lg:pb-6 ${index !== data.items.length - 1 ? "border-b border-brand-border dark:border-dark-border mb-6" : "mb-2"} ${highlightedItemId === item.id ? "rounded-xl border-brand-orange" : "border-brand-border dark:border-dark-border"}`}
+                                                                            className={`${!isLastItem ? "pb-6 border-b border-brand-border dark:border-dark-border mb-6" : "mb-2"} ${highlightedItemId === item.id ? "rounded-xl border-brand-orange" : "border-brand-border dark:border-dark-border"}`}
                                                                         >
 
                                                                             {/* Mobile/Tablet Layout (< md) */}
@@ -1632,9 +1633,9 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                                                                                                 )}
                                                                                                 {renderItemShippingNote(item, data)}
 
-                                                                                                <div className="flex flex-col items-start gap-2 md:hidden mt-2">
+                                                                                                <div className="flex items-center justify-between gap-2 md:hidden mt-2">
                                                                                                     {isOutOfStock ? (
-                                                                                                        isVariantSoldOut ? null : (
+                                                                                                        isVariantSoldOut ? <div /> : (
                                                                                                             <Badge variant="red" className="whitespace-nowrap scale-90 shrink-0">
                                                                                                                 Esgotado
                                                                                                             </Badge>
@@ -1647,12 +1648,12 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                                                                                                             max={isSellWithoutStock ? undefined : maxStock}
                                                                                                             size="sm"
                                                                                                         />
-                                                                                                    ) : null}
+                                                                                                    ) : <div />}
                                                                                                     {!isVariantSoldOut && !isServiceUnavailable && (() => {
                                                                                                         const ctx = getItemPricingContext(item, partnerPromos)
                                                                                                         const total = isOutOfStock ? ctx.bestPrice : ctx.bestPrice * itemQty
                                                                                                         return (
-                                                                                                            <div className="flex flex-col items-end">
+                                                                                                            <div className="flex flex-col items-end ml-auto">
                                                                                                                 <div className="flex items-center gap-1">
                                                                                                                     {ctx.discountSource === "campaign" && (
                                                                                                                         <p className="text-xs text-brand-blue">
@@ -1672,50 +1673,50 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                                                                                                             </div>
                                                                                                         )
                                                                                                     })()}
-
-                                                                                                    {serviceAvailability[item.id]?.checked && !serviceAvailability[item.id]?.available && (
-                                                                                                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-brand-orange dark:text-orange-400 font-medium">
-                                                                                                            <span className="w-1.5 h-1.5 rounded-full bg-brand-orange shrink-0" />
-                                                                                                            <span>Este horário não está mais disponível</span>
-                                                                                                            <span className="text-brand-inactive-text dark:text-dark-body">•</span>
-                                                                                                            <Link
-                                                                                                                href={getServiceUrl({ id: item.service_id, short_id: item.services?.short_id, name: item.services?.name || item.booking_metadata?.serviceName }, data.partner)}
-
-                                                                                                                className="font-semibold text-brand-green hover:underline"
-                                                                                                            >
-                                                                                                                Remarcar
-                                                                                                            </Link>
-                                                                                                            <span className="text-brand-inactive-text dark:text-dark-body">•</span>
-                                                                                                            <button
-                                                                                                                onClick={() => setDeleteModal({ open: true, cartItemId: item.id })}
-                                                                                                                className="font-semibold text-brand-red hover:underline"
-                                                                                                            >
-                                                                                                                Remover
-                                                                                                            </button>
-                                                                                                        </div>
-                                                                                                    )}
-
-                                                                                                    {item.item_type === "service_booking" && cartConflicts[item.id] && !(serviceAvailability[item.id]?.checked && !serviceAvailability[item.id]?.available) && (
-                                                                                                        <div className="mt-1 flex items-start gap-2 text-xs text-brand-orange font-medium">
-                                                                                                            <span className="w-1.5 h-1.5 rounded-full bg-brand-orange shrink-0" />
-                                                                                                            <span>Conflito de horário com outro serviço na sacola</span>
-                                                                                                            <span className="text-brand-inactive-text dark:text-dark-body">•</span>
-                                                                                                            <Link
-                                                                                                                href={getServiceUrl({ id: item.service_id, short_id: item.services?.short_id, name: item.services?.name || item.booking_metadata?.serviceName }, data.partner)}
-                                                                                                                className="font-semibold text-brand-green hover:underline"
-                                                                                                            >
-                                                                                                                Remarcar
-                                                                                                            </Link>
-                                                                                                            <span className="text-brand-inactive-text dark:text-dark-body">•</span>
-                                                                                                            <button
-                                                                                                                onClick={() => setDeleteModal({ open: true, cartItemId: item.id })}
-                                                                                                                className="font-semibold text-brand-red hover:underline"
-                                                                                                            >
-                                                                                                                Remover
-                                                                                                            </button>
-                                                                                                        </div>
-                                                                                                    )}
                                                                                                 </div>
+
+                                                                                                {serviceAvailability[item.id]?.checked && !serviceAvailability[item.id]?.available && (
+                                                                                                    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-brand-orange dark:text-orange-400 font-medium md:hidden">
+                                                                                                        <span className="w-1.5 h-1.5 rounded-full bg-brand-orange shrink-0" />
+                                                                                                        <span>Este horário não está mais disponível</span>
+                                                                                                        <span className="text-brand-inactive-text dark:text-dark-body">•</span>
+                                                                                                        <Link
+                                                                                                            href={getServiceUrl({ id: item.service_id, short_id: item.services?.short_id, name: item.services?.name || item.booking_metadata?.serviceName }, data.partner)}
+
+                                                                                                            className="font-semibold text-brand-green hover:underline"
+                                                                                                        >
+                                                                                                            Remarcar
+                                                                                                        </Link>
+                                                                                                        <span className="text-brand-inactive-text dark:text-dark-body">•</span>
+                                                                                                        <button
+                                                                                                            onClick={() => setDeleteModal({ open: true, cartItemId: item.id })}
+                                                                                                            className="font-semibold text-brand-red hover:underline"
+                                                                                                        >
+                                                                                                            Remover
+                                                                                                        </button>
+                                                                                                    </div>
+                                                                                                )}
+
+                                                                                                {item.item_type === "service_booking" && cartConflicts[item.id] && !(serviceAvailability[item.id]?.checked && !serviceAvailability[item.id]?.available) && (
+                                                                                                    <div className="mt-2 flex items-start gap-2 text-xs text-brand-orange font-medium md:hidden">
+                                                                                                        <span className="w-1.5 h-1.5 rounded-full bg-brand-orange shrink-0" />
+                                                                                                        <span>Conflito de horário com outro serviço na sacola</span>
+                                                                                                        <span className="text-brand-inactive-text dark:text-dark-body">•</span>
+                                                                                                        <Link
+                                                                                                            href={getServiceUrl({ id: item.service_id, short_id: item.services?.short_id, name: item.services?.name || item.booking_metadata?.serviceName }, data.partner)}
+                                                                                                            className="font-semibold text-brand-green hover:underline"
+                                                                                                        >
+                                                                                                            Remarcar
+                                                                                                        </Link>
+                                                                                                        <span className="text-brand-inactive-text dark:text-dark-body">•</span>
+                                                                                                        <button
+                                                                                                            onClick={() => setDeleteModal({ open: true, cartItemId: item.id })}
+                                                                                                            className="font-semibold text-brand-red hover:underline"
+                                                                                                        >
+                                                                                                            Remover
+                                                                                                        </button>
+                                                                                                    </div>
+                                                                                                )}
                                                                                             </div>
                                                                                         </div>
 

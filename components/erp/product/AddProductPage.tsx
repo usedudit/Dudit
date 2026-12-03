@@ -43,9 +43,10 @@ import { ProductMetricsTab } from "./ProductMetricsTab"
 import { getStoreFulfillmentCapabilitiesAction } from "@/app/actions/shared/delivery"
 import { DEFAULT_STORE_FULFILLMENT_CAPABILITIES, type StoreFulfillmentCapabilities } from "@/lib/commerce/capabilities"
 
-const ImageAnalysisModal = dynamic(() => import("./ImageAnalysisModal"), {
-    loading: () => null,
-})
+const ImageAnalysisModal = dynamic(
+    () => import("./ImageAnalysisModal").then((mod) => mod.ImageAnalysisModal),
+    { loading: () => null, ssr: false }
+)
 
 const NUMERIC_FIELDS = new Set([
     "price", "costPrice", "stock", "minStock", "maxStock", "promotional_price",
@@ -1234,10 +1235,10 @@ const AddProductPage: FC<AddProductPageProps> = ({
                                     message={
                                         <>
                                             Sincronizado com o {externalErpLabel}.
-                                            Nome, SKU, código de barras, unidade, preço, custo e variações
+                                            Nome, SKU, código de barras, unidade, custo, estoque e estrutura de variações
                                             são gerenciados pelo {externalErpLabel} para evitar divergências.
-                                            Você pode editar livremente descrição, fotos, vídeo, preço
-                                            promocional, categoria e visibilidade na vitrine.
+                                            Você pode editar livremente preço de venda, preço promocional, descrição, fotos,
+                                            vídeo, categoria e visibilidade na vitrine.
                                         </>
                                     }
                                     color="blue"
@@ -1572,7 +1573,7 @@ const AddProductPage: FC<AddProductPageProps> = ({
                     onClose={() => setShowUnlinkErpModal(false)}
                     onConfirm={handleConfirmUnlinkErp}
                     title={`Desvincular do ${externalErpLabel || "ERP"}?`}
-                    description={`Ao desvincular, nome, SKU, preço, custo e variações passarão a ser editáveis manualmente na Dudit e este produto deixará de ser sobrescrito automaticamente pelo ${externalErpLabel || "ERP"}.`}
+                    description={`Ao desvincular, nome, SKU, custo, estoque e variações passarão a ser editáveis manualmente na Dudit e este produto deixará de ser sobrescrito automaticamente pelo ${externalErpLabel || "ERP"}.`}
                     confirmText={isUnlinkingErp ? "Desvinculando..." : "Desvincular"}
                     variant="warning"
                 />
