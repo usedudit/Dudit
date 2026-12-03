@@ -7,14 +7,34 @@ const FOOTER_TEXT = "Criado via Dudit - dudit.com.br"
 
 async function getNextSequenceNumber(): Promise<number> {
     const admin = getAdminClient()
-    const { data } = await admin.rpc("nextval", { sequence_name: "billing_invoice_number_seq" })
-    if (data) return Number(data)
+    const { data, error } = await admin.rpc("next_billing_invoice_number")
+    if (!error && data != null) {
+        const parsed = Number(data)
+        if (Number.isFinite(parsed) && parsed > 0) return parsed
+    }
 
-    const { data: seqData } = await admin
-        .from("billing_invoice_number_seq")
-        .select("last_value")
-        .single()
-    return (seqData?.last_value || 0) + 1
+    // Safe fallback if the RPC is unavailable in an environment: derive the
+    // next sequential number from the highest existing invoice_number in the table
+    // instead of falling back to 1.
+    const year = new Date().getFullYear()
+    const prefix = `${INVOICE_PREFIX}-${year}-`
+    const { data: latest } = await admin
+        .from("billing_invoices")
+        .select("invoice_number")
+        .like("invoice_number", `${prefix}%`)
+        .order("invoice_number", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+    if (latest?.invoice_number) {
+        const suffix = latest.invoice_number.slice(prefix.length)
+        const num = Number.parseInt(suffix, 10)
+        if (Number.isFinite(num) && num >= 0) {
+            return num + 1
+        }
+    }
+
+    return 1
 }
 
 function generateInvoiceNumber(sequence: number): string {

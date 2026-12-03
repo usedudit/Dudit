@@ -143,13 +143,13 @@ export function ImportMenuModal({
                 error?: string
             }>("/api/ai/extract-menu", {
                 method: "POST",
-                body: JSON.stringify({
+                body: {
                     partnerId,
                     images: selectedImages.map((img) => ({
                         base64: img.base64,
                         mimeType: img.mimeType,
                     })),
-                }),
+                },
             })
 
             const extractedProducts = res?.data?.products || []
@@ -300,7 +300,6 @@ export function ImportMenuModal({
             onClose={resetAndClose}
             title="Importar Cardápio com IA"
             maxWidth={step === "review" ? "3xl" : "xl"}
-            showCloseButton={!isAnalyzing && !isImporting}
         >
             <p className="text-sm text-brand-inactive-text dark:text-dark-body mb-4">
                 {step === "upload"

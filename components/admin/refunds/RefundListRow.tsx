@@ -113,7 +113,6 @@ const RefundListRow = React.memo(({ refund, isPending, onDetail }: RefundListRow
             <td className="p-2 border-b border-brand-border dark:border-dark-border text-center">
                 {refund.is_within_7_days ? (
                     <Badge variant="green" className="inline-flex items-center gap-1">
-                        <ShieldCheck size={11} />
                         <span>7d CDC</span>
                     </Badge>
                 ) : (

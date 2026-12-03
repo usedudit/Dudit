@@ -237,13 +237,24 @@ export async function createMpSubscription(
 
     const backUrl = `${process.env.NEXT_PUBLIC_APP_URL || "https://dudit.com.br"}/erp/configuracoes?tab=assinatura`
 
-    const mpPayload = {
+    const { getEligibleReferralTrialDays, markReferralTrialApplied } = await import("@/lib/services/referral.service")
+    const referralTrialDays = await getEligibleReferralTrialDays(partnerId)
+
+    const mpPayload: Record<string, any> = {
       reason: `Dudit ${plan.name} - Assinatura mensal`,
       auto_recurring: {
         frequency: 1,
         frequency_type: "months",
         transaction_amount: plan.price,
         currency_id: "BRL",
+        ...(referralTrialDays > 0
+          ? {
+              free_trial: {
+                frequency: referralTrialDays,
+                frequency_type: "days",
+              },
+            }
+          : {}),
       },
       payer_email: payerEmail,
       back_url: backUrl,
@@ -297,9 +308,14 @@ export async function createMpSubscription(
       return { success: false, error: insertError.message }
     }
 
+    if (referralTrialDays > 0) {
+      await markReferralTrialApplied(partnerId)
+    }
+
     await logBillingEvent(admin, partnerId, "subscription_created", plan.price, {
       plan_slug: plan.slug,
       mp_subscription_id: mpData.id,
+      referral_trial_days: referralTrialDays,
     })
 
     await auditLog({

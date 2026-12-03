@@ -336,7 +336,7 @@ export function PublicRefundPortal({ refund }: PublicRefundPortalProps) {
                                 {/* Section 1: Plano Contratado (Item de Assinatura) */}
                                 <FormSection title="Plano Contratado">
                                     <div className="flex flex-row items-center gap-4 py-3">
-                                        <div className="w-14 h-14 bg-brand-gray dark:bg-dark-border/40 border border-brand-border dark:border-dark-border rounded-xl flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
+                                        <div className="w-14 h-14 bg-brand-gray dark:bg-dark-border/50 border border-brand-border dark:border-dark-border rounded-full flex items-center justify-center shrink-0 overflow-hidden">
                                             {partnerLogo ? (
                                                 <img src={partnerLogo} alt="" className="w-full h-full object-cover" />
                                             ) : (
@@ -369,7 +369,7 @@ export function PublicRefundPortal({ refund }: PublicRefundPortalProps) {
                                 </FormSection>
 
                                 {/* Section 2: Justificativa & Enquadramento */}
-                                <FormSection title="Justificativa da Solicitação">
+                                <FormSection title="Justificativa da Solicitação" hasSeparator>
                                     <div className="space-y-4">
                                         <DetailRow
                                             label="Motivo Declarado"
@@ -409,7 +409,7 @@ export function PublicRefundPortal({ refund }: PublicRefundPortalProps) {
                                 </FormSection>
 
                                 {/* Section 3: Pagamento (Forma Real com Ícone) */}
-                                <FormSection title="Pagamento">
+                                <FormSection title="Pagamento" hasSeparator>
                                     <div>
                                         <ListItem
                                             icon={
@@ -444,7 +444,7 @@ export function PublicRefundPortal({ refund }: PublicRefundPortalProps) {
                                 </FormSection>
 
                                 {/* Section 4: Estabelecimento / Lojista */}
-                                <FormSection title="Estabelecimento / Lojista">
+                                <FormSection title="Estabelecimento / Lojista" hasSeparator>
                                     <div className="flex items-center gap-4">
                                         <div className="w-10 h-10 rounded-full bg-brand-gray dark:bg-dark-border/50 flex items-center justify-center overflow-hidden border border-brand-border dark:border-dark-border shrink-0">
                                             {partnerLogo ? (

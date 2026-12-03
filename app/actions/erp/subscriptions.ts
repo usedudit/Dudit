@@ -405,10 +405,12 @@ export async function cancelSubscriptionAction(input?: {
     // Webhook Discord: notificar cancelamento de plano da Dudit (fail-open)
     if (currentPlan) {
       const admin = getAdminClient()
-      const { data: partnerData } = await admin
-        .from("partners")
-        .select("name, store_name")
-        .eq("id", partner.id)
+      const { data: storeData } = await admin
+        .from("stores")
+        .select("name")
+        .eq("partner_id", partner.id)
+        .order("is_headquarters", { ascending: false })
+        .limit(1)
         .maybeSingle()
 
       sendPlanChanged({
@@ -416,7 +418,7 @@ export async function cancelSubscriptionAction(input?: {
         userEmail: user.email,
         userName: user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split("@")[0],
         partnerId: partner.id,
-        partnerName: partnerData?.store_name || partnerData?.name,
+        partnerName: storeData?.name || undefined,
         previousPlan: currentPlan.name || currentPlan.slug || "Desconhecido",
         newPlan: "Cancelado",
         changeType: "cancellation",

@@ -291,7 +291,6 @@ export function AdminRefundsPage() {
                     </div>
                     <div className="p-4 bg-white dark:bg-dark-surface rounded-2xl border border-brand-border dark:border-dark-border col-span-2 sm:col-span-1">
                         <span className="text-xs text-blue-600 font-medium flex items-center gap-1">
-                            <ShieldCheck size={14} />
                             <span>Garantia CDC (7d)</span>
                         </span>
                         <p className="text-2xl font-bold text-blue-600 mt-1">{stats.within7Days}</p>

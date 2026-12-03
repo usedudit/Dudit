@@ -104,6 +104,7 @@ function normalizeMethod(paymentInfo: any): PaymentMethodType | null {
 
 /** Map a Mercado Pago `/v1/payments/{id}` payload into a local charge. */
 export function chargeFromMpPayment(paymentInfo: any, paymentId: string | number): SubscriptionCharge {
+  const txData = paymentInfo?.point_of_interaction?.transaction_data
   return {
     status: mapMpPaymentStatus(paymentInfo?.status),
     gatewayPaymentId: String(paymentId),
@@ -119,6 +120,9 @@ export function chargeFromMpPayment(paymentInfo: any, paymentId: string | number
       status_detail: paymentInfo?.status_detail ?? null,
     },
     gatewayResponse: paymentInfo || null,
+    qrCode: txData?.qr_code || null,
+    qrCodeBase64: txData?.qr_code_base64 || null,
+    checkoutUrl: txData?.ticket_url || null,
   }
 }
 
@@ -454,7 +458,13 @@ export async function recordSubscriptionCharge(input: RecordChargeInput): Promis
   if (existingPayment) {
     const { error: paymentErr } = await admin
       .from("billing_payments")
-      .update(paymentPayload)
+      .update({
+        ...paymentPayload,
+        qr_code: paymentPayload.qr_code || existingPayment.qr_code || null,
+        qr_code_base64: paymentPayload.qr_code_base64 || existingPayment.qr_code_base64 || null,
+        checkout_url: paymentPayload.checkout_url || existingPayment.checkout_url || null,
+        expires_at: paymentPayload.expires_at || existingPayment.expires_at || null,
+      })
       .eq("id", existingPayment.id)
 
     if (paymentErr) {
@@ -506,6 +516,56 @@ export async function recordSubscriptionCharge(input: RecordChargeInput): Promis
     }
   }
 
+  // If this payment was approved, cancel any other still-pending attempts on
+  // the same purchase (e.g. an earlier abandoned PIX QR code) so the purchase
+  // never shows both "Pendente" and "Pago", and cancel them on Mercado Pago
+  // best-effort so stale QR codes cannot be paid by mistake.
+  if (incomingStatus === "approved" && paymentId) {
+    const { data: supersededPayments } = await admin
+      .from("billing_payments")
+      .select("id, gateway_payment_id, payment_method_type")
+      .eq("purchase_id", purchase.id)
+      .in("status", ["pending", "processing"])
+      .neq("id", paymentId)
+
+    if (supersededPayments && supersededPayments.length > 0) {
+      const supersededIds = supersededPayments.map((p: any) => p.id)
+      await admin
+        .from("billing_payments")
+        .update({
+          status: "cancelled",
+          gateway_status: "cancelled",
+          updated_at: nowIso,
+        })
+        .in("id", supersededIds)
+
+      const mpPixToCancel = supersededPayments
+        .map((p: any) => (p.payment_method_type === "pix" ? p.gateway_payment_id : null))
+        .filter((id: any): id is string => typeof id === "string" && /^\d+$/.test(id))
+
+      if (mpPixToCancel.length > 0) {
+        try {
+          const { getMpPlatformAccessToken } = await import("@/lib/services/mercadopago/subscriptions")
+          const accessToken = await getMpPlatformAccessToken()
+          await Promise.allSettled(
+            mpPixToCancel.map((mpId) =>
+              fetch(`https://api.mercadopago.com/v1/payments/${mpId}`, {
+                method: "PUT",
+                headers: {
+                  Authorization: `Bearer ${accessToken}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ status: "cancelled" }),
+              }),
+            ),
+          )
+        } catch {
+          // Best-effort cancellation on MP; local rows are already cancelled.
+        }
+      }
+    }
+  }
+
   // ── 4. Invoice: create once, refresh snapshot on every payment change ──
   if (["completed", "pending"].includes(purchaseStatus)) {
     if (purchase.invoice_id) {
@@ -522,6 +582,23 @@ export async function recordSubscriptionCharge(input: RecordChargeInput): Promis
     invalidatePartnerPlanCache(sub.partner_id)
   } catch {
     // non-critical
+  }
+
+  // ── 5. Referral commission (20% recorrente, idempotente por purchase.id) ──
+  try {
+    const { syncReferralCommissionForPurchase } = await import("@/lib/services/referral.service")
+    await syncReferralCommissionForPurchase({
+      billingPurchaseId: purchase.id,
+      partnerId: sub.partner_id,
+      subscriptionId: input.subscriptionId,
+      planSlug: plan?.slug || null,
+      planName: plan?.name || null,
+      cycleKey: key,
+      amount,
+      purchaseStatus,
+    })
+  } catch (refErr) {
+    console.error("[BillingCharge] Referral commission sync failed:", refErr)
   }
 
   console.log(

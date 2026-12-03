@@ -114,6 +114,11 @@ const navSections: NavSection[] = [
                 label: "Publicidade",
                 href: "/ddt-admin/advertising",
             },
+            {
+                icon: MoneyIcon,
+                label: "Indicações",
+                href: "/ddt-admin/indicacoes",
+            },
         ],
     },
     {

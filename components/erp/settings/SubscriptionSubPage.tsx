@@ -55,6 +55,7 @@ import { getHardcodedPlan } from "@/lib/subscription/feature-labels"
 import { planTierIndex } from "@/lib/subscription/plan-tier"
 import { BillingPage } from "@/components/billing/BillingPage"
 import { BillingRefundModal } from "@/components/billing/BillingRefundModal"
+import { ReferralProgramCard } from "./ReferralProgramCard"
 
 
 // ─── Plan Card ─────────────────────────────────────────────────────────────
@@ -785,6 +786,13 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
                 throw new Error(data.error || "Erro ao gerar pagamento")
             }
 
+            if (data.alreadyPaid || data.status === "approved") {
+                closeManualPaymentModal()
+                toast.success("Pagamento já confirmado! Atualizando assinatura...")
+                loadData()
+                return
+            }
+
             setManualPaymentModal({
                 open: true,
                 loading: false,
@@ -1058,6 +1066,7 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
                                 >
                                     Pagar agora
                                 </Button>}
+                                className="mb-4"
                             />
                         )}
 
@@ -1076,6 +1085,7 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
                                 >
                                     Pagar agora
                                 </Button>}
+                                className="mb-4"
                             />
                         )}
 
@@ -1086,6 +1096,7 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
                                     ? `Seu acesso ao plano ${getHardcodedPlan(scheduledPlan!.slug).name} (gratuito) começa em ${formatDate(subData!.subscription!.current_period_end!)}. Após essa data, não será mais cobrado.`
                                     : `Seu plano passa para ${scheduledPlan!.name} (${formatCurrency(Number(scheduledPlan!.price))}/mês) a partir de ${formatDate(subData!.subscription!.current_period_end!)}.`}
                                 color="blue"
+                                className="mb-4"
                             />
                         )}
 
@@ -1103,7 +1114,7 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
                                         </div>
                                         <Dropdown
                                             trigger={
-                                                <Button variant="outline" className="w-9 h-9 p-0 flex items-center justify-center rounded-full">
+                                                <Button variant="outline" className="w-9 h-9 p-0 flex items-center justify-center">
                                                     <ThreeDotsIcon className="w-4 h-4 text-brand-inactive-text dark:text-dark-heading" />
                                                 </Button>
                                             }
@@ -1346,7 +1357,7 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
                                             <div className="pt-2 flex flex-col gap-2">
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                                     <Button
-                                                        className="w-full h-10 text-xs"
+                                                        className="w-full h-10"
                                                         onClick={handleGeneratePendingManualPayment}
                                                         disabled={manualPaymentModal.loading}
                                                         isLoading={manualPaymentModal.loading}
@@ -1356,7 +1367,7 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
                                                     </Button>
                                                     <Button
                                                         variant="outline"
-                                                        className="w-full h-10 text-xs"
+                                                        className="w-full h-10"
                                                         onClick={handlePayPending}
                                                     >
                                                         Pagar com Cartão
@@ -1364,7 +1375,7 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
                                                 </div>
                                                 <Button
                                                     variant="outlinered"
-                                                    className="w-full h-9 text-xs"
+                                                    className="w-full h-9"
                                                     onClick={handleCancelPendingUpgrade}
                                                     disabled={cancellingPendingUpgrade}
                                                     isLoading={cancellingPendingUpgrade}
@@ -1426,6 +1437,9 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
                                 </div>
                             </div>
                         </div>
+
+                        {/* Indique e Ganhe */}
+                        <ReferralProgramCard />
 
                         {/* Billing History Section */}
                         <FormSection title="Histórico de Faturas" hasSeparator>

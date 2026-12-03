@@ -230,36 +230,77 @@ export async function generateInvoiceForPurchase(
       }
     }
 
+    // Also check if an invoice already exists for this purchase_id (e.g. from a
+    // concurrent generation where billing_purchases.invoice_id wasn't updated yet).
+    const { data: existingByPurchase } = await admin
+      .from("billing_invoices")
+      .select("*")
+      .eq("purchase_id", purchaseId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+
+    if (existingByPurchase) {
+      await admin
+        .from("billing_purchases")
+        .update({ invoice_id: existingByPurchase.id })
+        .eq("id", purchaseId)
+      return { success: true, data: existingByPurchase as BillingInvoice }
+    }
+
     const context = await loadInvoiceContext(admin, purchaseId)
     if (!context) {
       return { success: false, error: "Compra não encontrada" }
     }
 
-    const { invoiceNumber, verificationHash, invoiceData } = await generateInvoiceData(
-      context.purchase as any,
-      context.payments as any,
-      context.partnerDetails,
-      context.customerDetails,
-      context.purchaseableDetails,
-      context.periodStart,
-      context.periodEnd,
-      { createdAt: resolveInvoiceEmission(context) },
-    )
+    const emissionDate = resolveInvoiceEmission(context)
+    let invoice: any = null
+    let invoiceNumber = ""
+    let lastError: any = null
 
-    const { data: invoice, error: invoiceError } = await admin
-      .from("billing_invoices")
-      .insert({
-        purchase_id: purchaseId,
-        partner_id: context.purchase.partner_id,
-        invoice_number: invoiceNumber,
-        verification_hash: verificationHash,
-        invoice_data: invoiceData,
-      })
-      .select()
-      .single()
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const generated = await generateInvoiceData(
+        context.purchase as any,
+        context.payments as any,
+        context.partnerDetails,
+        context.customerDetails,
+        context.purchaseableDetails,
+        context.periodStart,
+        context.periodEnd,
+        { createdAt: emissionDate },
+      )
+      invoiceNumber = generated.invoiceNumber
 
-    if (invoiceError) {
-      return { success: false, error: invoiceError.message }
+      const { data: inserted, error: invoiceError } = await admin
+        .from("billing_invoices")
+        .insert({
+          purchase_id: purchaseId,
+          partner_id: context.purchase.partner_id,
+          invoice_number: generated.invoiceNumber,
+          verification_hash: generated.verificationHash,
+          invoice_data: generated.invoiceData,
+        })
+        .select()
+        .single()
+
+      if (!invoiceError && inserted) {
+        invoice = inserted
+        lastError = null
+        break
+      }
+
+      lastError = invoiceError
+      const isUniqueInvoiceNumber =
+        invoiceError?.code === "23505" &&
+        String(invoiceError?.message || "").includes("billing_invoices_invoice_number_key")
+
+      if (!isUniqueInvoiceNumber) {
+        break
+      }
+    }
+
+    if (lastError || !invoice) {
+      return { success: false, error: lastError?.message || "Erro ao gerar fatura" }
     }
 
     await admin

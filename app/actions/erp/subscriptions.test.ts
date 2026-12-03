@@ -413,7 +413,7 @@ describe("cancelSubscriptionAction — plan cancellation Discord webhook", () =>
     })
 
     mockMaybeSingle.mockResolvedValue({
-      data: { name: "Loja Teste", store_name: "Loja Teste" },
+      data: { name: "Loja Teste" },
       error: null,
     })
   })
@@ -426,8 +426,10 @@ describe("cancelSubscriptionAction — plan cancellation Discord webhook", () =>
 
     expect(res.success).toBe(true)
     expect(res.data.cancelAtPeriodEnd).toBe(true)
+    expect(mockAdmin.from).toHaveBeenCalledWith("stores")
     expect(sendPlanChanged).toHaveBeenCalledWith(
       expect.objectContaining({
+        partnerName: "Loja Teste",
         changeType: "cancellation",
         previousPlan: "Crescer",
         newPlan: "Cancelado",

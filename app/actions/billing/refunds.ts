@@ -242,10 +242,12 @@ export async function requestSubscriptionRefundAction(input: z.input<typeof requ
         // 8. Webhook Discord: notificar solicitação de reembolso de assinatura da Dudit (fail-open)
         try {
             const { sendSubscriptionRefundRequested } = await import("@/lib/services/discord-general-webhook.service")
-            const { data: partnerData } = await supabase
-                .from("partners")
-                .select("name, store_name")
-                .eq("id", data.partnerId)
+            const { data: storeData } = await supabase
+                .from("stores")
+                .select("name")
+                .eq("partner_id", data.partnerId)
+                .order("is_headquarters", { ascending: false })
+                .limit(1)
                 .maybeSingle()
 
             let planName: string | undefined = undefined
@@ -261,7 +263,7 @@ export async function requestSubscriptionRefundAction(input: z.input<typeof requ
             sendSubscriptionRefundRequested({
                 refundRequestId: newRefund.id,
                 partnerId: data.partnerId,
-                partnerName: partnerData?.store_name || partnerData?.name,
+                partnerName: storeData?.name || undefined,
                 userId: user.id,
                 userEmail: user.email,
                 userName: user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split("@")[0],
@@ -463,8 +465,8 @@ export async function getPublicRefundDetailsAction(token: string) {
         let plan = null
         if (refund.purchase?.purchaseable_id) {
             const { data: planData } = await supabase
-                .from("billing_plans")
-                .select("id, name, slug, price, features")
+                .from("plans")
+                .select("id, name, slug, price")
                 .eq("id", refund.purchase.purchaseable_id)
                 .maybeSingle()
             plan = planData
@@ -517,22 +519,24 @@ export async function adminListRefundRequestsAction(params?: {
         let query = supabase
             .from("billing_refund_requests")
             .select(`
-                id, status, amount, refunded_amount, reason_category, reason_description,
-                images, documents, admin_response, is_within_7_days, requested_at, processed_at,
-                grace_period_ends_at, created_at,
+                id, status, amount, refunded_amount, mp_refund_id, reason_category, reason_description,
+                images, documents, admin_response, admin_evidence, admin_id, is_within_7_days,
+                requested_at, processed_at, grace_period_ends_at, created_at, updated_at,
                 partner:partner_id (
                     id,
                     stores (id, name, logo_url, is_headquarters)
                 ),
                 purchase:purchase_id (
-                    id, amount, total_amount, description, status, gateway_payment_id,
-                    purchase_type, purchaseable_type, purchaseable_id
+                    id, amount, total_amount, description, status, gateway, gateway_payment_id,
+                    purchase_type, purchaseable_type, purchaseable_id, metadata
                 ),
                 subscription:subscription_id (
-                    id, status, mercado_pago_subscription_id
+                    id, status, current_period_start, current_period_end,
+                    cancelled_at, ended_at, mercado_pago_subscription_id
                 ),
                 payment:payment_id (
-                    id, status, gateway, gateway_payment_id, paid_at
+                    id, status, gateway, gateway_payment_id, paid_at, amount,
+                    payment_method_type, payment_method_details, gateway_response
                 )
             `, { count: "exact" })
 
@@ -554,14 +558,35 @@ export async function adminListRefundRequestsAction(params?: {
             new Set((data || []).map((r: any) => r.purchase?.purchaseable_id).filter(Boolean))
         )
         const { data: plansData } = planIds.length
-            ? await supabase.from("billing_plans").select("id, name, slug, price").in("id", planIds)
+            ? await supabase.from("plans").select("id, name, slug, price").in("id", planIds)
             : { data: [] }
         const planMap = new Map((plansData || []).map((p: any) => [p.id, p]))
+
+        // Resolver nome/email dos admins que processaram reembolsos
+        const adminIds = Array.from(
+            new Set((data || []).map((r: any) => r.admin_id).filter(Boolean))
+        )
+        const [adminProfilesRes, adminUserProfilesRes] = adminIds.length
+            ? await Promise.all([
+                supabase.from("profiles").select("id, email").in("id", adminIds),
+                supabase.from("user_profiles").select("user_id, full_name").in("user_id", adminIds),
+            ])
+            : [{ data: [] }, { data: [] }]
+        const adminEmailMap = new Map((adminProfilesRes.data || []).map((p: any) => [p.id, p.email]))
+        const adminNameMap = new Map((adminUserProfilesRes.data || []).map((p: any) => [p.user_id, p.full_name]))
 
         const enrichedData = await Promise.all((data || []).map(async (r: any) => ({
             ...r,
             images: await signBillingRefundEvidence(r.images),
             documents: await signBillingRefundEvidence(r.documents),
+            admin_evidence: await signBillingRefundEvidence(r.admin_evidence),
+            processed_by: r.admin_id
+                ? {
+                    id: r.admin_id,
+                    name: adminNameMap.get(r.admin_id) || null,
+                    email: adminEmailMap.get(r.admin_id) || null,
+                }
+                : null,
             purchase: r.purchase ? {
                 ...r.purchase,
                 plan: r.purchase.purchaseable_id ? planMap.get(r.purchase.purchaseable_id) || null : null,
@@ -836,16 +861,18 @@ export async function adminProcessRefundAction(input: z.input<typeof adminProces
         // 13. Webhook Discord: notificar estorno de assinatura processado (fail-open)
         try {
             const { sendRefundProcessed } = await import("@/lib/services/discord-general-webhook.service")
-            const { data: partnerData } = await supabase
-                .from("partners")
-                .select("name, store_name")
-                .eq("id", refundReq.partner_id)
+            const { data: storeData } = await supabase
+                .from("stores")
+                .select("name")
+                .eq("partner_id", refundReq.partner_id)
+                .order("is_headquarters", { ascending: false })
+                .limit(1)
                 .maybeSingle()
 
             sendRefundProcessed({
                 returnRequestId: refundReq.id,
                 partnerId: refundReq.partner_id,
-                partnerName: partnerData?.store_name || partnerData?.name,
+                partnerName: storeData?.name || undefined,
                 resolution: "Reembolso de Plano (Dudit)",
                 refundAmount: targetAmount,
                 refundStatus: "APPROVED",

@@ -14,7 +14,7 @@ export async function getAdminRefundRequestDetail(refundRequestId: string) {
     const { data: refund, error } = await admin
         .from("billing_refund_requests")
         .select(`
-            id, status, amount, refunded_amount, reason_category, reason_description,
+            id, status, amount, refunded_amount, mp_refund_id, reason_category, reason_description,
             images, documents, admin_response, admin_evidence, is_within_7_days,
             grace_period_ends_at, requested_at, processed_at, created_at, updated_at, admin_id,
             partner:partner_id (
@@ -25,7 +25,7 @@ export async function getAdminRefundRequestDetail(refundRequestId: string) {
                 id, amount, total_amount, currency, status, purchase_type, description,
                 gateway, gateway_payment_id, billing_period_start, billing_period_end,
                 created_at, purchaseable_type, purchaseable_id, subscription_id,
-                partner_id, user_id
+                partner_id, user_id, metadata
             ),
             subscription:subscription_id (
                 id, status, current_period_start, current_period_end,
@@ -66,17 +66,17 @@ export async function getAdminRefundRequestDetail(refundRequestId: string) {
         }
     }
 
-    // Se payment for nulo na solicitação, buscar o pagamento mais recente da compra
+    // Se payment for nulo na solicitação, buscar o pagamento aprovado/estornado (ou mais recente) da compra
     if (!refund.payment && refund.purchase?.id) {
-        const { data: latestPayment } = await admin
+        const { data: purchasePayments } = await admin
             .from("billing_payments")
             .select("id, gateway, status, paid_at, amount, payment_method_type, payment_method_details, gateway_response, gateway_payment_id")
             .eq("purchase_id", refund.purchase.id)
             .order("created_at", { ascending: false })
-            .limit(1)
-            .maybeSingle()
-        if (latestPayment) {
-            refund.payment = latestPayment
+        if (purchasePayments && purchasePayments.length > 0) {
+            refund.payment =
+                purchasePayments.find((p: any) => p.status === "refunded" || p.status === "approved") ||
+                purchasePayments[0]
         }
     }
 
@@ -84,11 +84,25 @@ export async function getAdminRefundRequestDetail(refundRequestId: string) {
     let plan = null
     if (refund.purchase?.purchaseable_id) {
         const { data: planData } = await admin
-            .from("billing_plans")
-            .select("id, name, slug, price, features, description")
+            .from("plans")
+            .select("id, name, slug, price, description")
             .eq("id", refund.purchase.purchaseable_id)
             .maybeSingle()
         plan = planData
+    }
+
+    // Resolver nome/email do administrador responsável pelo processamento
+    let processedBy: { id: string; name: string | null; email: string | null } | null = null
+    if (refund.admin_id) {
+        const [profileRes, userProfileRes] = await Promise.all([
+            admin.from("profiles").select("email").eq("id", refund.admin_id).maybeSingle(),
+            admin.from("user_profiles").select("full_name").eq("user_id", refund.admin_id).maybeSingle(),
+        ])
+        processedBy = {
+            id: refund.admin_id,
+            name: userProfileRes.data?.full_name || null,
+            email: profileRes.data?.email || null,
+        }
     }
 
     // Buscar eventos de auditoria para esta solicitação
@@ -114,6 +128,7 @@ export async function getAdminRefundRequestDetail(refundRequestId: string) {
     return {
         refund: {
             ...refund,
+            processed_by: processedBy,
             purchase: refund.purchase ? {
                 ...refund.purchase,
                 plan,
