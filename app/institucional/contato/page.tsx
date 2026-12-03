@@ -189,7 +189,7 @@ export default function ContatoPage() {
                             >
                                 <div className="relative z-10 w-full max-w-[460px]">
                                     <img
-                                        src="https://img.dudit.com.br/static/mascots/FaleConosco.png"
+                                        src="/images/mascots/FaleConosco.png"
                                         alt="Fale conosco"
                                         className="w-full h-auto object-contain"
                                     />

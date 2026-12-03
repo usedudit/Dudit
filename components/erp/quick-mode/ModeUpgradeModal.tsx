@@ -26,7 +26,7 @@ interface ModeUpgradeConfig {
 const MODE_UPGRADE_CONFIG: Record<UpgradeTargetMode, ModeUpgradeConfig> = {
     quick: {
         modalTitle: "O que é a Vitrine Online?",
-        bannerImage: "https://img.dudit.com.br/static/mascots/MaisUmaVitrine.png",
+        bannerImage: "/images/mascots/MaisUmaVitrine.png",
         bannerAlt: "Vitrine Online Dudit",
         confirmLabel: "Ativar Vitrine Online",
         alertTitle: "Mudar para o modo Vitrine Online?",
@@ -61,7 +61,7 @@ const MODE_UPGRADE_CONFIG: Record<UpgradeTargetMode, ModeUpgradeConfig> = {
     },
     erp: {
         modalTitle: "O que é a Gestão completa?",
-        bannerImage: "https://img.dudit.com.br/static/mascots/Gestao.png",
+        bannerImage: "/images/mascots/Gestao.png",
         bannerAlt: "Gestão completa Dudit",
         confirmLabel: "Ativar Gestão completa",
         alertTitle: "Mudar para o modo Gestão completa?",

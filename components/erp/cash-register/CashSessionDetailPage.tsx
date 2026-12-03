@@ -593,7 +593,7 @@ Diferença final: ${formatCurrency(details.totals.difference)}`} color={details.
                                             ) : (
                                                 <IconPlaceholder
                                                     placeholderType="image"
-                                                    imageSrc="https://img.dudit.com.br/static/mascots/PDV.png"
+                                                    imageSrc="/images/mascots/PDV.png"
                                                     imageAlt="Nenhuma sangria ou reforço"
                                                     title="Nenhuma sangria ou reforço"
                                                     subtitle="Nenhuma sangria ou reforço registrado nesta sessão."

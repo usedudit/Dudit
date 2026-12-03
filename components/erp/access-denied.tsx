@@ -6,7 +6,7 @@ export function AccessDenied() {
             <div className="flex flex-col items-center">
                 <IconPlaceholder
                     placeholderType="image"
-                    imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                    imageSrc="/images/mascots/Ops.png"
                     imageAlt="Acesso Restrito"
                     title="Acesso Restrito"
                     subtitle="Você não tem permissão para acessar esta área. Se acredita que isso é um erro, entre em contato com o administrador da sua equipe."

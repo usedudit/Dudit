@@ -138,10 +138,10 @@ interface IntegrationConnectMeta {
 const INTEGRATION_CONNECT_META: Record<ConnectFlowIntegration, IntegrationConnectMeta> = {
     mercadopago: {
         title: "Conectar ao Mercado Pago",
-        icon: "https://img.dudit.com.br/static/icons/payments/MercadoPago.png",
+        icon: "/images/icons/payments/MercadoPago.png",
         iconAlt: "Mercado Pago",
         description: "Venda de forma profissional aceitando as principais formas de pagamento do mercado com integração automática.",
-        banner: "https://img.dudit.com.br/static/banners/MercadoPago.png",
+        banner: "/images/banners/MercadoPago.png",
         bannerClassName: "w-full h-full object-contain",
         privacyUrl: "https://www.mercadopago.com.br/privacidade",
         requiredPlan: "crescer",
@@ -169,10 +169,10 @@ const INTEGRATION_CONNECT_META: Record<ConnectFlowIntegration, IntegrationConnec
     },
     whatsapp: {
         title: "Conectar ao WhatsApp Business",
-        icon: "https://img.dudit.com.br/static/icons/WhatsApp.png",
+        icon: "/images/icons/WhatsApp.png",
         iconAlt: "WhatsApp Business",
         description: "Conecte o número do seu negócio para enviar mensagens automáticas de agendamentos, pedidos, entregas e orçamentos direto para o WhatsApp do cliente.",
-        banner: "https://img.dudit.com.br/static/banners/WhatsappLogo.png",
+        banner: "/images/banners/WhatsappLogo.png",
         bannerClassName: "w-full h-full object-contain",
         privacyUrl: "https://www.whatsapp.com/legal/privacy-policy",
         requiredPlan: "escalar",
@@ -200,10 +200,10 @@ const INTEGRATION_CONNECT_META: Record<ConnectFlowIntegration, IntegrationConnec
     },
     superfrete: {
         title: "Conectar à SuperFrete",
-        icon: "https://img.dudit.com.br/static/icons/brands/Superfrete.png",
+        icon: "/images/icons/brands/Superfrete.png",
         iconAlt: "SuperFrete",
         description: "Conecte sua conta SuperFrete para calcular fretes automaticamente no checkout e gerar etiquetas com Correios, JadLog, Loggi e J&T.",
-        banner: "https://img.dudit.com.br/static/icons/brands/SuperfreteLogo.png",
+        banner: "/images/icons/brands/SuperfreteLogo.png",
         bannerClassName: "w-full h-full object-contain",
         privacyUrl: "https://superfrete.com/politica-de-privacidade",
         requiredPlan: "escalar",
@@ -231,10 +231,10 @@ const INTEGRATION_CONNECT_META: Record<ConnectFlowIntegration, IntegrationConnec
     },
     tiny: {
         title: "Conectar ao Tiny ERP",
-        icon: "https://img.dudit.com.br/static/icons/brands/TinyIcon.svg",
+        icon: "/images/icons/brands/TinyIcon.svg",
         iconAlt: "Tiny ERP",
         description: "Sincronize catálogo de produtos, saldos de estoque e envie pedidos vendidos na Dudit diretamente para o seu Tiny ERP (Olist).",
-        banner: "https://img.dudit.com.br/static/banners/LogoTiny.svg",
+        banner: "/images/banners/LogoTiny.svg",
         bannerClassName: "w-full h-full object-contain",
         privacyUrl: "https://olist.com/seguranca-e-privacidade/politica-de-privacidade/",
         permissions: [
@@ -261,10 +261,10 @@ const INTEGRATION_CONNECT_META: Record<ConnectFlowIntegration, IntegrationConnec
     },
     bling: {
         title: "Conectar ao Bling ERP",
-        icon: "https://img.dudit.com.br/static/icons/brands/Bling.svg",
+        icon: "/images/icons/brands/Bling.svg",
         iconAlt: "Bling ERP",
         description: "Sincronize catálogo, variações, estoque físico e reservado, pedidos e notas fiscais diretamente com o Bling ERP via API v3 (OAuth 2.0).",
-        banner: "https://img.dudit.com.br/static/icons/brands/Bling.svg",
+        banner: "/images/icons/brands/Bling.svg",
         bannerClassName: "w-28 h-28 object-contain",
         privacyUrl: "https://www.bling.com.br/politica-de-privacidade",
         permissions: [
@@ -1610,7 +1610,7 @@ export const IntegrationsSubPage = ({
                                         <div>
                                             <div className="flex gap-4 items-start">
                                                 <img
-                                                    src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png"
+                                                    src="/images/icons/payments/MercadoPago.png"
                                                     alt="Mercado Pago"
                                                     className="w-12 h-12 rounded-xl object-contain shrink-0"
                                                 />
@@ -1691,11 +1691,11 @@ export const IntegrationsSubPage = ({
                                     </p>
                                     <div className="space-y-4">
                                         {([
-                                            { key: "credit_card" as const, label: "Cartão de Crédito", icon: "https://img.dudit.com.br/static/icons/payments/CreditCard.png", description: "Visa, Mastercard, Elo e mais" },
-                                            { key: "debit_card" as const, label: "Cartão de Débito", icon: "https://img.dudit.com.br/static/icons/payments/DebitCard.png", description: "Débito online" },
-                                            { key: "pix" as const, label: "Pix", icon: "https://img.dudit.com.br/static/icons/payments/Pix.png", description: "Transferência instantânea" },
-                                            { key: "boleto" as const, label: "Boleto Bancário", icon: "https://img.dudit.com.br/static/icons/payments/Boleto.png", description: "Pagamento em até 3 dias úteis" },
-                                            { key: "mercado_pago_wallet" as const, label: "Saldo Mercado Pago", icon: "https://img.dudit.com.br/static/icons/payments/MercadoPago.png", description: "Saldo MP e parcelamento sem cartão" },
+                                            { key: "credit_card" as const, label: "Cartão de Crédito", icon: "/images/icons/payments/CreditCard.png", description: "Visa, Mastercard, Elo e mais" },
+                                            { key: "debit_card" as const, label: "Cartão de Débito", icon: "/images/icons/payments/DebitCard.png", description: "Débito online" },
+                                            { key: "pix" as const, label: "Pix", icon: "/images/icons/payments/Pix.png", description: "Transferência instantânea" },
+                                            { key: "boleto" as const, label: "Boleto Bancário", icon: "/images/icons/payments/Boleto.png", description: "Pagamento em até 3 dias úteis" },
+                                            { key: "mercado_pago_wallet" as const, label: "Saldo Mercado Pago", icon: "/images/icons/payments/MercadoPago.png", description: "Saldo MP e parcelamento sem cartão" },
                                         ]).map((method, index, arr) => (
                                             <React.Fragment key={method.key}>
                                                 <div
@@ -1729,7 +1729,7 @@ export const IntegrationsSubPage = ({
                                         <div>
                                             <div className="flex gap-4 items-start">
                                                 <img
-                                                    src="https://img.dudit.com.br/static/icons/WhatsApp.png"
+                                                    src="/images/icons/WhatsApp.png"
                                                     alt="WhatsApp"
                                                     className="w-12 h-12 rounded-md object-contain shrink-0"
                                                 />
@@ -1812,7 +1812,7 @@ export const IntegrationsSubPage = ({
                                         <div>
                                             <div className="flex gap-4 items-start">
                                                 <img
-                                                    src="https://img.dudit.com.br/static/icons/brands/Superfrete.png"
+                                                    src="/images/icons/brands/Superfrete.png"
                                                     alt="SuperFrete"
                                                     className="w-12 h-12 rounded-md object-contain shrink-0"
                                                 />
@@ -1898,7 +1898,7 @@ export const IntegrationsSubPage = ({
                                         <div>
                                             <div className="flex gap-4 items-start">
                                                 <img
-                                                    src="https://img.dudit.com.br/static/icons/brands/TinyIcon.svg"
+                                                    src="/images/icons/brands/TinyIcon.svg"
                                                     alt="Tiny ERP"
                                                     className="w-12 h-12 rounded-md object-contain shrink-0"
                                                 />
@@ -1981,7 +1981,7 @@ export const IntegrationsSubPage = ({
                                         <div>
                                             <div className="flex gap-4 items-start">
                                                 <img
-                                                    src="https://img.dudit.com.br/static/icons/brands/Bling.svg"
+                                                    src="/images/icons/brands/Bling.svg"
                                                     alt="Bling ERP"
                                                     className="w-12 h-12 rounded-md object-contain shrink-0"
                                                 />
@@ -2192,7 +2192,7 @@ export const IntegrationsSubPage = ({
                                     {(sfStatus?.email || sfStatus?.balance !== undefined) && (
                                         <ListItem
                                             className="px-4 py-3"
-                                            icon={<img src="https://img.dudit.com.br/static/icons/brands/Superfrete.png" alt="SuperFrete" className="object-contain" />}
+                                            icon={<img src="/images/icons/brands/Superfrete.png" alt="SuperFrete" className="object-contain" />}
                                             title={sfStatus?.email || ""}
                                             description={
                                                 sfStatus?.balance !== undefined
@@ -2462,7 +2462,7 @@ export const IntegrationsSubPage = ({
                     >
                         <div className="flex flex-col min-h-[500px]">
                             <div className="bg-brand-gray dark:bg-dark-border/30 rounded-2xl flex items-center justify-center relative group h-[200px]">
-                                <img src="https://img.dudit.com.br/static/icons/brands/SuperfreteLogo.png" alt="" className="w-full h-full object-contain" />
+                                <img src="/images/icons/brands/SuperfreteLogo.png" alt="" className="w-full h-full object-contain" />
                             </div>
 
                             <div className="p-8 flex-1 flex flex-col">
@@ -2559,7 +2559,7 @@ export const IntegrationsSubPage = ({
                     >
                         <div className="flex flex-col min-h-[500px]">
                             <div className="bg-brand-gray dark:bg-dark-border/30 rounded-2xl flex items-center justify-center relative group h-[200px]">
-                                <img src="https://img.dudit.com.br/static/banners/WhatsappLogo.png" alt="" className="w-full h-full object-contain" />
+                                <img src="/images/banners/WhatsappLogo.png" alt="" className="w-full h-full object-contain" />
                             </div>
 
                             <div className="p-8 flex-1 flex flex-col">
@@ -2692,7 +2692,7 @@ export const IntegrationsSubPage = ({
                                     <div className="flex flex-col gap-4">
                                         <ListItem
                                             className="border-none bg-transparent hover:border-none p-0 cursor-default pointer-events-none"
-                                            icon={<img src="https://img.dudit.com.br/static/icons/WhatsApp.png" alt="WhatsApp" className="object-contain" />}
+                                            icon={<img src="/images/icons/WhatsApp.png" alt="WhatsApp" className="object-contain" />}
                                             title={formatBrazilPhone(evoPhoneNumber || "") || "WhatsApp Conectado"}
                                             description={
                                                 <div className="flex items-center gap-2 mt-1">
@@ -2801,7 +2801,7 @@ export const IntegrationsSubPage = ({
                                         {/* Header with Icons */}
                                         <div className="bg-brand-gray dark:bg-dark-border/50 rounded-2xl p-10 flex items-center justify-center gap-8 mb-8 relative group">
                                             <div className="w-20 h-20 bg-white dark:bg-dark-surface rounded-2xl p-4 flex items-center justify-center transform transition-transform group-hover:-rotate-3">
-                                                <img src="https://img.dudit.com.br/static/Icon.png" alt="Dudit" className="w-full h-full object-contain" />
+                                                <img src="/images/Icon.png" alt="Dudit" className="w-full h-full object-contain" />
                                             </div>
 
                                             <div className="flex flex-col items-center gap-1">
@@ -2864,7 +2864,7 @@ export const IntegrationsSubPage = ({
                         <div className="flex flex-col min-h-[500px]">
                             {/* Banner */}
                             <div className="bg-brand-gray dark:bg-dark-border/30 rounded-2xl flex items-center justify-center relative group h-[200px]">
-                                <img src="https://img.dudit.com.br/static/banners/MercadoPago.png" alt="" className="w-full h-full object-contain" />
+                                <img src="/images/banners/MercadoPago.png" alt="" className="w-full h-full object-contain" />
                             </div>
 
                             <div className="p-8 flex-1 flex flex-col">
@@ -3354,7 +3354,7 @@ export const IntegrationsSubPage = ({
                     >
                         <div className="flex flex-col min-h-[500px]">
                             <div className="bg-brand-gray dark:bg-dark-border/30 rounded-2xl flex items-center justify-center relative group h-[200px]">
-                                <img src="https://img.dudit.com.br/static/banners/LogoTiny.svg" alt="" className="w-full h-full object-contain" />
+                                <img src="/images/banners/LogoTiny.svg" alt="" className="w-full h-full object-contain" />
                             </div>
 
                             <div className="p-8 flex-1 flex flex-col">
@@ -3454,7 +3454,7 @@ export const IntegrationsSubPage = ({
                         <div className="flex flex-col min-h-[500px]">
                             <div className="bg-brand-gray dark:bg-dark-border/30 rounded-2xl flex items-center justify-center relative group h-[200px]">
                                 <img
-                                    src="https://img.dudit.com.br/static/icons/brands/Bling.svg"
+                                    src="/images/icons/brands/Bling.svg"
                                     alt="Bling ERP"
                                     className="w-28 h-28 object-contain"
                                 />
@@ -3580,7 +3580,7 @@ export const IntegrationsSubPage = ({
                             {!blingStatus?.connected ? (
                                 <div className="space-y-4">
                                     <IconPlaceholder
-                                        icon="https://img.dudit.com.br/static/icons/brands/Bling.svg"
+                                        icon="/images/icons/brands/Bling.svg"
                                         title="Conta do Bling ERP"
                                         subtitle={
                                             blingStatus?.hasOAuthAppConfigured
@@ -3995,7 +3995,7 @@ export const IntegrationsSubPage = ({
                                     </div>
                                     <div className="w-20 h-20 bg-white dark:bg-dark-surface rounded-2xl p-3 flex items-center justify-center">
                                         <img
-                                            src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png"
+                                            src="/images/icons/payments/MercadoPago.png"
                                             alt="Mercado Pago"
                                             className="w-full h-full object-contain"
                                         />

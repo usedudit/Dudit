@@ -23,7 +23,7 @@ import Button from "../reusable/Button"
 import { FormSection } from "../reusable"
 
 const HOME_CATEGORIES = [
-    { name: 'Decoração', image: 'https://img.dudit.com.br/static/Placeholder.png' },
+    { name: 'Decoração', image: '/images/Placeholder.png' },
 ];
 
 export const HeroBanner: React.FC<{ height?: number; href?: string }> = ({ href }) => {
@@ -31,8 +31,8 @@ export const HeroBanner: React.FC<{ height?: number; href?: string }> = ({ href 
         <>
             <div className="relative w-full max-w-[1400px] rounded-xl lg:rounded-2xl overflow-hidden select-none transition-all duration-300 bg-gray-100 aspect-[1400/300] dark:bg-dark-border/50 shadow-xs group-hover:shadow-md">
                 <img
-                    src="https://img.dudit.com.br/cdn-cgi/image/width=1400,format=auto,quality=85/static/banners/Banner-1.png"
-                    srcSet="https://img.dudit.com.br/cdn-cgi/image/width=750,format=auto,quality=80/static/banners/Banner-1.png 750w, https://img.dudit.com.br/cdn-cgi/image/width=1400,format=auto,quality=85/static/banners/Banner-1.png 1400w"
+                    src="/images/banners/Banner-1.png"
+                    srcSet="/images/banners/Banner-1.png 750w, /images/banners/Banner-1.png 1400w"
                     sizes="(max-width: 768px) 100vw, 1400px"
                     alt="Dudit — Encontre lojas, produtos e serviços perto de você ou com entrega para todo o Brasil"
                     width={1400}
@@ -275,7 +275,7 @@ export const CategoryList: React.FC<CategoryListProps> = ({ vitrines = [] }) => 
                         <Link href={`/explorar?q=${cat.name}`} key={cat.name} prefetch={false} className="flex flex-col gap-3 min-w-[100px] items-center text-center group snap-start">
                             <div className="w-[100px] h-[100px] md:w-[120px] md:h-[120px] rounded-full overflow-hidden border border-gray-100 transition-all dark:border-dark-border">
                                 <img
-                                    src={cat.image || "https://img.dudit.com.br/static/Placeholder.png"}
+                                    src={cat.image || "/images/Placeholder.png"}
                                     alt={cat.name}
                                     className="w-full h-full object-cover transition-transform duration-500"
                                     loading="lazy"
@@ -500,7 +500,27 @@ export const ItemCard: React.FC<ItemCardProps> = memo(({ product, userCoords, sh
     const rawDeliverySettings = partner?.delivery_settings || (product as any).delivery_settings || null
     const deliverySettings = Array.isArray(rawDeliverySettings) ? rawDeliverySettings[0] : rawDeliverySettings
     const isDeliveryEnabled = deliverySettings?.is_delivery_enabled !== false && deliverySettings?.isDeliveryEnabled !== false
+    const isPickupEnabled = deliverySettings?.is_pickup_enabled !== false && deliverySettings?.isPickupEnabled !== false
     const showDeliveryTime = !isBroadScope && itemType === "produto" && isDeliveryEnabled
+
+    const pickupLabel = useMemo(() => {
+        if (itemType !== "produto" || isDeliveryEnabled || !isPickupEnabled) return null
+        const availVal = Number((product as any).availability_value ?? (product as any).availabilityValue ?? 0)
+        if (availVal > 0) {
+            const rawUnit = String((product as any).availability_unit ?? (product as any).availabilityUnit ?? "minutos").trim().toLowerCase()
+            if (rawUnit.startsWith("min")) {
+                return `Retire em ${availVal} ${availVal === 1 ? "minuto" : "minutos"}`
+            }
+            if (rawUnit.startsWith("hor") || rawUnit === "h") {
+                return `Retire em ${availVal} ${availVal === 1 ? "hora" : "horas"}`
+            }
+            if (rawUnit.startsWith("dia")) {
+                return `Retire em ${availVal} ${availVal === 1 ? "dia" : "dias"}`
+            }
+            return `Retire em ${availVal} ${rawUnit}`
+        }
+        return "Retire em 30 minutos"
+    }, [itemType, isDeliveryEnabled, isPickupEnabled, (product as any).availability_value, (product as any).availabilityValue, (product as any).availability_unit, (product as any).availabilityUnit])
 
     // Check if seller is outside the delivery radius
     const maxDeliveryKm = getEffectiveDeliveryRadiusLimit(deliverySettings)
@@ -524,11 +544,14 @@ export const ItemCard: React.FC<ItemCardProps> = memo(({ product, userCoords, sh
     }) || partner?.delivery_fee_formatted || (product as any).delivery_fee_formatted || (!isDeliveryEnabled ? "Retirada grátis" : null))
 
     const isFreeDelivery = rawFee ? (rawFee.toLowerCase().includes("grátis") || rawFee.toLowerCase().includes("gratis")) : false
+    const baseFeeValue = Number(deliverySettings?.base_fee ?? deliverySettings?.baseFee ?? 0)
     const deliveryFeeLabel = outOfRadius
         ? null
         : (isFreeDelivery
             ? (isDeliveryEnabled ? "Entrega grátis" : "Retirada grátis")
-            : rawFee)
+            : (itemType === "produto" && !deliveryTime && isDeliveryEnabled && baseFeeValue > 0
+                ? `Entrega a partir de ${formatCurrency(baseFeeValue)}`
+                : rawFee))
 
     const serviceDuration = itemType === "servico"
         ? formatServiceDuration((product as any).duration_minutes ?? (product as any).durationMinutes ?? (product as any).duration)
@@ -649,7 +672,7 @@ export const ItemCard: React.FC<ItemCardProps> = memo(({ product, userCoords, sh
             >
                 <div className="relative mb-3 overflow-hidden rounded-[16px] border border-gray-100 bg-brand-gray aspect-square dark:border-dark-border dark:bg-dark-border/30">
                     <img
-                        src={imageUrl || "https://img.dudit.com.br/static/Placeholder.png"}
+                        src={imageUrl || "/images/Placeholder.png"}
                         alt={product.name}
                         className="w-full h-full object-cover transition-transform duration-500"
                         loading={priority ? "eager" : "lazy"}
@@ -814,37 +837,50 @@ export const ItemCard: React.FC<ItemCardProps> = memo(({ product, userCoords, sh
                                     </div>
                                 ) : itemType === "servico" ? (
                                     <div className="flex flex-col gap-0.5 mt-0.5">
-                                        {(serviceDuration || metaDistanceLabel) && (
+                                        {serviceDuration && (
                                             <div className="flex items-center gap-1 text-[10px] md:text-[11px] text-brand-inactive-text dark:text-dark-body truncate">
-                                                {metaDistanceLabel && <span className="shrink-0">{metaDistanceLabel}</span>}
-                                                {metaDistanceLabel && serviceDuration && (
+                                                <span className="font-medium text-brand-dark dark:text-dark-heading shrink-0">{serviceDuration}</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : itemType === "produto" ? (
+                                    <div className="flex items-center gap-1 text-[10px] md:text-[11px] text-brand-inactive-text dark:text-dark-body truncate mt-0.5">
+                                        {pickupLabel ? (
+                                            <span className="font-medium text-brand-dark dark:text-dark-heading shrink-0">{pickupLabel}</span>
+                                        ) : (
+                                            <>
+                                                {deliveryTime && (
+                                                    <span className="inline-flex items-center gap-1 font-medium text-brand-dark dark:text-dark-heading shrink-0">
+                                                        <img
+                                                            src="/images/Capacate.png"
+                                                            alt=""
+                                                            aria-hidden="true"
+                                                            className="w-3.5 h-3.5 object-contain shrink-0"
+                                                        />
+                                                        {deliveryTime}
+                                                    </span>
+                                                )}
+                                                {deliveryTime && deliveryFeeLabel && (
                                                     <span className="w-0.5 h-0.5 rounded-full bg-gray-400 dark:bg-gray-500 shrink-0" />
                                                 )}
-                                                {serviceDuration && <span className="font-medium text-brand-dark dark:text-dark-heading shrink-0">{serviceDuration}</span>}
-                                            </div>
+                                                {deliveryFeeLabel ? (
+                                                    <span className={`shrink-0 font-medium ${isFreeDelivery ? "text-brand-green font-bold" : ""}`}>
+                                                        {deliveryFeeLabel}
+                                                    </span>
+                                                ) : !deliveryTime ? (
+                                                    <span>Entrega a combinar</span>
+                                                ) : null}
+                                            </>
                                         )}
                                     </div>
                                 ) : (
                                     <div className="flex items-center gap-1 text-[10px] md:text-[11px] text-brand-inactive-text dark:text-dark-body truncate mt-0.5">
                                         {metaDistanceLabel && (
-                                            <>
-                                                <span className="shrink-0">{metaDistanceLabel}</span>
-                                                <span className="w-0.5 h-0.5 rounded-full bg-gray-400 dark:bg-gray-500 shrink-0" />
-                                            </>
+                                            <span className="shrink-0">{metaDistanceLabel}</span>
                                         )}
-                                        {deliveryTime && (
-                                            <span className="font-medium text-brand-dark dark:text-dark-heading shrink-0">{deliveryTime}</span>
-                                        )}
-                                        {deliveryTime && deliveryFeeLabel && (
-                                            <span className="w-0.5 h-0.5 rounded-full bg-gray-400 dark:bg-gray-500 shrink-0" />
-                                        )}
-                                        {deliveryFeeLabel ? (
-                                            <span className={`shrink-0 font-medium ${isFreeDelivery ? "text-brand-green font-bold" : ""}`}>
-                                                {deliveryFeeLabel}
-                                            </span>
-                                        ) : !deliveryTime && !metaDistanceLabel ? (
+                                        {!metaDistanceLabel && (
                                             <span>{sellerLabel || "Pronta entrega"}</span>
-                                        ) : null}
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -896,7 +932,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
                         const storeUrl = getStoreUrl({ id: store.id, short_id: store.short_id, slug: store.slug, store_name: store.store_name, city: store.city, state: store.state })
 
                         const storeImage = store.store_avatar || store.store_image_url
-                        const imgUrl = storeImage ? getR2ImageUrl(storeImage, "thumb") : "https://img.dudit.com.br/static/Placeholder.png"
+                        const imgUrl = storeImage ? getR2ImageUrl(storeImage, "thumb") : "/images/Placeholder.png"
 
                         return (
                             <IntentPrefetchLink
@@ -1130,12 +1166,12 @@ export const HorizontalCarousel = ({
                     ))}
                 </div>
 
-                {/* Corner shadows - similar to ERP lists */}
+                {/* Corner shadows - similar to ERP lists but more visible */}
                 {showLeftShadow && (
                     <div
                         className="absolute left-0 top-0 bottom-0 w-8 pointer-events-none"
                         style={{
-                            boxShadow: 'inset 4px 0 10px -4px rgba(0,0,0,0.05)',
+                            boxShadow: 'inset 4px 0 16px -4px rgba(0,0,0,0.12)',
                             zIndex: 10,
                         }}
                         aria-hidden="true"
@@ -1145,7 +1181,7 @@ export const HorizontalCarousel = ({
                     <div
                         className="absolute right-0 top-0 bottom-0 w-8 pointer-events-none"
                         style={{
-                            boxShadow: 'inset -4px 0 10px -4px rgba(0,0,0,0.05)',
+                            boxShadow: 'inset -4px 0 16px -4px rgba(0,0,0,0.12)',
                             zIndex: 10,
                         }}
                         aria-hidden="true"

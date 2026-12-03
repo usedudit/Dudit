@@ -90,9 +90,9 @@ export const ServiceGeneralTab: React.FC<ServiceGeneralTabProps> = ({
     const getImageSrc = (img: string | File) => {
         if (typeof img === 'string') {
             if (img.startsWith("data:") || img.startsWith("blob:")) return img
-            return getR2ImageUrl(img) || "https://img.dudit.com.br/static/Placeholder.png"
+            return getR2ImageUrl(img) || "/images/Placeholder.png"
         }
-        return "https://img.dudit.com.br/static/Placeholder.png"
+        return "/images/Placeholder.png"
     }
 
     const billingUnitLabel = useMemo(() => {
@@ -146,7 +146,7 @@ export const ServiceGeneralTab: React.FC<ServiceGeneralTabProps> = ({
                             ) : (
                                 <div className="relative shrink-0 w-32 h-32 rounded-xl bg-brand-gray dark:bg-dark-border/50 border border-brand-border dark:border-dark-border overflow-hidden">
                                     <img
-                                        src="https://img.dudit.com.br/static/Placeholder.png"
+                                        src="/images/Placeholder.png"
                                         alt={serviceData.name || "Serviço"}
                                         className="w-full h-full object-contain"
                                     />

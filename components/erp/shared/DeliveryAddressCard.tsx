@@ -53,7 +53,7 @@ export default function DeliveryAddressCard({
     <div className={`overflow-hidden rounded-2xl border border-brand-border bg-white dark:border-dark-border dark:bg-dark-surface ${className}`}>
       <div className="relative h-[120px] w-full bg-brand-gray dark:bg-dark-border">
         <img
-          src="https://img.dudit.com.br/static/MapLarge.png"
+          src="/images/MapLarge.png"
           className="h-full w-full object-cover opacity-80"
           alt="Mapa"
         />

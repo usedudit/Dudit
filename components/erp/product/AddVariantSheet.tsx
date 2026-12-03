@@ -123,7 +123,7 @@ const VariantImageUpload = React.memo(({
             {preview ? (
                 <div className={`w-full h-full relative overflow-hidden border border-brand-border dark:border-dark-border ${size === "sm" ? "rounded-lg" : "rounded-xl"}`}>
                     <img
-                        src={preview || "https://img.dudit.com.br/static/Placeholder.png"}
+                        src={preview || "/images/Placeholder.png"}
                         alt="Variant"
                         className="w-full h-full object-cover"
                     />

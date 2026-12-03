@@ -160,7 +160,7 @@ async function _getMarketplaceProductBase(id: string, storeId?: string | null) {
     if (!p) {
       p = { store_name: "Vendedor", store_avatar: null, banner_url: null, city: null, state: null }
     } else {
-      p.store_avatar = p.store_image_url || "https://img.dudit.com.br/static/Placeholder.png"
+      p.store_avatar = p.store_image_url || "/images/Placeholder.png"
       p.banner_url = p.banner_url || null
       p.city = p.city || p.addresses?.[0]?.city || null
       p.state = p.state || p.addresses?.[0]?.state || null
@@ -471,14 +471,14 @@ export const getCachedRelatedProducts = async (partnerId: string, currentProduct
           ...rawPartner,
           store_name: rawStore?.name,
           store_image_url: rawStore?.logo_url,
-          store_avatar: rawStore?.logo_url || "https://img.dudit.com.br/static/Placeholder.png",
+          store_avatar: rawStore?.logo_url || "/images/Placeholder.png",
           rating: rawStore?.rating ?? rawPartner?.rating ?? 0,
           vendas_totais: rawStore?.vendas_totais ?? rawPartner?.vendas_totais ?? 0,
           city: rawStore?.addresses?.[0]?.city || null,
           state: rawStore?.addresses?.[0]?.state || null
         } : {
           store_name: "Vendedor Parceiro",
-          store_avatar: "https://img.dudit.com.br/static/Placeholder.png",
+          store_avatar: "/images/Placeholder.png",
           city: null,
           state: null
         }
@@ -788,7 +788,7 @@ export async function getHomeDataByCity(city: string, state: string, stateOnly?:
       banner_url: rawStore?.banner_url,
       phone: rawStore?.phone,
       opening_hours: rawStore?.opening_hours,
-      store_avatar: rawStore?.logo_url || "https://img.dudit.com.br/static/Placeholder.png",
+      store_avatar: rawStore?.logo_url || "/images/Placeholder.png",
       rating: rawStore?.rating ?? rawPartner?.rating ?? 0,
       vendas_totais: rawStore?.vendas_totais ?? rawPartner?.vendas_totais ?? 0,
       latitude: rawStore?.addresses?.[0]?.latitude || null,
@@ -824,7 +824,7 @@ export async function getHomeDataByCity(city: string, state: string, stateOnly?:
       banner_url: rawStore?.banner_url,
       phone: rawStore?.phone,
       opening_hours: rawStore?.opening_hours,
-      store_avatar: rawStore?.logo_url || "https://img.dudit.com.br/static/Placeholder.png",
+      store_avatar: rawStore?.logo_url || "/images/Placeholder.png",
       rating: rawStore?.rating ?? rawPartner?.rating ?? 0,
       vendas_totais: rawStore?.vendas_totais ?? rawPartner?.vendas_totais ?? 0,
       latitude: rawStore?.addresses?.[0]?.latitude || null,
@@ -869,7 +869,7 @@ export async function getHomeDataByCity(city: string, state: string, stateOnly?:
     // Prioriza a imagem do próprio plano; fallback para o primeiro item ou logo da loja
     const ownImages = (Array.isArray(item.images) ? item.images : [])
       .filter((img: any): img is string => typeof img === "string" && img.trim().length > 0)
-    const fallbackImage = firstImage || rawStore?.logo_url || "https://img.dudit.com.br/static/Placeholder.png"
+    const fallbackImage = firstImage || rawStore?.logo_url || "/images/Placeholder.png"
     const finalImages = ownImages.length > 0 ? ownImages : [fallbackImage]
 
     return {
@@ -897,7 +897,7 @@ export async function getHomeDataByCity(city: string, state: string, stateOnly?:
       description: item.description,
       logo_url: item.logo_url,
       banner_url: item.banner_url,
-      images: [item.banner_url || item.logo_url || "https://img.dudit.com.br/static/Placeholder.png"],
+      images: [item.banner_url || item.logo_url || "/images/Placeholder.png"],
       rating: item.rating,
       itemType: 'loja',
       category: 'Loja Parceira',
@@ -905,7 +905,7 @@ export async function getHomeDataByCity(city: string, state: string, stateOnly?:
         id: item.partner_id,
         short_id: item.short_id || null,
         store_name: item.name,
-        store_avatar: item.logo_url || "https://img.dudit.com.br/static/Placeholder.png",
+        store_avatar: item.logo_url || "/images/Placeholder.png",
         banner_url: item.banner_url || null,
         latitude: item.addresses?.[0]?.latitude,
         longitude: item.addresses?.[0]?.longitude,

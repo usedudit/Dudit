@@ -33,7 +33,7 @@ export function HomeSellerBanner() {
                     {/* Dino */}
                     <div className="w-[160px] md:w-[220px] shrink-0 flex items-center justify-center relative z-10">
                         <img
-                            src="https://img.dudit.com.br/static/mascots/Carousel2.png"
+                            src="/images/mascots/Carousel2.png"
                             alt="Venda na Dudit"
                             width={220}
                             height={220}

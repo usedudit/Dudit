@@ -7,7 +7,7 @@ import { EyeIcon } from "@/lib/icons"
 import { getR2ImageUrl } from "@/lib/utils/get-r2-image-url"
 export { getForecastLabel, getForecastLabelVariant } from "./SubscriptionListRow"
 
-const PLACEHOLDER_IMAGE = "https://img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER_IMAGE = "/images/Placeholder.png"
 
 export interface DemandRow {
   id: string

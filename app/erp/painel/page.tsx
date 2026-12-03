@@ -32,7 +32,7 @@ export default async function ERPDashboardPage(props: { searchParams?: Promise<{
                     <FadeIn>
                         <IconPlaceholder
                             placeholderType="image"
-                            imageSrc="https://img.dudit.com.br/static/mascots/QRDino.png"
+                            imageSrc="/images/mascots/QRDino.png"
                             imageAlt="Área do Entregador"
                             title="Área do Entregador"
                             subtitle="Acesse a seção de entregas para acompanhar suas rotas e entregas em tempo real."

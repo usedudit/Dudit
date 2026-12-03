@@ -25,7 +25,7 @@ import {
     type MarketplaceExchangeProduct,
 } from "@/app/actions/erp/returns"
 
-const PLACEHOLDER_IMAGE = "https://img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER_IMAGE = "/images/Placeholder.png"
 
 export interface MarketplaceSelectedExchangeItem {
     product_id: string

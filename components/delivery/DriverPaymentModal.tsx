@@ -625,7 +625,7 @@ export default function DriverPaymentModal({
                               <div className="flex items-center gap-3">
                                 <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/30 flex items-center justify-center shrink-0 border border-blue-100 dark:border-blue-900/30">
                                   <img
-                                    src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png"
+                                    src="/images/icons/payments/MercadoPago.png"
                                     alt="Mercado Pago"
                                     className="w-6 h-6 object-contain"
                                   />
@@ -1340,7 +1340,7 @@ export default function DriverPaymentModal({
                   >
                     <IconPlaceholder
                       placeholderType="image"
-                      imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                      imageSrc="/images/mascots/Ops.png"
                       imageAlt="Erro no recebimento"
                       title="Não foi possível concluir"
                       subtitle={errorMessage}

@@ -3,6 +3,7 @@
  * Mantém compatibilidade com getProductImageUrl
  */
 
+import { ASSETS, rewriteLegacyStaticUrl } from "@/lib/assets/static-assets"
 import { r2PublicConfig } from "@/lib/r2/r2-public"
 
 export function getR2ImageUrl(
@@ -51,11 +52,22 @@ export function getR2ImageUrl(
     imagePath === "/undefined" ||
     imagePath === "[object Object]"
   ) {
-    return "https://img.dudit.com.br/static/Placeholder.png" // Fallback seguro
+    return ASSETS.placeholder // Fallback seguro
   }
 
   // Se for data:// (base64)
   if (imagePath.startsWith("data:")) {
+    return imagePath
+  }
+
+  // Assets estáticos da aplicação agora são servidos localmente.
+  // Também cobre valores antigos gravados no banco apontando para o CDN.
+  const rewrittenStatic = rewriteLegacyStaticUrl(imagePath)
+  if (rewrittenStatic !== imagePath) {
+    return rewrittenStatic
+  }
+
+  if (imagePath.startsWith("/images/")) {
     return imagePath
   }
 
@@ -86,7 +98,7 @@ export function getR2ImageUrl(
     cleanPath === "undefined" ||
     cleanPath === "[object Object]"
   ) {
-    return "https://img.dudit.com.br/static/Placeholder.png"
+    return ASSETS.placeholder
   }
 
   if (cleanPath.startsWith("cdn-cgi/image/")) {

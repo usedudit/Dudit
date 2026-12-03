@@ -78,7 +78,7 @@ import { trackEvent, getAcquisitionContext } from "@/lib/analytics"
 // Navegação por grupo na página inicial de Explorar (modo "Tudo").
 // Clica num grupo -> mostra as categorias daquele tipo no mesmo lugar.
 const CATEGORY_GROUPS = [
-    { name: "Produtos", groupType: "produtos", icon_url: "https://img.dudit.com.br/static/categories/products/Tecnologia-e-eletronicos.png" },
+    { name: "Produtos", groupType: "produtos", icon_url: "/images/categories/products/Tecnologia-e-eletronicos.png" },
     { name: "Serviços", groupType: "servicos", icon_url: null },
     { name: "Lojas", groupType: "vitrines", icon_url: null },
 ]
@@ -639,12 +639,14 @@ export function ExplorarPageClient({
         return { geral: 40 } as const
     }, [fetchType])
 
+    const recCat = searchParams.get("recCat") || null
+
     // Query fetch
     const { items: rawItemsUncapped, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useInfiniteList<
         any,
         MarketplaceListCursor
     >({
-        queryKey: ["explore", query, fetchType, selectedCitySlug, selectedSection],
+        queryKey: ["explore", query, fetchType, selectedCitySlug, selectedSection, recCat],
         initialPage: (() => {
             if (selectedSection === "for-you") return undefined
 
@@ -689,6 +691,7 @@ export function ExplorarPageClient({
                         onlyType,
                         limit: 60,
                         allowFallback: true,
+                        focusCategory: recCat || undefined,
                     }),
                 })
                 const data = res.ok ? await res.json().catch(() => ({ sections: [] })) : { sections: [] }
@@ -2014,7 +2017,7 @@ export function ExplorarPageClient({
                                 <div className="flex justify-center">
                                     <IconPlaceholder
                                         placeholderType="image"
-                                        imageSrc="https://img.dudit.com.br/static/mascots/OndeVoceEsta.png"
+                                        imageSrc="/images/mascots/OndeVoceEsta.png"
                                         imageAlt="Onde você está?"
                                         title="Onde você está?"
                                         subtitle="Para encontrar os melhores produtos, serviços e negócios locais pertinho de você, precisamos saber a sua localização."
@@ -2031,7 +2034,7 @@ export function ExplorarPageClient({
                                 <div className="flex justify-center">
                                     <IconPlaceholder
                                         placeholderType="image"
-                                        imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                        imageSrc="/images/mascots/NaoEncontrado.png"
                                         imageAlt="Não temos nada assim ainda!"
                                         title="Não temos nada assim ainda!"
                                         subtitle={emptySubtitle}
@@ -2067,7 +2070,7 @@ export function ExplorarPageClient({
                                         <div className="flex flex-col items-center">
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                                imageSrc="/images/mascots/NaoEncontrado.png"
                                                 imageAlt="Não temos nada assim ainda!"
                                                 title="Não temos nada assim ainda!"
                                                 subtitle={emptySubtitle}
@@ -2138,7 +2141,7 @@ export function ExplorarPageClient({
                                         <div className="py-12 flex flex-col items-center">
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                                imageSrc="/images/mascots/NaoEncontrado.png"
                                                 imageAlt="Não temos nada assim ainda!"
                                                 title="Não temos nada assim ainda!"
                                                 subtitle="Ainda não temos itens nessa cidade ou com essa combinação de filtros. Que tal limpar os filtros?"

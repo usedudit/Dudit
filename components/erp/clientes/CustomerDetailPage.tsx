@@ -1014,7 +1014,7 @@ export const CustomerDetailPage = ({ customer, onBack, onEdit }: Props) => {
                                                                         window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(full)}`, '_blank');
                                                                     }}
                                                                 >
-                                                                    <img src="https://img.dudit.com.br/static/MapLarge.png" className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" alt="Mapa" />
+                                                                    <img src="/images/MapLarge.png" className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" alt="Mapa" />
                                                                     <div className="absolute inset-0 flex items-center justify-center">
                                                                         <div className="w-6 h-6 bg-brand-green rounded-full border-2 border-white flex items-center justify-center text-white z-10 transition-transform group-hover:scale-110">
                                                                             <div className="w-2 h-2 bg-white rounded-full"></div>
@@ -1301,7 +1301,7 @@ const OrdersContent = ({
                     <IconPlaceholder
                         title="Nenhum pedido encontrado"
                         subtitle="Este cliente ainda não realizou nenhum pedido."
-                        imageSrc="https://img.dudit.com.br/static/mascots/SacolaVazia.png"
+                        imageSrc="/images/mascots/SacolaVazia.png"
                         imageAlt='Nenhum pedido encontrado'
                         placeholderType="image"
                     />
@@ -1582,7 +1582,7 @@ function StoreCreditsContent({
                     <IconPlaceholder
                         title="Nenhum vale-compra encontrado"
                         subtitle="Este cliente não possui vales-compra cadastrados."
-                        imageSrc="https://img.dudit.com.br/static/mascots/ValesCompra.png"
+                        imageSrc="/images/mascots/ValesCompra.png"
                         imageAlt="Nenhum vale-compra encontrado"
                         placeholderType="image"
                     />
@@ -1632,7 +1632,7 @@ function ReviewsContent({
                 <IconPlaceholder
                     title="Nenhuma avaliação encontrada"
                     subtitle="Este cliente ainda não deixou nenhuma avaliação."
-                    imageSrc="https://img.dudit.com.br/static/mascots/Avaliacoes.png"
+                    imageSrc="/images/mascots/Avaliacoes.png"
                     imageAlt="Nenhuma avaliação encontrada"
                     placeholderType="image"
                 />

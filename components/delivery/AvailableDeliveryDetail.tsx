@@ -620,7 +620,7 @@ export default function AvailableDeliveryDetail({
                                                                                             src={itemImg}
                                                                                             alt={item.name || item.product_name || "Produto"}
                                                                                             className="w-full h-full object-cover"
-                                                                                            onError={(e: any) => { e.currentTarget.src = "https://img.dudit.com.br/static/Placeholder.png" }}
+                                                                                            onError={(e: any) => { e.currentTarget.src = "/images/Placeholder.png" }}
                                                                                         />
                                                                                     </div>
                                                                                     <div className="min-w-0">
@@ -674,7 +674,7 @@ export default function AvailableDeliveryDetail({
                                                                                 src={itemImg}
                                                                                 alt={item.name || item.product_name || "Produto"}
                                                                                 className="w-full h-full object-cover"
-                                                                                onError={(e: any) => { e.currentTarget.src = "https://img.dudit.com.br/static/Placeholder.png" }}
+                                                                                onError={(e: any) => { e.currentTarget.src = "/images/Placeholder.png" }}
                                                                             />
                                                                         </div>
                                                                         <div className="min-w-0">
@@ -883,7 +883,7 @@ export default function AvailableDeliveryDetail({
                                                                     src={itemImage}
                                                                     className="w-full h-full object-cover rounded-full"
                                                                     alt={item.name || item.product_name || "Produto sem nome"}
-                                                                    onError={(e: any) => { e.currentTarget.src = "https://img.dudit.com.br/static/Placeholder.png" }}
+                                                                    onError={(e: any) => { e.currentTarget.src = "/images/Placeholder.png" }}
                                                                 />
                                                             </div>
                                                             <div className="flex-1 min-w-0">

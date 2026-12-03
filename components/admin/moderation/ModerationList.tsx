@@ -352,7 +352,7 @@ const ModerationList = ({
                             <FadeIn key="empty" className="w-full h-full flex items-center justify-center min-h-[400px]">
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                    imageSrc="/images/mascots/NaoEncontrado.png"
                                     imageAlt="Fila vazia"
                                     title="Nenhum item na fila"
                                     subtitle={

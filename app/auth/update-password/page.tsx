@@ -19,7 +19,7 @@ import { trackEvent } from "@/lib/analytics"
 const WavesBackground = React.memo(() => (
     <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-0">
         <img
-            src="https://img.dudit.com.br/static/banners/WavesPattern.png"
+            src="/images/banners/WavesPattern.png"
             alt=""
             className="w-full h-full object-cover opacity-20"
         />
@@ -292,7 +292,7 @@ function UpdatePasswordContent() {
                 <div className="container mx-auto px-4 max-w-[1300px] flex justify-between items-center h-full">
                     <Link href="/" prefetch={false} className="shrink-0 cursor-pointer">
                         <img
-                            src="https://img.dudit.com.br/static/Logo.png"
+                            src="/images/Logo.png"
                             alt="Dudit"
                             width={110}
                             height={32}

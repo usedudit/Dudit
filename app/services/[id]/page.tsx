@@ -78,7 +78,7 @@ function AuthContent() {
         <div className="flex justify-between items-center mb-4 px-2 shrink-0">
           <Link href="/" prefetch={false}>
             <img
-              src="https://img.dudit.com.br/static/Logo.png"
+              src="/images/Logo.png"
               alt="Dudit"
               width={90}
               height={28}

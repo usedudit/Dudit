@@ -349,7 +349,7 @@ export function AdminRefundsPage() {
                             <FadeIn key="empty" className="w-full h-full flex items-center justify-center min-h-[400px]">
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/SemPedidos.png"
+                                    imageSrc="/images/mascots/SemPedidos.png"
                                     imageAlt="Nenhum reembolso"
                                     title="Nenhuma solicitação encontrada"
                                     subtitle={search || statusFilter !== "all" ? "Tente ajustar seus filtros de busca." : "Nenhum pedido de reembolso registrado nesta categoria."}

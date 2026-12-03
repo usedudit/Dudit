@@ -13,6 +13,7 @@ import type { SponsoredAd } from "@/lib/ads/types"
 import { cookies } from "next/headers"
 import { ESTADO_MAP } from "@/components/marketplace/explorar-constants"
 import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld"
+import { absoluteAsset } from "@/lib/assets/static-assets"
 
 const homeJsonLd = {
     "@context": "https://schema.org",
@@ -22,7 +23,7 @@ const homeJsonLd = {
             "@id": "https://dudit.com.br/#organization",
             name: "Dudit",
             url: "https://dudit.com.br",
-            logo: "https://img.dudit.com.br/static/Icon.png",
+            logo: absoluteAsset("/images/Icon.png"),
             description: "A Dudit é um marketplace com vitrine online e sistema de gestão para pequenos negócios.",
             areaServed: {
                 "@type": "Country",

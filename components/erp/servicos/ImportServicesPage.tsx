@@ -840,7 +840,7 @@ export function ImportServicesPage({ partnerId }: ImportServicesPageProps) {
                                     <div className="flex-1 flex items-center justify-center">
                                         <IconPlaceholder
                                             placeholderType="image"
-                                            imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                                            imageSrc="/images/mascots/Ops.png"
                                             imageAlt="Nenhum serviço encontrado"
                                             title="Nenhum serviço encontrado"
                                             subtitle="Parece que a planilha não tem esse serviço. Verifique se você digitou corretamente."

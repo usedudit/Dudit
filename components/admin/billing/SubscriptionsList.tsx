@@ -309,7 +309,7 @@ export default function SubscriptionsList({ initialData, initialStats, initialTo
                             <FadeIn key="empty" className="w-full h-full flex items-center justify-center min-h-[400px]">
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/SemPedidos.png"
+                                    imageSrc="/images/mascots/SemPedidos.png"
                                     imageAlt="Nenhuma assinatura"
                                     title="Nenhuma assinatura encontrada"
                                     subtitle={hasActiveFilters ? "Tente ajustar seus filtros de busca." : "Nenhuma assinatura registrada nesta categoria."}

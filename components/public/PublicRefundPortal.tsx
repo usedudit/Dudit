@@ -252,7 +252,7 @@ export function PublicRefundPortal({ refund }: PublicRefundPortalProps) {
                 <div className="w-full h-[68px] flex items-center justify-center max-w-[1400px] px-4 mx-auto">
                     <a href="/" className="cursor-pointer shrink-0 pt-1">
                         <img
-                            src="https://img.dudit.com.br/static/Logo.png"
+                            src="/images/Logo.png"
                             alt="Dudit"
                             width={140}
                             height={40}

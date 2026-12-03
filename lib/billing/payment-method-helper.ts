@@ -23,7 +23,7 @@ export function resolvePaymentMethodDetails(payment?: any, purchase?: any): Reso
         return {
             name: "Vale-compra",
             type: "other",
-            iconUrl: "https://img.dudit.com.br/static/icons/payments/Voucher.png",
+            iconUrl: "/images/icons/payments/Voucher.png",
             detailsText: "Crédito em loja",
         }
     }
@@ -38,7 +38,7 @@ export function resolvePaymentMethodDetails(payment?: any, purchase?: any): Reso
         return {
             name: "PIX",
             type: "pix",
-            iconUrl: "https://img.dudit.com.br/static/icons/payments/Pix.png",
+            iconUrl: "/images/icons/payments/Pix.png",
             detailsText: "Pagamento instantâneo",
         }
     }
@@ -55,7 +55,7 @@ export function resolvePaymentMethodDetails(payment?: any, purchase?: any): Reso
         return {
             name: "Boleto Bancário",
             type: "boleto",
-            iconUrl: "https://img.dudit.com.br/static/icons/payments/Boleto.png",
+            iconUrl: "/images/icons/payments/Boleto.png",
             detailsText: "Compensação bancária",
         }
     }
@@ -69,7 +69,7 @@ export function resolvePaymentMethodDetails(payment?: any, purchase?: any): Reso
         return {
             name: "Cartão de Débito",
             type: "debit_card",
-            iconUrl: "https://img.dudit.com.br/static/icons/payments/CreditCard.png",
+            iconUrl: "/images/icons/payments/CreditCard.png",
             detailsText: "Débito à vista",
         }
     }
@@ -99,7 +99,7 @@ export function resolvePaymentMethodDetails(payment?: any, purchase?: any): Reso
         return {
             name: cardName,
             type: "credit_card",
-            iconUrl: "https://img.dudit.com.br/static/icons/payments/CreditCard.png",
+            iconUrl: "/images/icons/payments/CreditCard.png",
             brand: brand ? String(brand).toUpperCase() : undefined,
             last4: last4 ? String(last4) : undefined,
             detailsText: last4 ? `Final ${last4}` : "Cobrança no cartão",
@@ -111,7 +111,7 @@ export function resolvePaymentMethodDetails(payment?: any, purchase?: any): Reso
         return {
             name: "Cartão de Crédito",
             type: "credit_card",
-            iconUrl: "https://img.dudit.com.br/static/icons/payments/CreditCard.png",
+            iconUrl: "/images/icons/payments/CreditCard.png",
             detailsText: "Assinatura Mercado Pago",
         }
     }
@@ -119,7 +119,7 @@ export function resolvePaymentMethodDetails(payment?: any, purchase?: any): Reso
     return {
         name: "Não informado",
         type: "other",
-        iconUrl: "https://img.dudit.com.br/static/icons/payments/CreditCard.png",
+        iconUrl: "/images/icons/payments/CreditCard.png",
         detailsText: "Forma de pagamento direta",
     }
 }

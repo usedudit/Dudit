@@ -116,7 +116,7 @@ export default function SelectVideoProductSheet({
                             const isSelected = tempSelected === product.id
                             const imageUrl = (product.images?.[0] || product.image)
                                 ? getR2ImageUrl(product.images?.[0] || product.image!, "thumbnail")
-                                : "https://img.dudit.com.br/static/Placeholder.png"
+                                : "/images/Placeholder.png"
 
                             return (
                                 <div

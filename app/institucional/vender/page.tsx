@@ -390,17 +390,17 @@ const ParaQuemVende = () => {
                         className="relative"
                     >
                         <div className="bg-[#eaf7f0] dark:bg-dark-border/40 rounded-3xl p-6 md:p-10">
-                            <div className="overflow-hidden">
+                            <div className="mx-auto w-full max-w-[420px] overflow-hidden rounded-2xl">
                                 <img
-                                    src="https://img.dudit.com.br/static/mascots/MaisUmaVitrine.png"
+                                    src="/images/mascots/MaisUmaVitrine.png"
                                     alt="Seu negócio também pode ser encontrado na Dudit"
-                                    className="w-full h-auto object-cover aspect-[3/5]"
+                                    className="w-full h-auto object-contain aspect-square"
                                     onError={(e) => {
                                         const target = e.target as HTMLImageElement;
                                         target.style.display = 'none';
                                         const parent = target.parentElement;
                                         if (parent) {
-                                            parent.innerHTML = '<div class="w-full bg-[#eaf7f0] dark:bg-dark-border/40 flex items-center justify-center"></div>';
+                                            parent.innerHTML = '<div class="w-full aspect-square bg-[#eaf7f0] dark:bg-dark-border/40 flex items-center justify-center"></div>';
                                         }
                                     }}
                                 />
@@ -474,103 +474,6 @@ const ParaQuemVende = () => {
     );
 };
 
-const MockProductCard = ({
-    platform,
-    tag,
-    price,
-    oldPrice,
-    profit,
-    delta,
-    highlight = false,
-    className = "",
-}: {
-    platform: "marketplace" | "dudit";
-    tag: string;
-    price: string;
-    oldPrice?: string;
-    profit: string;
-    delta?: string;
-    highlight?: boolean;
-    className?: string;
-}) => {
-    const isDudit = platform === "dudit";
-
-    return (
-        <div
-            className={`relative z-10 flex flex-col rounded-[24px] bg-white p-2.5 dark:bg-dark-surface ${highlight
-                ? "shadow-2xl ring-2 ring-white dark:ring-white/30"
-                : "shadow-xl ring-1 ring-black/5 dark:ring-white/10"
-                } ${className}`}
-        >
-            <div className="relative aspect-square overflow-hidden rounded-[18px] bg-[#edf2ea]">
-                <img
-                    src="/images/landing/tenis-air.jpg"
-                    alt="Tênis Air Zoom Ultra"
-                    className="h-full w-full scale-[1.12] object-cover"
-                    loading="lazy"
-                />
-                <span
-                    className={`absolute left-2 top-2 rounded-full px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider ${isDudit
-                        ? "bg-brand-green text-brand-dark"
-                        : "bg-white/90 text-brand-dark backdrop-blur"
-                        }`}
-                >
-                    {isDudit ? "Dudit" : "Marketplace"}
-                </span>
-                <span
-                    className={`absolute bottom-2 left-2 rounded-full px-1.5 py-0.5 text-[8px] font-bold ${isDudit
-                        ? "bg-white/90 text-brand-dark backdrop-blur"
-                        : "bg-brand-red text-white"
-                        }`}
-                >
-                    {tag}
-                </span>
-            </div>
-
-            <div className="flex flex-1 flex-col px-1 pb-0.5 pt-2.5">
-                <span className="text-[8px] font-semibold uppercase tracking-widest text-brand-inactive-text">
-                    Tênis unissex
-                </span>
-                <h3 className="mt-0.5 text-[13px] font-bold leading-tight text-brand-dark dark:text-dark-heading">
-                    Air Zoom Ultra
-                </h3>
-                <div className="mt-1.5 flex items-baseline gap-1.5">
-                    <span className="text-[19px] font-black leading-none text-brand-dark dark:text-dark-heading">
-                        R$ {price}
-                    </span>
-                    {oldPrice && (
-                        <span className="text-[9px] text-brand-inactive-text line-through">R$ {oldPrice}</span>
-                    )}
-                </div>
-
-                <div
-                    className={`mt-2.5 flex items-center justify-between gap-1 rounded-lg px-2 py-1.5 ${isDudit ? "bg-brand-green/10" : "bg-brand-red/10"
-                        }`}
-                >
-                    <span className="text-[8px] font-bold uppercase tracking-wider text-brand-inactive-text">
-                        Lucro
-                    </span>
-                    <div className="flex items-center gap-1">
-                        <span
-                            className={`text-[11px] font-black ${isDudit
-                                ? "text-brand-dark dark:text-dark-heading"
-                                : "text-brand-red-dark dark:text-brand-red"
-                                }`}
-                        >
-                            R$ {profit}
-                        </span>
-                        {delta && (
-                            <span className="rounded-full bg-brand-green px-1 py-0.5 text-[8px] font-black text-brand-dark">
-                                +R$ {delta}
-                            </span>
-                        )}
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-};
-
 const GlobalScale = () => {
     return (
         <section className="py-24 bg-white dark:bg-dark-surface relative border-t border-brand-border dark:border-dark-border">
@@ -629,36 +532,17 @@ const GlobalScale = () => {
                                 <span className="mx-auto mt-2 block h-0.5 w-10 rounded-full bg-brand-dark/25" />
                             </div>
 
-                            <div className="relative grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-3">
-                                <div
-                                    className="pointer-events-none absolute left-0 right-0 top-1/2 hidden -translate-y-1/2 border-t border-dashed border-brand-dark/25 sm:block"
-                                    aria-hidden="true"
-                                />
-
-                                <MockProductCard
-                                    platform="marketplace"
-                                    tag="- 12% + R$ 4 fixo"
-                                    price="100"
-                                    profit="24"
-                                    className="sm:translate-y-4"
-                                />
-                                <MockProductCard
-                                    platform="dudit"
-                                    tag="0% de comissão"
-                                    price="100"
-                                    profit="40"
-                                    delta="16"
-                                    highlight
-                                    className="sm:-translate-y-2"
-                                />
-                                <MockProductCard
-                                    platform="dudit"
-                                    tag="R$ 10 mais barato"
-                                    price="90"
-                                    oldPrice="100"
-                                    profit="30"
-                                    delta="6"
-                                    className="sm:translate-y-4"
+                            <div className="relative">
+                                <img
+                                    src="/images/landing/Marketplace-Comparision-Cards.png"
+                                    alt="Comparação de margens: Marketplace vs Dudit"
+                                    className="w-full max-w-[720px] mx-auto object-contain"
+                                    loading="lazy"
+                                    style={{
+                                        width: '100%',
+                                        maxWidth: '720px',
+                                        height: 'auto',
+                                    }}
                                 />
                             </div>
                         </div>
@@ -738,12 +622,7 @@ const CtaFinal = () => {
                                     prefetch={false}
                                     onClick={() => trackEvent("cta_clicked", { source: "vender_cta", target: "start_selling", ...getAcquisitionContext() })}
                                 >
-                                    Comece grátis agora
-                                </Link>
-                            </Button>
-                            <Button asChild variant="outline" className="h-11 bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white">
-                                <Link href="/institucional/contato" prefetch={false}>
-                                    Falar com a equipe
+                                    Comece grátis
                                 </Link>
                             </Button>
                         </div>
@@ -751,7 +630,7 @@ const CtaFinal = () => {
 
                     <div className="w-[160px] md:w-[220px] shrink-0 flex items-center justify-center relative z-10">
                         <img
-                            src="https://img.dudit.com.br/static/mascots/Carousel2.png"
+                            src="/images/mascots/Carousel2.png"
                             alt="Venda na Dudit"
                             className="w-full h-auto object-contain select-none"
                         />

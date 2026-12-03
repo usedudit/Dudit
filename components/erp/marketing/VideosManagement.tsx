@@ -244,7 +244,7 @@ export default function VideosManagement() {
                     <div className="flex items-center justify-center py-20">
                         <IconPlaceholder
                             placeholderType="image"
-                            imageSrc="https://img.dudit.com.br/static/mascots/PlanoVender.png"
+                            imageSrc="/images/mascots/PlanoVender.png"
                             imageAlt="Plano necessário"
                             title="Plano necessário"
                             subtitle="Vídeos da comunidade não disponíveis no seu plano atual. Faça upgrade para Crescer ou Escalar."
@@ -326,7 +326,7 @@ export default function VideosManagement() {
                                         <FadeIn key="empty-no-data" className="w-full h-full flex items-center justify-center min-h-[500px]">
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/Cupons.png"
+                                                imageSrc="/images/mascots/Cupons.png"
                                                 imageAlt="Sem vídeos"
                                                 title="Nenhum vídeo cadastrado"
                                                 subtitle="Vídeos da comunidade aparecerão aqui após serem publicados."
@@ -340,7 +340,7 @@ export default function VideosManagement() {
                                         <FadeIn key="empty-results" className="w-full h-full flex items-center justify-center min-h-[500px]">
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                                imageSrc="/images/mascots/NaoEncontrado.png"
                                                 imageAlt="Nenhum vídeo encontrado"
                                                 title="Nenhum vídeo encontrado"
                                                 subtitle="Tente ajustar seus filtros ou termos de busca."

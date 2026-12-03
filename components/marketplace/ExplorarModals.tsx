@@ -131,7 +131,7 @@ export const ExplorarCityModal = memo(function ExplorarCityModal({
                     style={{ background: "linear-gradient(180deg, #0d5e49 0%, var(--brand-dark) 100%)" }}
                 >
                     <img
-                        src="https://img.dudit.com.br/static/mascots/OndeVoceEsta.png"
+                        src="/images/mascots/OndeVoceEsta.png"
                         alt="Onde você está?"
                         className="w-48 h-auto object-contain transform translate-y-4"
                     />
@@ -450,7 +450,7 @@ export const ExplorarDemandModal = memo(function ExplorarDemandModal({
                 >
                     <IconPlaceholder
                         placeholderType="image"
-                        imageSrc="https://img.dudit.com.br/static/mascots/Feedback.png"
+                        imageSrc="/images/mascots/Feedback.png"
                         imageAlt="Obrigado pelo seu feedback!"
                         title="Obrigado!"
                         subtitle="Recebemos sua demanda! Vamos tentar encontrar alguém que possa te ajudar com isso. Fique de olho nas novidades da Dudit!"

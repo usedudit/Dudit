@@ -12,7 +12,7 @@ import { EnforcementAppealModal } from "@/components/erp/EnforcementAppealModal"
 const WavesBackground = React.memo(() => (
     <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-0">
         <img
-            src="https://img.dudit.com.br/static/banners/WavesPattern.png"
+            src="/images/banners/WavesPattern.png"
             alt=""
             className="w-full h-full object-cover opacity-20"
         />
@@ -28,7 +28,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             <header className="w-full bg-white dark:bg-dark-surface border-b border-brand-border dark:border-white/10 sticky top-0 z-50 h-[70px] flex items-center shadow-sm">
                 <div className="container mx-auto px-4 max-w-[1300px] flex justify-between items-center h-full">
                     <div className="shrink-0 flex items-center">
-                        <img src="https://img.dudit.com.br/static/Logo.png" alt="Dudit" width={110} height={32} className="h-8 w-auto" />
+                        <img src="/images/Logo.png" alt="Dudit" width={110} height={32} className="h-8 w-auto" />
                     </div>
                     <span className="text-xs font-bold px-3 py-1 rounded-full bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">
                         Acesso Suspenso

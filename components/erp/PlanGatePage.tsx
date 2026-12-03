@@ -25,7 +25,7 @@ export function PlanGatePage({ title, subtitle, requiredPlan }: PlanGatePageProp
     <div className="flex flex-col items-center justify-center text-center min-h-[400px] px-4 py-10">
       <IconPlaceholder
         placeholderType="image"
-        imageSrc="https://img.dudit.com.br/static/mascots/PlanoVender.png"
+        imageSrc="/images/mascots/PlanoVender.png"
         imageAlt="Recurso bloqueado"
         title={title}
         subtitle={subtitle}

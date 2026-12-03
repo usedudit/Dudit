@@ -132,7 +132,7 @@ export default function DeliveryKanbanCard({
               <span className="truncate">{delivery.deliveryPersonName}</span>
               {isPlatformDriver && (
                 <Tooltip text="Entregador da Rede Dudit">
-                  <img src="https://img.dudit.com.br/static/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0" />
+                  <img src="/images/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0" />
                 </Tooltip>
               )}
             </div>

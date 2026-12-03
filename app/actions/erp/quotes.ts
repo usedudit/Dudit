@@ -956,7 +956,7 @@ async function saveQuoteSnapshot(supabase: any, quoteId: string, partnerId: stri
         unit_price: Number(item.unit_price || 0),
         total_price: Number(item.total_price || 0),
         description: item.description || "",
-        image: item.products?.images && item.products.images.length > 0 ? item.products.images[0] : "https://img.dudit.com.br/static/Placeholder.png",
+        image: item.products?.images && item.products.images.length > 0 ? item.products.images[0] : "/images/Placeholder.png",
         unit: item.products?.unit || "un"
     }))
 
@@ -1570,7 +1570,7 @@ export async function searchProductsForQuote(query: string) {
             price: p.price,
             image: p.images && p.images.length > 0
                 ? p.images[0]
-                : "https://img.dudit.com.br/static/Placeholder.png",
+                : "/images/Placeholder.png",
         }))
     } catch (err) {
         console.error("[searchProductsForQuote] Error:", err)
@@ -1649,7 +1649,7 @@ export async function searchProductsForQuotes(query: string) {
             allow_sell_without_stock: Boolean(p.allow_sell_without_stock),
             price: p.price || 0,
             unit: p.unit || 'un',
-            image: p.images && p.images.length > 0 ? p.images[0] : 'https://img.dudit.com.br/static/Placeholder.png',
+            image: p.images && p.images.length > 0 ? p.images[0] : '/images/Placeholder.png',
             variants: p.variants ? p.variants.map((v: any) => ({
                 id: v.id,
                 name: v.variant_name,
@@ -2585,7 +2585,7 @@ export async function getPublicQuoteAction(publicToken: string, ip?: string, use
             items = quoteItems || []
 
             const formattedItems = items.map((item: any) => {
-                let resolvedImage = item.products?.images && item.products.images.length > 0 ? item.products.images[0] : "https://img.dudit.com.br/static/Placeholder.png";
+                let resolvedImage = item.products?.images && item.products.images.length > 0 ? item.products.images[0] : "/images/Placeholder.png";
                 if (item.custom_name && item.products?.product_variants) {
                     const customName = item.custom_name.trim();
                     const productName = item.products.name || "";

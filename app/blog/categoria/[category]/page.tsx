@@ -140,7 +140,7 @@ export default async function BlogCategoryPage({ params }: Props) {
                     <div className="mx-auto max-w-2xl py-10">
                         <IconPlaceholder
                             placeholderType="image"
-                            imageSrc="https://img.dudit.com.br/static/mascots/Artigos.png"
+                            imageSrc="/images/mascots/Artigos.png"
                             imageAlt="Artigos"
                             title="Ainda não há artigos nesta categoria"
                             subtitle="Estamos preparando novos conteúdos. Enquanto isso, explore todas as dicas ou a Central de Ajuda."

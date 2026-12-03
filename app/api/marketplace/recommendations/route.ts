@@ -99,7 +99,7 @@ function buildPartnerPayload(row: any) {
     slug: rawStore?.slug || null,
     store_name: storeName,
     store_image_url: storeImage,
-    store_avatar: storeImage || "https://img.dudit.com.br/static/Placeholder.png",
+    store_avatar: storeImage || "/images/Placeholder.png",
     latitude: addr?.latitude ?? null,
     longitude: addr?.longitude ?? null,
     city: addr?.city || rawStore?.city || null,
@@ -382,6 +382,10 @@ export async function POST(request: NextRequest) {
     const requestedLimit =
       Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(60, Math.max(1, Math.floor(rawLimit))) : null
     const allowFallback = Boolean(body?.allowFallback)
+    const focusCategory =
+      typeof body?.focusCategory === "string" && body.focusCategory.trim().length > 0
+        ? body.focusCategory.trim().slice(0, 80)
+        : null
     const summary = sanitizeClientSummary(body?.summary || {})
 
     const supabase = getAdminClient()
@@ -463,7 +467,7 @@ export async function POST(request: NextRequest) {
         summary.topServiceCategories.length > 0
     }
 
-    if (!summary.hasSignals && !allowFallback) {
+    if (!summary.hasSignals && !allowFallback && !focusCategory) {
       return NextResponse.json(
         { sections: [] },
         { headers: { "Cache-Control": "private, no-store" } },
@@ -489,6 +493,7 @@ export async function POST(request: NextRequest) {
             exploreBase,
             requestedLimit ?? 16,
             allowFallback,
+            focusCategory,
           ),
       onlyType === "produtos"
         ? Promise.resolve(null)
@@ -502,6 +507,7 @@ export async function POST(request: NextRequest) {
             exploreBase,
             requestedLimit ?? 14,
             allowFallback,
+            focusCategory,
           ),
     ])
 
@@ -572,13 +578,38 @@ function expandCategoryIdsWithSiblings(catIds: string[], tree: CategoryNode[]): 
   return Array.from(expanded)
 }
 
+function findCategoryIdsByMacroName(targetName: string, tree: CategoryNode[]): string[] {
+  const targetNorm = normalizeInterestText(targetName)
+  if (!targetNorm || tree.length === 0) return []
+  const byId = new Map(tree.map((c) => [c.id, c]))
+  const matchedRootIds = new Set<string>()
+  for (const node of tree) {
+    if (normalizeInterestText(node.name) === targetNorm) {
+      matchedRootIds.add(node.parent_id || node.id)
+    }
+  }
+  const result = new Set<string>()
+  for (const node of tree) {
+    const rootId = node.parent_id || node.id
+    const rootNode = byId.get(rootId)
+    if (
+      matchedRootIds.has(rootId) ||
+      normalizeInterestText(node.name) === targetNorm ||
+      (rootNode && normalizeInterestText(rootNode.name) === targetNorm)
+    ) {
+      result.add(node.id)
+    }
+  }
+  return Array.from(result)
+}
+
 function finalizeCategorySection<T extends { category?: string | null }>(
   mappedItems: T[],
   preferredCategories: { id: string; name: string; score: number }[],
   limit: number,
-  allowFallback: boolean,
   isService: boolean,
-): { title: string; items: T[] } {
+  focusCategory?: string | null,
+): { title: string; items: T[]; focusedCategoryName: string | null } {
   const genericTitle = isService
     ? "Serviços recomendados para você"
     : "Recomendados para você"
@@ -586,6 +617,22 @@ function finalizeCategorySection<T extends { category?: string | null }>(
     ? "Serviços recomendados em "
     : "Recomendados para você em "
   const minPureCount = isService ? 2 : 3
+
+  // When a specific category was requested (e.g. "Ver tudo" on "Recomendados para você em Alimentação"),
+  // strictly keep only items belonging to that category.
+  if (focusCategory) {
+    const targetNorm = normalizeInterestText(focusCategory)
+    const matching = mappedItems.filter(
+      (item) => normalizeInterestText(item.category || "") === targetNorm,
+    )
+    if (matching.length > 0) {
+      return {
+        title: `${prefix}${focusCategory}`,
+        items: matching.slice(0, limit),
+        focusedCategoryName: focusCategory,
+      }
+    }
+  }
 
   const preferredByNorm = new Map<string, string>()
   for (const cat of preferredCategories) {
@@ -595,27 +642,25 @@ function finalizeCategorySection<T extends { category?: string | null }>(
     }
   }
 
-  // On Homepage carousels, prefer a pure category carousel matching the user's top interest
-  // that actually has enough items in that category.
-  if (!allowFallback && limit <= 16) {
-    for (const cat of preferredCategories) {
-      const targetNorm = normalizeInterestText(cat.name)
-      if (!targetNorm || targetNorm === "categoria") continue
-      const matching = mappedItems.filter(
-        (item) => normalizeInterestText(item.category || "") === targetNorm,
-      )
-      if (matching.length >= minPureCount) {
-        return {
-          title: `${prefix}${cat.name}`,
-          items: matching.slice(0, limit),
-        }
+  // Prefer a pure category section matching the user's top interest that actually has enough items.
+  for (const cat of preferredCategories) {
+    const targetNorm = normalizeInterestText(cat.name)
+    if (!targetNorm || targetNorm === "categoria") continue
+    const matching = mappedItems.filter(
+      (item) => normalizeInterestText(item.category || "") === targetNorm,
+    )
+    if (matching.length >= minPureCount) {
+      return {
+        title: `${prefix}${cat.name}`,
+        items: matching.slice(0, limit),
+        focusedCategoryName: cat.name,
       }
     }
   }
 
   const finalItems = mappedItems.slice(0, limit)
   if (finalItems.length === 0) {
-    return { title: genericTitle, items: [] }
+    return { title: genericTitle, items: [], focusedCategoryName: null }
   }
 
   // Only show "em {Categoria}" if >= 80% of the ACTUAL returned items belong to that category
@@ -644,13 +689,15 @@ function finalizeCategorySection<T extends { category?: string | null }>(
     dominant.count / finalItems.length >= 0.8 &&
     preferredByNorm.has(dominant.norm)
   ) {
+    const resolvedName = preferredByNorm.get(dominant.norm) || dominant.name
     return {
-      title: `${prefix}${preferredByNorm.get(dominant.norm) || dominant.name}`,
+      title: `${prefix}${resolvedName}`,
       items: finalItems,
+      focusedCategoryName: resolvedName,
     }
   }
 
-  return { title: genericTitle, items: finalItems }
+  return { title: genericTitle, items: finalItems, focusedCategoryName: null }
 }
 
 async function buildProductRecommendations(
@@ -663,18 +710,24 @@ async function buildProductRecommendations(
   exploreBase: string,
   limit = 16,
   allowFallback = false,
+  focusCategory: string | null = null,
 ): Promise<RecommendationSection | null> {
   const rawCatIds = summary.topProductCategories.map((c) => c.id)
   const topKw = summary.topKeywords[0]?.term || ""
-  if (rawCatIds.length === 0 && !topKw && !allowFallback) return null
+  if (rawCatIds.length === 0 && !topKw && !allowFallback && !focusCategory) return null
 
+  const needsTree = rawCatIds.length > 0 || Boolean(focusCategory)
+  const tree = needsTree
+    ? await getCachedCategoryTree("marketplace_product_categories")
+    : []
+
+  const focusCatIds = focusCategory ? findCategoryIdsByMacroName(focusCategory, tree) : []
   const catIds =
-    rawCatIds.length > 0
-      ? expandCategoryIdsWithSiblings(
-          rawCatIds,
-          await getCachedCategoryTree("marketplace_product_categories"),
-        )
-      : []
+    focusCatIds.length > 0
+      ? focusCatIds
+      : rawCatIds.length > 0
+        ? expandCategoryIdsWithSiblings(rawCatIds, tree)
+        : []
 
   const queryCap = limit > 16 ? Math.min(100, limit * 2) : 35
   const kwCap = limit > 16 ? Math.min(80, limit) : 25
@@ -695,7 +748,7 @@ async function buildProductRecommendations(
       queries.push(q)
     }
 
-    if (topKw.length >= 2) {
+    if (!focusCategory && topKw.length >= 2) {
       const pattern = `%${topKw}%`
       let q = supabase
         .from("products")
@@ -710,7 +763,7 @@ async function buildProductRecommendations(
       queries.push(q)
     }
 
-    if (allowFallback && (catIds.length === 0 && !topKw || limit > 16)) {
+    if (allowFallback && catIds.length === 0 && !topKw && !focusCategory) {
       let q = supabase
         .from("products")
         .select(`${PRODUCT_BASE_FIELDS}, ${PARTNER_JOIN}`)
@@ -776,21 +829,25 @@ async function buildProductRecommendations(
   scored.sort((a, b) => b.score - a.score)
   const diversified = applySellerDiversity(scored.map((s) => s.row))
   const mappedAll = diversified.map(mapProductItem)
-  const { title, items } = finalizeCategorySection(
+  const { title, items, focusedCategoryName } = finalizeCategorySection(
     mappedAll,
     summary.topProductCategories,
     limit,
-    allowFallback,
     false,
+    focusCategory,
   )
   if (items.length === 0) return null
+
+  const recCatParam = focusedCategoryName
+    ? `&recCat=${encodeURIComponent(focusedCategoryName)}`
+    : ""
 
   return {
     id: "rec-products",
     title,
     subtitle: "",
     items,
-    seeMoreLink: `${exploreBase}?section=for-you&type=produtos`,
+    seeMoreLink: `${exploreBase}?section=for-you&type=produtos${recCatParam}`,
   }
 }
 
@@ -804,18 +861,24 @@ async function buildServiceRecommendations(
   exploreBase: string,
   limit = 14,
   allowFallback = false,
+  focusCategory: string | null = null,
 ): Promise<RecommendationSection | null> {
   const rawCatIds = summary.topServiceCategories.map((c) => c.id)
   const topKw = summary.topKeywords[0]?.term || ""
-  if (rawCatIds.length === 0 && !topKw && !allowFallback) return null
+  if (rawCatIds.length === 0 && !topKw && !allowFallback && !focusCategory) return null
 
+  const needsTree = rawCatIds.length > 0 || Boolean(focusCategory)
+  const tree = needsTree
+    ? await getCachedCategoryTree("marketplace_service_categories")
+    : []
+
+  const focusCatIds = focusCategory ? findCategoryIdsByMacroName(focusCategory, tree) : []
   const catIds =
-    rawCatIds.length > 0
-      ? expandCategoryIdsWithSiblings(
-          rawCatIds,
-          await getCachedCategoryTree("marketplace_service_categories"),
-        )
-      : []
+    focusCatIds.length > 0
+      ? focusCatIds
+      : rawCatIds.length > 0
+        ? expandCategoryIdsWithSiblings(rawCatIds, tree)
+        : []
 
   const queryCap = limit > 14 ? Math.min(100, limit * 2) : 24
   const kwCap = limit > 14 ? Math.min(80, limit) : 20
@@ -836,7 +899,7 @@ async function buildServiceRecommendations(
       queries.push(q)
     }
 
-    if (topKw.length >= 2) {
+    if (!focusCategory && topKw.length >= 2) {
       const pattern = `%${topKw}%`
       let q = supabase
         .from("services")
@@ -851,7 +914,7 @@ async function buildServiceRecommendations(
       queries.push(q)
     }
 
-    if (allowFallback && (catIds.length === 0 && !topKw || limit > 14)) {
+    if (allowFallback && catIds.length === 0 && !topKw && !focusCategory) {
       let q = supabase
         .from("services")
         .select(`${SERVICE_BASE_FIELDS}, ${PARTNER_JOIN}`)
@@ -896,20 +959,24 @@ async function buildServiceRecommendations(
 
   const diversified = applySellerDiversity(scored.map((s) => s.row))
   const mappedAll = diversified.map(mapServiceItem)
-  const { title, items } = finalizeCategorySection(
+  const { title, items, focusedCategoryName } = finalizeCategorySection(
     mappedAll,
     summary.topServiceCategories,
     limit,
-    allowFallback,
     true,
+    focusCategory,
   )
   if (items.length < 2) return null
+
+  const recCatParam = focusedCategoryName
+    ? `&recCat=${encodeURIComponent(focusedCategoryName)}`
+    : ""
 
   return {
     id: "rec-services",
     title,
     subtitle: "",
     items,
-    seeMoreLink: `${exploreBase}?section=for-you&type=servicos`,
+    seeMoreLink: `${exploreBase}?section=for-you&type=servicos${recCatParam}`,
   }
 }

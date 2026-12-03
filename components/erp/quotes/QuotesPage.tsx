@@ -693,7 +693,7 @@ export default function QuotesPage({
                                         >
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/Orcamentos.png"
+                                                imageSrc="/images/mascots/Orcamentos.png"
                                                 imageAlt="Sem orçamentos"
                                                 title="Você ainda não tem orçamentos"
                                                 subtitle="Seus orçamentos aparecerão aqui assim que você criá-los."
@@ -710,7 +710,7 @@ export default function QuotesPage({
                                         >
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                                imageSrc="/images/mascots/NaoEncontrado.png"
                                                 imageAlt="Nenhum orçamento encontrado"
                                                 title="Nenhum orçamento encontrado"
                                                 subtitle="Tente ajustar seus filtros ou termos de busca."

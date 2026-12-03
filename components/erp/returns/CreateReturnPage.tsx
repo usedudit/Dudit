@@ -1796,11 +1796,11 @@ export default function CreateReturnPage({
                                                                     <div key={item.id} className="flex items-start gap-4">
                                                                         <div className="w-16 h-16 overflow-hidden shrink-0 rounded-full border border-brand-border dark:border-dark-border">
                                                                             <img
-                                                                                src={item.image || "https://img.dudit.com.br/static/Placeholder.png"}
+                                                                                src={item.image || "/images/Placeholder.png"}
                                                                                 className="w-full h-full object-cover rounded-full"
                                                                                 alt={item.productName}
                                                                                 onError={(e: any) => {
-                                                                                    e.target.src = "https://img.dudit.com.br/static/Placeholder.png"
+                                                                                    e.target.src = "/images/Placeholder.png"
                                                                                 }}
                                                                             />
                                                                         </div>
@@ -2125,11 +2125,11 @@ export default function CreateReturnPage({
                                                                 <div key={`${item.product.id}-${idx}`} className="flex items-start gap-4">
                                                                     <div className="w-16 h-16 overflow-hidden shrink-0 rounded-full border border-brand-border dark:border-dark-border">
                                                                         <img
-                                                                            src={imgUrl || "https://img.dudit.com.br/static/Placeholder.png"}
+                                                                            src={imgUrl || "/images/Placeholder.png"}
                                                                             className="w-full h-full object-cover rounded-full"
                                                                             alt={item.product.name || "Produto substituto"}
                                                                             onError={(e: any) => {
-                                                                                e.target.src = "https://img.dudit.com.br/static/Placeholder.png"
+                                                                                e.target.src = "/images/Placeholder.png"
                                                                             }}
                                                                         />
                                                                     </div>
@@ -2509,7 +2509,7 @@ export default function CreateReturnPage({
                                                                                                     <td className="py-4 pl-6 pr-4 border-b border-brand-border dark:border-dark-border">
                                                                                                         <div className="flex items-center gap-3">
                                                                                                             <div className="w-10 h-10 rounded-full bg-brand-gray dark:bg-dark-border shrink-0 flex items-center justify-center border border-brand-border dark:border-dark-border">
-                                                                                                                <img src={getR2ImageUrl(item.product.image, "thumbnail") || "https://img.dudit.com.br/static/Placeholder.png"} className={`w-full h-full rounded-full ${!item.product.image ? 'object-contain' : 'object-cover'}`} alt="" />
+                                                                                                                <img src={getR2ImageUrl(item.product.image, "thumbnail") || "/images/Placeholder.png"} className={`w-full h-full rounded-full ${!item.product.image ? 'object-contain' : 'object-cover'}`} alt="" />
                                                                                                             </div>
                                                                                                             <div className="flex flex-col text-left flex-1 min-w-0">
                                                                                                                 <span className="font-bold text-[13px] text-brand-dark dark:text-dark-heading mb-0.5 truncate max-w-[250px]">
@@ -2574,7 +2574,7 @@ export default function CreateReturnPage({
                                                                                     return (
                                                                                         <div key={`${item.product.id}-${item.variantId || index}`} className="flex items-center gap-4 py-4 border-b border-brand-border dark:border-dark-border last:border-0">
                                                                                             <div className="w-12 h-12 rounded-full bg-brand-gray dark:bg-dark-border shrink-0 overflow-hidden flex items-center justify-center">
-                                                                                                <img src={getR2ImageUrl(item.product.image, "thumbnail") || "https://img.dudit.com.br/static/Placeholder.png"} className={`w-full h-full ${!item.product.image ? 'object-contain' : 'object-cover'}`} alt="" />
+                                                                                                <img src={getR2ImageUrl(item.product.image, "thumbnail") || "/images/Placeholder.png"} className={`w-full h-full ${!item.product.image ? 'object-contain' : 'object-cover'}`} alt="" />
                                                                                             </div>
                                                                                             <div className="flex-1 min-w-0">
                                                                                                 <div className="flex justify-between items-start mb-0.5">
@@ -3194,7 +3194,7 @@ export default function CreateReturnPage({
                                         <div className="flex items-center gap-3 min-w-0 flex-1">
                                             <div className="w-10 h-10 rounded-full overflow-hidden border border-brand-border dark:border-dark-border shrink-0 bg-brand-gray dark:bg-dark-border/30 flex items-center justify-center">
                                                 <img
-                                                    src={item.image || "https://img.dudit.com.br/static/Placeholder.png"}
+                                                    src={item.image || "/images/Placeholder.png"}
                                                     alt={item.productName}
                                                     className="w-full h-full object-cover"
                                                 />
@@ -3285,7 +3285,7 @@ export default function CreateReturnPage({
                     {/* Header with Dual Squares */}
                     <div className="h-[200px] rounded-2xl flex items-end justify-center mb-8 relative overflow-hidden bg-[#eaf7f0]">
                         <img
-                            src="https://img.dudit.com.br/static/illustrations/Pagamento.png"
+                            src="/images/illustrations/Pagamento.png"
                             alt="Pagamento"
                             className="w-64 h-auto object-contain transform translate-y-7"
                         />

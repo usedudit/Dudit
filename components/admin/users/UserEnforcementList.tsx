@@ -316,7 +316,7 @@ export default function UserEnforcementList({ initialData, initialStats }: UserE
                             <FadeIn key="empty" className="w-full h-full flex items-center justify-center min-h-[400px]">
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/SemPedidos.png"
+                                    imageSrc="/images/mascots/SemPedidos.png"
                                     imageAlt="Nenhum usuário"
                                     title={hasActiveQuery ? "Nenhum usuário encontrado" : "Busque usuários usando os filtros"}
                                     subtitle={hasActiveQuery ? "Tente ajustar seus filtros de busca." : "Clique em Filtros e Busca para pesquisar por nome, e-mail, telefone ou CPF."}

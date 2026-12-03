@@ -88,7 +88,7 @@ export function PaymentMethodSelector({
           className="flex flex-col items-center justify-center gap-2 h-28 rounded-2xl border border-brand-border dark:border-dark-border transition-colors group bg-white dark:bg-dark-surface hover:bg-gray-50 dark:hover:bg-dark-border/20 disabled:opacity-50"
         >
           <div className="w-10 h-10 rounded-full bg-[#00b1ea]/10 flex items-center justify-center overflow-hidden">
-            <img src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png" alt="MP" className="w-6 h-6 object-contain" />
+            <img src="/images/icons/payments/MercadoPago.png" alt="MP" className="w-6 h-6 object-contain" />
           </div>
           <span className="font-bold text-xs text-brand-dark dark:text-dark-heading">Mercado Pago</span>
         </button>

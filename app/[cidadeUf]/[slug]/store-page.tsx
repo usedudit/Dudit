@@ -8,6 +8,7 @@ import { getCurrentUser } from "@/lib/auth/authorization"
 import { getUserSessionData } from "@/lib/data/user"
 import { getStoreUrl } from "@/lib/utils/url-generator"
 import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld"
+import { absoluteAsset } from "@/lib/assets/static-assets"
 
 export async function StorePage({ storeData }: { storeData: any }) {
     const partner = storeData.partners
@@ -104,7 +105,7 @@ export async function StorePage({ storeData }: { storeData: any }) {
         "@type": ["Store", "LocalBusiness", "Organization"],
         name: partnerData.storeName,
         url: canonicalUrl,
-        image: partnerData.storeImageUrl || "https://img.dudit.com.br/static/Logo.png",
+        image: partnerData.storeImageUrl || absoluteAsset("/images/Logo.png"),
         description: partnerData.storeDescription || "",
         address: {
             "@type": "PostalAddress",

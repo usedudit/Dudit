@@ -75,7 +75,7 @@ interface ProductDetailsPageClientProps {
     orderFlow?: "whatsapp" | "dudit"
 }
 
-const PLACEHOLDER = "https://img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER = "/images/Placeholder.png"
 
 const getProductImageUrl = (path: string | null | undefined, size: "thumb" | "thumbnail" | "medium" | "large" = "large") => getR2ImageUrl(path, size)
 
@@ -262,7 +262,7 @@ export function ProductDetailsPageClient({
             city: address?.city || store?.city || p?.city || "Brasil",
             state: address?.state || store?.state || p?.state || "BR",
             store_image_url: store?.logo_url || p?.store_image_url || null,
-            store_avatar: store?.logo_url || p?.store_image_url || p?.store_avatar || "https://img.dudit.com.br/static/Placeholder.png",
+            store_avatar: store?.logo_url || p?.store_image_url || p?.store_avatar || "/images/Placeholder.png",
             banner_url: store?.banner_url || p?.banner_url || null,
             mp_user_id: p?.mp_user_id,
             mp_public_key: p?.mp_public_key,
@@ -1047,18 +1047,18 @@ export function ProductDetailsPageClient({
         const sales = partner.vendas_totais || 0
         const rating = partner.rating || 5.0
         if (sales >= 2000 && rating >= 4.7) {
-            return { name: "Diamante", badge: <img src="https://img.dudit.com.br/static/selos/Diamante.png" alt="Diamante" className="h-7 w-7" />, color: "text-brand-inactive-text dark:text-dark-body", description: "Vendedor Diamante com excelente histórico de atendimento.", level: 5 }
+            return { name: "Diamante", badge: <img src="/images/selos/Diamante.png" alt="Diamante" className="h-7 w-7" />, color: "text-brand-inactive-text dark:text-dark-body", description: "Vendedor Diamante com excelente histórico de atendimento.", level: 5 }
         }
         if (sales >= 500 && rating >= 4.5) {
-            return { name: "Platina", badge: <img src="https://img.dudit.com.br/static/selos/Platina.png" alt="Platina" className="h-7 w-7" />, color: "text-brand-inactive-text dark:text-dark-body", description: "Vendedor Destaque Platina na Dudit.", level: 4 }
+            return { name: "Platina", badge: <img src="/images/selos/Platina.png" alt="Platina" className="h-7 w-7" />, color: "text-brand-inactive-text dark:text-dark-body", description: "Vendedor Destaque Platina na Dudit.", level: 4 }
         }
         if (sales >= 100 && rating >= 4.3) {
-            return { name: "Ouro", badge: <img src="https://img.dudit.com.br/static/selos/Ouro.png" alt="Ouro" className="h-7 w-7" />, color: "text-brand-inactive-text dark:text-dark-body", description: "Vendedor com reputação Ouro e ótimo serviço.", level: 3 }
+            return { name: "Ouro", badge: <img src="/images/selos/Ouro.png" alt="Ouro" className="h-7 w-7" />, color: "text-brand-inactive-text dark:text-dark-body", description: "Vendedor com reputação Ouro e ótimo serviço.", level: 3 }
         }
         if (sales >= 20 && rating >= 4.0) {
-            return { name: "Prata", badge: <img src="https://img.dudit.com.br/static/selos/Prata.png" alt="Prata" className="h-7 w-7" />, color: "text-brand-inactive-text dark:text-dark-body", description: "Vendedor Prata consistente na plataforma.", level: 2 }
+            return { name: "Prata", badge: <img src="/images/selos/Prata.png" alt="Prata" className="h-7 w-7" />, color: "text-brand-inactive-text dark:text-dark-body", description: "Vendedor Prata consistente na plataforma.", level: 2 }
         }
-        return { name: "Bronze", badge: <img src="https://img.dudit.com.br/static/selos/Bronze.png" alt="Bronze" className="h-7 w-7" />, color: "text-brand-inactive-text dark:text-dark-body", description: "Vendedor Bronze iniciando suas vendas na Dudit.", level: 1 }
+        return { name: "Bronze", badge: <img src="/images/selos/Bronze.png" alt="Bronze" className="h-7 w-7" />, color: "text-brand-inactive-text dark:text-dark-body", description: "Vendedor Bronze iniciando suas vendas na Dudit.", level: 1 }
     }, [partner])
 
     const MAX_STOCK = selectedVariant ? (selectedVariant.stock_available ?? selectedVariant.stock_quantity ?? 0) : (product.stock_available ?? product.stock_quantity ?? 0)
@@ -1957,7 +1957,7 @@ export function ProductDetailsPageClient({
                                 <div className="flex items-center justify-between w-full py-4">
                                     <div className="flex items-stretch gap-3">
                                         <img
-                                            src="https://img.dudit.com.br/static/Map.png"
+                                            src="/images/Map.png"
                                             alt="Endereço de entrega"
                                             className="w-10 h-10 object-cover rounded-full shrink-0"
                                         />
@@ -2378,7 +2378,7 @@ export function ProductDetailsPageClient({
                     {/* Header with Dual Squares */}
                     <div className="h-[200px] rounded-2xl flex items-end justify-center mb-8 relative overflow-hidden bg-[#eaf7f0]">
                         <img
-                            src="https://img.dudit.com.br/static/illustrations/Pagamento.png"
+                            src="/images/illustrations/Pagamento.png"
                             alt="Pagamento"
                             className="w-64 h-auto object-contain transform translate-y-7"
                         />
@@ -2416,7 +2416,7 @@ export function ProductDetailsPageClient({
                     {/* Header with Dual Squares */}
                     <div className="h-[200px] rounded-2xl flex items-end justify-center mb-8 relative overflow-hidden bg-[#eaf7f0]">
                         <img
-                            src="https://img.dudit.com.br/static/illustrations/Responsabilidade.png"
+                            src="/images/illustrations/Responsabilidade.png"
                             alt="Responsabilidade"
                             className="w-64 h-auto object-contain transform translate-y-7"
                         />
@@ -2846,28 +2846,26 @@ export function ProductDetailsPageClient({
                             <div className="lg:hidden mb-6">{BuyPanel}</div>
 
                             {/* Description */}
-                            <FormSection title="Descrição" className="mb-8">
-                                <div className={`relative ${!isDescriptionExpanded ? "max-h-[150px] overflow-hidden" : ""}`}>
-                                    {product.description ? (
+                            {product.description && (
+                                <FormSection title="Descrição" className="mb-8">
+                                    <div className={`relative ${!isDescriptionExpanded ? "max-h-[150px] overflow-hidden" : ""}`}>
                                         <div
                                             className="rich-text-content"
                                             dangerouslySetInnerHTML={{ __html: sanitizeRichText(product.description) }}
                                         />
-                                    ) : (
-                                        <p className="text-sm md:text-[0.9375rem] text-brand-inactive-text dark:text-dark-body leading-relaxed">Sem descrição.</p>
+                                        {!isDescriptionExpanded && product.description.length > 200 && (
+                                            <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-white to-transparent dark:from-gray-900 dark:to-transparent" />
+                                        )}
+                                    </div>
+                                    {product.description.length > 200 && (
+                                        <button onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
+                                            className="flex items-center gap-1 text-brand-green font-bold text-sm mt-3 hover:underline">
+                                            {isDescriptionExpanded ? "Ver menos" : "Ver mais"}
+                                            <ChevronDownIcon size={16} className={`transition-transform ${isDescriptionExpanded ? "rotate-180" : ""}`} />
+                                        </button>
                                     )}
-                                    {!isDescriptionExpanded && product.description?.length > 200 && (
-                                        <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-white to-transparent dark:from-gray-900 dark:to-transparent" />
-                                    )}
-                                </div>
-                                {product.description?.length > 200 && (
-                                    <button onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
-                                        className="flex items-center gap-1 text-brand-green font-bold text-sm mt-3 hover:underline">
-                                        {isDescriptionExpanded ? "Ver menos" : "Ver mais"}
-                                        <ChevronDownIcon size={16} className={`transition-transform ${isDescriptionExpanded ? "rotate-180" : ""}`} />
-                                    </button>
-                                )}
-                            </FormSection>
+                                </FormSection>
+                            )}
 
                             {(() => {
                                 const detailsList: Array<{

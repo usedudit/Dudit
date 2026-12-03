@@ -165,7 +165,7 @@ export function NewStoreModal({ isOpen, onClose, partnerId, onStoreCreated }: Ne
                 {croppedImage ? (
                   <div className="w-20 h-20 rounded-lg overflow-hidden bg-gray-100">
                     <img
-                      src={croppedImage || "https://img.dudit.com.br/static/Placeholder.png"}
+                      src={croppedImage || "/images/Placeholder.png"}
                       alt="preview"
                       className="w-full h-full object-cover"
                     />

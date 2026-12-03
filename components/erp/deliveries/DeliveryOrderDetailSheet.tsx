@@ -251,7 +251,7 @@ export default function DeliveryOrderDetailSheet({
                                                         className="w-full h-full object-cover rounded-full"
                                                         alt={item.product_name || "Produto sem nome"}
                                                         onError={(e: any) => {
-                                                            e.currentTarget.src = "https://img.dudit.com.br/static/Placeholder.png"
+                                                            e.currentTarget.src = "/images/Placeholder.png"
                                                         }}
                                                     />
                                                 </div>

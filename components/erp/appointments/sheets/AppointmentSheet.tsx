@@ -3378,7 +3378,7 @@ export const AppointmentSheet = ({
                                 <div key={idx} className="py-4 flex items-center justify-between gap-4">
                                     <div className="flex items-center gap-3 flex-1 min-w-0">
                                         <div className="w-8 h-8 rounded-full bg-brand-gray dark:bg-dark-border/50 overflow-hidden shrink-0 border border-brand-border dark:border-dark-border">
-                                            <img src={getR2ImageUrl(itemImage, "thumbnail") || "https://img.dudit.com.br/static/Placeholder.png"} className="w-full h-full object-cover rounded-full" alt="" />
+                                            <img src={getR2ImageUrl(itemImage, "thumbnail") || "/images/Placeholder.png"} className="w-full h-full object-cover rounded-full" alt="" />
                                         </div>
                                         <div className="flex-1 min-w-0">
                                             <div className="text-sm font-bold text-brand-dark dark:text-dark-heading truncate">{itemName}</div>

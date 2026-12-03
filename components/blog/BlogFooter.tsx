@@ -10,7 +10,7 @@ export default function BlogFooter() {
                     <div className="md:w-1/3">
                         <Link href="/" prefetch={false} className="mb-5 inline-block">
                             <img
-                                src="https://img.dudit.com.br/static/Logo.png"
+                                src="/images/Logo.png"
                                 alt="Dudit"
                                 width={140}
                                 height={40}

@@ -56,14 +56,14 @@ interface PaymentMethodDialogProps {
 }
 
 const AVAILABLE_BRANDS = [
-    { id: "american_express", label: "American Express", image: "https://img.dudit.com.br/static/icons/payments/Amex.png" },
-    { id: "diners", label: "Diners Club", image: "https://img.dudit.com.br/static/icons/payments/Diners.png" },
-    { id: "discover", label: "Discover", image: "https://img.dudit.com.br/static/icons/payments/Discover.png" },
-    { id: "elo", label: "Elo", image: "https://img.dudit.com.br/static/icons/payments/Elo.png" },
-    { id: "hipercard", label: "Hipercard", image: "https://img.dudit.com.br/static/icons/payments/Hipercard.png" },
-    { id: "jcb", label: "JCB", image: "https://img.dudit.com.br/static/icons/payments/JCB.png" },
-    { id: "mastercard", label: "Mastercard", image: "https://img.dudit.com.br/static/icons/payments/Mastercard.png" },
-    { id: "visa", label: "Visa", image: "https://img.dudit.com.br/static/icons/payments/Visa.png" },
+    { id: "american_express", label: "American Express", image: "/images/icons/payments/Amex.png" },
+    { id: "diners", label: "Diners Club", image: "/images/icons/payments/Diners.png" },
+    { id: "discover", label: "Discover", image: "/images/icons/payments/Discover.png" },
+    { id: "elo", label: "Elo", image: "/images/icons/payments/Elo.png" },
+    { id: "hipercard", label: "Hipercard", image: "/images/icons/payments/Hipercard.png" },
+    { id: "jcb", label: "JCB", image: "/images/icons/payments/JCB.png" },
+    { id: "mastercard", label: "Mastercard", image: "/images/icons/payments/Mastercard.png" },
+    { id: "visa", label: "Visa", image: "/images/icons/payments/Visa.png" },
 ]
 
 const ACCOUNT_TYPE_OPTIONS = [

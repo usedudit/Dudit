@@ -324,10 +324,10 @@ export default function ProductCadastrosPage({ initialMetadata, partnerId, planG
                                     placeholderType="image"
                                     imageSrc={
                                         planGate
-                                            ? "https://img.dudit.com.br/static/mascots/PlanoVender.png"
+                                            ? "/images/mascots/PlanoVender.png"
                                             : debouncedSearch.trim().length > 0
-                                                ? "https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
-                                                : "https://img.dudit.com.br/static/mascots/CadastrosProdutos.png"
+                                                ? "/images/mascots/NaoEncontrado.png"
+                                                : "/images/mascots/CadastrosProdutos.png"
                                     }
                                     title={planGate ? "Plano necessário" : (debouncedSearch.trim().length > 0 ? "Nenhum item encontrado" : "Nenhum cadastro encontrado")}
                                     subtitle={

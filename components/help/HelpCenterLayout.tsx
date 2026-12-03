@@ -109,7 +109,7 @@ export default function HelpCenterLayout({ children, toc }: HelpCenterLayoutProp
                                 <div className="h-[72px] px-4 flex items-center justify-between border-b border-gray-100 dark:border-dark-border shrink-0">
                                     <Link href="/" prefetch={false} className="flex items-center gap-2">
                                         <img
-                                            src="https://img.dudit.com.br/static/Logo.png"
+                                            src="/images/Logo.png"
                                             alt="Dudit"
                                             className="h-6 w-auto"
                                         />

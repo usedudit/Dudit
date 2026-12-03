@@ -135,7 +135,7 @@ Alguns blocos só aparecem quando o recurso está ativo. Por exemplo: agendament
 ## Visão geral
 O acesso à plataforma Dudit é o ponto de partida para gerenciar seu negócio ou realizar compras. Oferecemos métodos de autenticação seguros e rápidos para garantir que você chegue ao que importa com poucos cliques.
 
-![Tela de Login](https://img.dudit.com.br/static/screens/Login.png)
+![Tela de Login](/images/screens/Login.png)
 
 ## O que é possível fazer
 *   Entrar com E-mail e Senha.
@@ -1714,7 +1714,7 @@ Não diretamente. Você pode criar uma nova meta com as mesmas configurações e
 
 A seção **Produtos e Estoque** é onde você gerencia todo o seu catálogo: cadastra produtos, organiza por categorias e marcas, controla o estoque, registra entradas e saídas, importa notas fiscais e gera etiquetas. Tudo em um só lugar para manter sua operação funcionando.
 
-![Tela principal de Produtos](https://img.dudit.com.br/static/screens/Produtos_VisaoGeral.png)
+![Tela principal de Produtos](/images/screens/Produtos_VisaoGeral.png)
 Legenda: Página inicial da seção de Produtos com listagem, busca, filtros e atalhos.
 
 ## Conceitos importantes
@@ -1766,7 +1766,7 @@ Cada produto recebe um indicador visual baseado no seu estoque:
 4. Use as abas de estoque (**Todos**, **Normal**, **Baixo**, **Esgotado**, **Arquivados**) para filtrar rapidamente pela situação do estoque.
 5. Clique em **Filtros** para refinar por categoria, marca, status, faixa de preço e mais.
 
-![Menu lateral destacando a opção Produtos](https://img.dudit.com.br/static/screens/Menu_Produtos.png)
+![Menu lateral destacando a opção Produtos](/images/screens/Menu_Produtos.png)
 Legenda: Acesso à seção de produtos pelo menu principal.
 
 ## Dicas importantes
@@ -1806,7 +1806,7 @@ Não. A importação atualiza o estoque e o preço de custo. O preço de venda p
 
 O cadastro de produtos é o primeiro passo para vender. Você pode cadastrar produtos físicos, digitais ou serviços com todas as informações necessárias para a venda, emissão de notas fiscais e controle de estoque.
 
-![Tela de cadastro de produto](https://img.dudit.com.br/static/screens/Produto_Cadastro.png)
+![Tela de cadastro de produto](/images/screens/Produto_Cadastro.png)
 Legenda: Formulário completo de cadastro de produto com abas laterais.
 
 ## Quando usar
@@ -1824,7 +1824,7 @@ Cadastre um produto sempre que quiser adicionar um novo item ao seu catálogo. V
 1. No menu lateral, clique em **Produtos**.
 2. Clique no botão **Novo produto** no canto superior direito.
 
-![Botão Novo produto](https://img.dudit.com.br/static/screens/Botao_NovoProduto.png)
+![Botão Novo produto](/images/screens/Botao_NovoProduto.png)
 Legenda: Clique em "Novo produto" para iniciar o cadastro.
 
 ### 2. Preencher informações básicas
@@ -1837,7 +1837,7 @@ Legenda: Clique em "Novo produto" para iniciar o cadastro.
 - Definir uma imagem principal (primeira da lista)
 - Remover imagens indesejadas
 
-![Seção de imagens](https://img.dudit.com.br/static/screens/Produto_Imagens.png)
+![Seção de imagens](/images/screens/Produto_Imagens.png)
 Legenda: Adicione fotos do produto e defina qual será a imagem principal.
 
 **Status**: Define se o produto está ativo (disponível para venda) ou inativo.
@@ -1898,7 +1898,7 @@ Essa seção fica dentro do acordeão "Envio e Dimensões". Preencha estas infor
 
 Clique em **Salvar**. O produto será criado e aparecerá na sua lista de produtos.
 
-![Botão Salvar](https://img.dudit.com.br/static/screens/Botao_SalvarProduto.png)
+![Botão Salvar](/images/screens/Botao_SalvarProduto.png)
 Legenda: Finalize o cadastro clicando em "Salvar".
 
 ## Dicas importantes
@@ -1955,7 +1955,7 @@ Sim. Selecione os produtos usando os checkboxes na listagem e escolha a opção 
 
 Manter os produtos bem organizados facilita o dia a dia: você encontra qualquer item rapidamente, seus clientes navegam com mais facilidade na loja e a gestão do estoque fica mais simples.
 
-![Lista de produtos com filtros](https://img.dudit.com.br/static/screens/Produtos_Filtros.png)
+![Lista de produtos com filtros](/images/screens/Produtos_Filtros.png)
 Legenda: Utilize filtros e busca para encontrar produtos rapidamente.
 
 ## Quando usar
@@ -2002,7 +2002,7 @@ Vincular marcas aos produtos ajuda na organização e na busca. Para criar uma m
 1. No campo **Marca**, clique em **Criar nova marca**.
 2. Digite o nome e confirme.
 
-![Campo de Marca](https://img.dudit.com.br/static/screens/Produto_Marca.png)
+![Campo de Marca](/images/screens/Produto_Marca.png)
 Legenda: Crie marcas diretamente no cadastro do produto.
 
 **Gerenciar marcas existentes:**
@@ -2039,7 +2039,7 @@ O código de barras é usado para identificação em lojas físicas e para integ
 - **Digitar manualmente**: insira o código de barras oficial do produto
 - **Gerar automaticamente**: clique no ícone de dado ao lado do campo para gerar um código EAN-13 interno
 
-![Código de barras](https://img.dudit.com.br/static/screens/Produto_CodigoBarras.png)
+![Código de barras](/images/screens/Produto_CodigoBarras.png)
 Legenda: Gere um código de barras automaticamente com um clique.
 
 ### Busca e filtros na listagem
@@ -2066,7 +2066,7 @@ A página de produtos oferece várias ferramentas para encontrar o que você pre
 - Com/sem preço de custo
 - Em promoção
 
-![Painel de filtros](https://img.dudit.com.br/static/screens/Produtos_FiltrosAvancados.png)
+![Painel de filtros](/images/screens/Produtos_FiltrosAvancados.png)
 Legenda: Utilize filtros para encontrar produtos específicos.
 
 **Ordenação**: clique nos cabeçalhos da tabela para ordenar por nome, preço, estoque, etc.
@@ -2090,7 +2090,7 @@ Selecione vários produtos usando os checkboxes para realizar ações em massa:
    - **Visibilidade**: publicar ou ocultar da vitrine
    - **Imagem**: adicionar uma imagem a todos os selecionados ou remover imagens
 
-![Modal de edição em massa](https://img.dudit.com.br/static/screens/Produtos_EdicaoMassa.png)
+![Modal de edição em massa](/images/screens/Produtos_EdicaoMassa.png)
 Legenda: Aplique alterações a vários produtos de uma só vez.
 
 ### Exportação de produtos
@@ -2152,7 +2152,7 @@ O sistema suporta dois níveis: Categoria > Subcategoria. Para estruturas mais c
 
 Variações permitem vender diferentes versões de um mesmo produto sem precisar criar vários cadastros separados. Por exemplo, uma camiseta que existe nas cores azul, preta e branca e nos tamanhos P, M e G.
 
-![Aba de Variações](https://img.dudit.com.br/static/screens/Produto_Variacoes.png)
+![Aba de Variações](/images/screens/Produto_Variacoes.png)
 Legenda: Gerencie cores, tamanhos e outras variações do produto.
 
 ## Quando usar
@@ -2174,7 +2174,7 @@ Use variações quando seu produto tiver diferentes opções que impactam o esto
 1. Cadastre ou edite um produto.
 2. Clique na aba **Variações**.
 
-![Aba Variações](https://img.dudit.com.br/static/screens/Produto_AbaVariacoes.png)
+![Aba Variações](/images/screens/Produto_AbaVariacoes.png)
 Legenda: Acesse a aba de variações para configurar as opções do produto.
 
 ### 2. Adicionar os tipos de variação
@@ -2189,7 +2189,7 @@ Clique em **Adicionar variação**. Você pode criar combinações simples ou m�
 - Tipo: "Cor / Tamanho"
 - Valores: "Azul / P", "Azul / M", "Azul / G", "Preto / P", "Preto / M", "Preto / G"
 
-![Modal de adição de variantes](https://img.dudit.com.br/static/screens/Produto_AddVariacao.png)
+![Modal de adição de variantes](/images/screens/Produto_AddVariacao.png)
 Legenda: Defina os tipos e valores das variações.
 
 ### 3. Configurar cada variação
@@ -2202,7 +2202,7 @@ Para cada variação criada, você pode definir individualmente:
 - **Status**: ativar ou desativar variações específicas.
 - **Imagem**: uma foto diferente para cada variação (útil quando as cores são muito diferentes).
 
-![Tabela de variações](https://img.dudit.com.br/static/screens/Produto_VariacoesTabela.png)
+![Tabela de variações](/images/screens/Produto_VariacoesTabela.png)
 Legenda: Configure cada variação individualmente.
 
 ### 4. Salvar as variações
@@ -2269,7 +2269,7 @@ Se o estoque é o mesmo e não há diferença de preço ou imagem, você pode op
 
 O controle de estoque ajuda você a saber exatamente quantos produtos têm disponíveis, evitar vendas de itens sem estoque e organizar as entradas e saídas da sua loja.
 
-![Listagem de produtos com indicadores de estoque](https://img.dudit.com.br/static/screens/Estoque_Listagem.png)
+![Listagem de produtos com indicadores de estoque](/images/screens/Estoque_Listagem.png)
 Legenda: Acompanhe o estoque de cada produto diretamente na listagem.
 
 ## Como funciona
@@ -2288,7 +2288,7 @@ Cada produto recebe um indicador visual baseado no seu estoque:
 - **Baixo** (amarelo): estoque igual ou abaixo do mínimo
 - **Esgotado** (vermelho): estoque zero
 
-![Abas de filtro de estoque](https://img.dudit.com.br/static/screens/Estoque_Abas.png)
+![Abas de filtro de estoque](/images/screens/Estoque_Abas.png)
 Legenda: Use as abas para ver rapidamente a situação do estoque.
 
 ## Quando o estoque aumenta
@@ -2316,7 +2316,7 @@ Para controle mais detalhado ou ajustes manuais, use a seção **Movimentação 
 1. No menu lateral, clique em **Movimentação de Estoque**.
 2. Clique em **Nova movimentação**.
 
-![Página de movimentações](https://img.dudit.com.br/static/screens/Estoque_Movimentacoes.png)
+![Página de movimentações](/images/screens/Estoque_Movimentacoes.png)
 Legenda: Inicie o registro de uma movimentação de estoque.
 
 ### 3. Escolher o tipo
@@ -2328,7 +2328,7 @@ Legenda: Inicie o registro de uma movimentação de estoque.
 
 Busque por nome ou SKU do produto. Você pode adicionar vários itens em uma mesma movimentação.
 
-![Busca de produtos](https://img.dudit.com.br/static/screens/Estoque_BuscaProduto.png)
+![Busca de produtos](/images/screens/Estoque_BuscaProduto.png)
 Legenda: Busque e adicione produtos à movimentação.
 
 ### 5. Definir quantidades
@@ -2402,7 +2402,7 @@ Não. O estoque mínimo é apenas um alerta visual. A venda continua normalmente
 
 A página **Movimentação de Estoque** é o histórico completo de tudo que entra e sai do seu inventário. Aqui você consulta, filtra, exporta e pode desfazer movimentações feitas por engano.
 
-![Tela de movimentações](https://img.dudit.com.br/static/screens/Estoque_MovimentacoesListagem.png)
+![Tela de movimentações](/images/screens/Estoque_MovimentacoesListagem.png)
 Legenda: Listagem completa com filtros e abas por tipo.
 
 ## Quando utilizar
@@ -2502,7 +2502,7 @@ A exportação respeita os filtros ativos. Limpe os filtros antes de exportar se
 
 A seção **Fornecedores** centraliza o cadastro dos seus fornecedores e o relacionamento com os produtos. Você cadastra o fornecedor uma vez, vincula aos produtos e acompanha todo o histórico de compras e evolução de custos.
 
-![Tela de fornecedores](https://img.dudit.com.br/static/screens/Fornecedores_Listagem.png)
+![Tela de fornecedores](/images/screens/Fornecedores_Listagem.png)
 Legenda: Listagem de fornecedores com quantidades de XMLs importados e valores totais.
 
 ## Quando utilizar
@@ -2520,7 +2520,7 @@ Legenda: Listagem de fornecedores com quantidades de XMLs importados e valores t
 1. No menu lateral, clique em **Fornecedores**.
 2. Clique em **Novo fornecedor**.
 
-![Cadastro de fornecedor](https://img.dudit.com.br/static/screens/Fornecedor_Cadastro.png)
+![Cadastro de fornecedor](/images/screens/Fornecedor_Cadastro.png)
 Legenda: Formulário de cadastro de fornecedor.
 
 3. Preencha as informações:
@@ -2624,7 +2624,7 @@ Atualmente a importação em lote de fornecedores não está disponível. Cadast
 
 A importação por XML permite cadastrar produtos automaticamente a partir de notas fiscais eletrônicas (NF-e) dos seus fornecedores. Isso economiza tempo e evita erros de digitação.
 
-![Tela de importação XML](https://img.dudit.com.br/static/screens/XML_Importacao.png)
+![Tela de importação XML](/images/screens/XML_Importacao.png)
 Legenda: Acompanhe todas as importações realizadas.
 
 ## Quando usar
@@ -2645,7 +2645,7 @@ A importação por XML é ideal quando:
 1. No menu lateral, clique em **Produtos**.
 2. Clique no botão **Ações** e selecione **Importar XML**.
 
-![Botão Importar XML](https://img.dudit.com.br/static/screens/XML_BotaoImportar.png)
+![Botão Importar XML](/images/screens/XML_BotaoImportar.png)
 Legenda: Acesse a importação pelo menu de ações na página de produtos.
 
 ### 2. Fazer upload do XML
@@ -2654,7 +2654,7 @@ Legenda: Acesse a importação pelo menu de ações na página de produtos.
 2. O sistema analisa o XML e extrai todas as informações.
 3. Após o processamento, você verá uma prévia dos produtos encontrados.
 
-![Tela de upload XML](https://img.dudit.com.br/static/screens/XML_Upload.png)
+![Tela de upload XML](/images/screens/XML_Upload.png)
 Legenda: Selecione o arquivo XML da NF-e para análise.
 
 ### 3. Revisar os produtos
@@ -2664,7 +2664,7 @@ Na tela de prévia, você verá:
 - **Dados da nota**: número, série, fornecedor, valor total, chave de acesso
 - **Produtos encontrados**: lista com nome, NCM, quantidade e valor unitário
 
-![Prévia da importação](https://img.dudit.com.br/static/screens/XML_Previa.png)
+![Prévia da importação](/images/screens/XML_Previa.png)
 Legenda: Revise cada produto antes de confirmar a importação.
 
 **Status de cada produto:**
@@ -2684,7 +2684,7 @@ Para cada item, você pode escolher:
 - **Criar novo**: cadastra como um produto novo (mesmo que já exista um similar)
 - **Ignorar**: não faz nada com este item
 
-![Botões de decisão](https://img.dudit.com.br/static/screens/XML_Decisoes.png)
+![Botões de decisão](/images/screens/XML_Decisoes.png)
 Legenda: Escolha a ação desejada para cada produto.
 
 ### 5. Confirmar a importação
@@ -2756,7 +2756,7 @@ O sistema valida o XML antes de processar. Se houver problemas (nota sem protoco
 
 A geração de etiquetas permite imprimir informações dos produtos para organizar sua loja física, facilitar a identificação no estoque ou precificar mercadorias.
 
-![Modal de etiquetas](https://img.dudit.com.br/static/screens/Etiquetas_Modal.png)
+![Modal de etiquetas](/images/screens/Etiquetas_Modal.png)
 Legenda: Selecione produtos, configure a etiqueta e visualize antes de imprimir.
 
 ## Quando usar
@@ -2778,7 +2778,7 @@ A geração de etiquetas é útil para:
 1. Na página de **Produtos**, clique no menu **Ações**.
 2. Selecione **Gerar Etiquetas**.
 
-![Opção Gerar Etiquetas](https://img.dudit.com.br/static/screens/Etiquetas_Botao.png)
+![Opção Gerar Etiquetas](/images/screens/Etiquetas_Botao.png)
 Legenda: Acesse a ferramenta de etiquetas pelo menu de ações.
 
 ### 2. Selecionar produtos
@@ -2790,7 +2790,7 @@ Você pode selecionar produtos de duas formas:
 
 Para cada produto, defina a **quantidade de etiquetas** que deseja imprimir.
 
-![Lista de produtos para etiquetas](https://img.dudit.com.br/static/screens/Etiquetas_Selecao.png)
+![Lista de produtos para etiquetas](/images/screens/Etiquetas_Selecao.png)
 Legenda: Defina quantas etiquetas imprimir para cada produto.
 
 ### 3. Escolher o modelo da etiqueta
@@ -2814,7 +2814,7 @@ Marque as informações que devem aparecer na etiqueta:
 - **Código interno** (código do produto)
 - **Código de barras** (gerado automaticamente a partir do EAN/GTIN ou SKU)
 
-![Opções de conteúdo](https://img.dudit.com.br/static/screens/Etiquetas_Conteudo.png)
+![Opções de conteúdo](/images/screens/Etiquetas_Conteudo.png)
 Legenda: Escolha quais informações exibir na etiqueta.
 
 ### 5. Visualizar e imprimir
@@ -2862,7 +2862,7 @@ Se o produto tiver um preço promocional e você ativar a opção correspondente
 
 A página **Cadastros** centraliza a gestão de categorias, subcategorias, marcas, unidades de medida e localizações físicas. Manter esses cadastros organizados facilita a criação de produtos, a busca, os relatórios e a navegação dos clientes na loja.
 
-![Página de Cadastros](https://img.dudit.com.br/static/screens/Cadastros_Pagina.png)
+![Página de Cadastros](/images/screens/Cadastros_Pagina.png)
 Legenda: Abas para Categorias, Marcas, Unidades e Localizações.
 
 ## Como acessar
@@ -3339,7 +3339,7 @@ Todos os produtos ativos, aprovados e com estoque têm a chance de aparecer, mas
 
 O módulo **Serviços** reúne tudo o que você precisa para gerenciar atendimentos presenciais ou técnicos: desde o agendamento do horário com o cliente até a conclusão da ordem de serviço. Ele é composto por três partes que trabalham juntas:
 
-![Tela principal de Serviços](https://img.dudit.com.br/static/screens/Servicos_VisaoGeral.png)
+![Tela principal de Serviços](/images/screens/Servicos_VisaoGeral.png)
 Legenda: Menu de serviços com acesso rápido a Agendamentos e Ordens de Serviço.
 
 **Agendamentos** - Calendário visual (dia, semana, mês) para marcar horários, escolher cliente, serviço e profissional. Permite recorrência, bloqueio de indisponibilidades e checkout integrado.
@@ -3378,7 +3378,7 @@ Ao cadastrar um serviço, você pode vincular produtos que ele costuma consumir 
 3. No Agendamentos, use as abas **Dia**, **Semana**, **Mês** ou **Lista**.
 4. Na OS, use as abas de status: **Todas**, **Abertas**, **Em Andamento**, **Concluídas**, **Canceladas**.
 
-![Menu lateral destacando Serviços](https://img.dudit.com.br/static/screens/Menu_Servicos.png)
+![Menu lateral destacando Serviços](/images/screens/Menu_Servicos.png)
 Legenda: Acesso ao módulo de Serviços pelo menu principal.
 
 ## Dicas importantes
@@ -3418,7 +3418,7 @@ Disponível a partir do plano Crescer. Você gera um link público da OS, envia 
 
 O **catálogo de serviços** é a base para agendamentos e ordens de serviço. Cada serviço cadastrado fica disponível para seleção rápida, já com preço, duração e categoria definidos.
 
-![Tela de cadastro de serviço](https://img.dudit.com.br/static/screens/Servico_Cadastro.png)
+![Tela de cadastro de serviço](/images/screens/Servico_Cadastro.png)
 Legenda: Formulário de cadastro rápido de serviço.
 
 ## Quando usar
@@ -3516,7 +3516,7 @@ Sim. O catálogo é compartilhado entre Agendamentos e Ordens de Serviço.
 
 O **Agendamentos** é sua agenda visual de serviços. Você vê dia, semana ou mês, marca horários com clientes e gerencia a disponibilidade dos profissionais.
 
-![Tela de Agendamentos](https://img.dudit.com.br/static/screens/Agendamentos_Calendario.png)
+![Tela de Agendamentos](/images/screens/Agendamentos_Calendario.png)
 Legenda: Calendário em visualização semanal com agendamentos coloridos por profissional.
 
 ## Quando usar
@@ -3539,7 +3539,7 @@ Legenda: Calendário em visualização semanal com agendamentos coloridos por pr
 7. **Observações** (opcional): notas internas ou para o cliente.
 8. Clique em **Salvar agendamento**.
 
-![Fluxo de agendamento](https://img.dudit.com.br/static/screens/Agendamento_Fluxo.png)
+![Fluxo de agendamento](/images/screens/Agendamento_Fluxo.png)
 Legenda: Etapas: Serviços → Cliente → Data/Hora → Itens → Resumo.
 
 ### 2. Itens de estoque (opcional)
@@ -3616,7 +3616,7 @@ Se tiver WhatsApp/e-mail cadastrado, o sistema envia lembrete automático antes 
 
 Depois que o agendamento é criado, você precisa acompanhar o dia a dia: confirmar a presença, reagendar quando o cliente pede, bloquear horários e saber o que já foi atendido.
 
-![Detalhes do agendamento](https://img.dudit.com.br/static/screens/Agendamento_Detalhes.png)
+![Detalhes do agendamento](/images/screens/Agendamento_Detalhes.png)
 Legenda: Tela de detalhes com status, histórico e ações.
 
 ## Quando usar
@@ -3704,7 +3704,7 @@ Use a visualização **Dia** no calendário, ou filtre a lista por data. Também
 
 A **Ordem de Serviço (OS)** é o registro completo de um atendimento técnico ou serviço. Ela reúne o que será feito (serviços), os materiais usados (produtos), informações importantes (especificações, diagnóstico) e os arquivos de apoio (anexos).
 
-![Tela de Ordens de Serviço](https://img.dudit.com.br/static/screens/OS_Listagem.png)
+![Tela de Ordens de Serviço](/images/screens/OS_Listagem.png)
 Legenda: Listagem de OS com abas de status, busca e filtros.
 
 ## Quando usar
@@ -3721,7 +3721,7 @@ Legenda: Listagem de OS com abas de status, busca e filtros.
 2. Preencha as abas abaixo.
 3. Clique em **Criar OS**.
 
-![Formulário de OS](https://img.dudit.com.br/static/screens/OS_Formulario.png)
+![Formulário de OS](/images/screens/OS_Formulario.png)
 Legenda: Formulário dividido em abas: Dados Gerais, Serviços, Produtos, Especificações, Anexos, Observações.
 
 ### Aba "Dados Gerais"
@@ -3736,7 +3736,7 @@ Legenda: Formulário dividido em abas: Dados Gerais, Serviços, Produtos, Especi
 - **Responsável**: membro da equipe que vai executar
 - **Cliente** (obrigatório): busque ou crie na hora
 
-![Aba Dados Gerais](https://img.dudit.com.br/static/screens/OS_DadosGerais.png)
+![Aba Dados Gerais](/images/screens/OS_DadosGerais.png)
 Legenda: Campos principais da OS.
 
 ### Aba "Serviços" (Mão de obra)
@@ -3765,7 +3765,7 @@ Adicione campos chave/valor úteis para a execução (ex: "Marca do aparelho: Sa
 2. Informe **nome** (chave) e **valor**.
 3. Adicione quantas precisar.
 
-![Aba Especificações](https://img.dudit.com.br/static/screens/OS_Especificacoes.png)
+![Aba Especificações](/images/screens/OS_Especificacoes.png)
 Legenda: Informações técnicas importantes da OS.
 
 ### Aba "Anexos"
@@ -3817,7 +3817,7 @@ Sim. Adicione quantos serviços e produtos precisar. O total é calculado automa
 
 Depois de criar a OS, o acompanhamento é feito pela **tela de detalhes**: você atualiza o status conforme a execução avança, vê o histórico, registra a conclusão e, quando disponível, compartilha com o cliente para assinatura online.
 
-![Detalhes da OS](https://img.dudit.com.br/static/screens/OS_Detalhes.png)
+![Detalhes da OS](/images/screens/OS_Detalhes.png)
 Legenda: Tela de detalhes com timeline de etapas, informações e abas.
 
 ## Quando usar
@@ -3850,7 +3850,7 @@ A OS passa por etapas na ordem. Você só avança uma por vez:
 3. Escolha o próximo status disponível (o sistema mostra só os permitidos).
 4. Confirme.
 
-![Alteração de status](https://img.dudit.com.br/static/screens/OS_Status.png)
+![Alteração de status](/images/screens/OS_Status.png)
 Legenda: Escolha o próximo status da OS.
 
 > [!TIP]
@@ -4014,7 +4014,7 @@ Você informa a quantidade de horas. O sistema calcula preço × horas automatic
 
 O módulo **Clientes** é sua base de contatos centralizada. Nele você cadastra, organiza e consulta informações de pessoas físicas e jurídicas que compram seus produtos ou contratam seus serviços.
 
-![Tela principal de Clientes](https://img.dudit.com.br/static/screens/Clientes_VisaoGeral.png)
+![Tela principal de Clientes](/images/screens/Clientes_VisaoGeral.png)
 Legenda: Lista de clientes com abas de status, busca e ações rápidas.
 
 Tudo que você faz aqui reflete nos outros módulos:
@@ -4109,7 +4109,7 @@ Vira "Excluído" (soft delete). O histórico de compras/serviços permanece, mas
 
 Cadastrar um cliente preenche a ficha que será usada em vendas, serviços, entregas e notas fiscais. O formulário tem 3 abas: **Dados Gerais**, **Endereço** e **Observações**.
 
-![Formulário de cadastro - aba Dados Gerais](https://img.dudit.com.br/static/screens/Cliente_Cadastro_DadosGerais.png)
+![Formulário de cadastro - aba Dados Gerais](/images/screens/Cliente_Cadastro_DadosGerais.png)
 Legenda: Aba Dados Gerais com identificação, dados tributários e contatos.
 
 ## Quando utilizar
@@ -4260,7 +4260,7 @@ Sim, no seletor de cliente do PDV e na tela de venda.
 
 A lista de Clientes foi feita para você encontrar, filtrar e agir sobre sua base rapidamente - seja para localizar um contato, fazer uma ação em lote ou exportar dados.
 
-![Lista de Clientes com abas e filtros](https://img.dudit.com.br/static/screens/Clientes_Lista_Filtros.png)
+![Lista de Clientes com abas e filtros](/images/screens/Clientes_Lista_Filtros.png)
 Legenda: Abas de status (Todos, Ativo, Inativo, Bloqueado, Arquivado), busca, filtro lateral e ordenação.
 
 ## Quando utilizar
@@ -4374,7 +4374,7 @@ Dois caminhos:
 4. **Passo 3 - Preview:** veja os primeiros clientes como ficarão. Confira.
 5. **Importar:** opções "Pular duplicatas" (por CPF/CNPJ/e-mail) e "Pular erros". Clique **Importar**.
 
-![Importação - etapa de mapeamento](https://img.dudit.com.br/static/screens/Clientes_Importacao_Mapeamento.png)
+![Importação - etapa de mapeamento](/images/screens/Clientes_Importacao_Mapeamento.png)
 Legenda: Mapeamento de colunas com indicador de confiança.
 
 ## Dicas importantes
@@ -4428,7 +4428,7 @@ Não. Busca só nome, e-mail e telefone. Para achar por observação, use a expo
 
 A tela de **Detalhes do Cliente** centraliza tudo o que você precisa saber sobre um contato: dados cadastrais, indicadores de compra, histórico de pedidos, vales-compra, endereços e observações da equipe.
 
-![Tela de detalhes do cliente](https://img.dudit.com.br/static/screens/Cliente_Detalhes_VisaoGeral.png)
+![Tela de detalhes do cliente](/images/screens/Cliente_Detalhes_VisaoGeral.png)
 Legenda: Aba Dados Gerais com KPIs, informações cadastrais, endereços e vales-compra.
 
 ## Quando utilizar
@@ -4486,7 +4486,7 @@ Lista de vales gerados para este cliente:
 - Data de criação e validade (se houver)
 - Clique para ver detalhes do vale
 
-![Vales-compra no detalhe](https://img.dudit.com.br/static/screens/Cliente_ValesCompra.png)
+![Vales-compra no detalhe](/images/screens/Cliente_ValesCompra.png)
 Legenda: Lista de vales-compra com saldo restante e status.
 
 ### 3. Aba "Pedidos" - Histórico de compras
@@ -4572,7 +4572,7 @@ Não. Observações são só para sua equipe.
 
 A **importação** traz clientes de planilhas (.xlsx, .xls, .csv) em lote - ideal para migração de sistema antigo ou cadastro inicial. A **exportação** baixa a base atual para Excel - útil para backup, análise ou envio ao contador.
 
-![Importação - tela de upload](https://img.dudit.com.br/static/screens/Clientes_Importacao_Upload.png)
+![Importação - tela de upload](/images/screens/Clientes_Importacao_Upload.png)
 Legenda: Arraste a planilha ou clique para selecionar (até 10 MB, 2.000 linhas).
 
 ## Quando utilizar
@@ -4640,7 +4640,7 @@ O sistema sugere mapear cada coluna da planilha para um campo do cadastro:
 - Ajuste manualmente se o sistema errou
 - Colunas sem mapeamento = **Ignorada** (não importa)
 
-![Importação - mapeamento](https://img.dudit.com.br/static/screens/Clientes_Importacao_Mapeamento.png)
+![Importação - mapeamento](/images/screens/Clientes_Importacao_Mapeamento.png)
 Legenda: Cada linha = coluna da planilha. Escolha o campo do sistema no dropdown.
 
 **Campos obrigatórios do sistema** (marcados com * no dropdown): \`Nome\`, \`CPF\` (se PF), \`CNPJ\` (se PJ).
@@ -4714,7 +4714,7 @@ Não na importação padrão. Importe o endereço principal; depois edite cada c
 
 O cadastro de clientes não fica isolado - ele alimenta **Vendas, PDV, Orçamentos, Serviços, Agendamentos, Ordens de Serviço e Entregas**. Entender como o cliente é selecionado e criado nesses fluxos agiliza o dia a dia.
 
-![Seletor de cliente no PDV](https://img.dudit.com.br/static/screens/Cliente_Seletor_PDV.png)
+![Seletor de cliente no PDV](/images/screens/Cliente_Seletor_PDV.png)
 Legenda: Seletor de cliente com busca, fixados e botão de novo cliente rápido.
 
 ## Quando utilizar
@@ -4978,7 +4978,7 @@ Não há tabela de preços por cliente nativa. Use **cupons personalizados** ou 
 
 O módulo **Financeiro** centraliza todo o dinheiro que entra e sai do seu negócio. Nele você acompanha pagamentos e recebimentos, controla contas bancárias e em dinheiro, organiza tudo em categorias e tira relatórios para decidir com segurança.
 
-![Tela principal de Financeiro](https://img.dudit.com.br/static/screens/Financeiro_VisaoGeral.png)
+![Tela principal de Financeiro](/images/screens/Financeiro_VisaoGeral.png)
 Legenda: Lista de transações com abas de situação, busca, filtros e resumo de valores.
 
 Tudo que acontece nos outros módulos reflete aqui automaticamente:
@@ -5484,7 +5484,7 @@ O vale-compra/crédito em loja é gerado no fluxo de devolução de venda. No fi
 
 A aba **A pagar** reúne todas as **saídas em aberto** do seu negócio: fornecedores, aluguel, impostos, salários, boletos e qualquer outra despesa que ainda não foi paga.
 
-![Aba A pagar](https://img.dudit.com.br/static/screens/Financeiro_Apagar.png)
+![Aba A pagar](/images/screens/Financeiro_Apagar.png)
 Legenda: Despesas em aberto com total pendente, vencido e concluído.
 
 ## O que você vê
@@ -5741,7 +5741,7 @@ Não. Pedidos do marketplace integrados entram automaticamente no Financeiro.
 
 Ao clicar em um lançamento na lista, abre a **tela de detalhes** com todas as informações da transação e o histórico de movimentações dela.
 
-![Detalhes de uma transação](https://img.dudit.com.br/static/screens/Financeiro_DetalheTransacao.png)
+![Detalhes de uma transação](/images/screens/Financeiro_DetalheTransacao.png)
 Legenda: Detalhes do lançamento com dados gerais, forma de pagamento e histórico.
 
 ## O que você encontra
@@ -6105,7 +6105,7 @@ Sim, para planilha, respeitando a visão e os filtros atuais.
 
 Os **cupons de desconto** são códigos que seu cliente usa para ganhar um benefício na compra - percentual, valor fixo ou frete grátis. Você cria o cupom no ERP, define as regras, e ele pode ser usado no balcão (PDV), nas vendas e também na sua vitrine online.
 
-![Tela principal de Cupons](https://img.dudit.com.br/static/screens/Cupons_VisaoGeral.png)
+![Tela principal de Cupons](/images/screens/Cupons_VisaoGeral.png)
 Legenda: Lista de cupons com abas de status, busca, filtros e ações rápidas.
 
 ## O que você encontra no módulo
@@ -6483,7 +6483,7 @@ Sim. No detalhe do cupom há o contador de usos realizados, e no Relatório de M
 
 **Campanhas e Promoções** aplicam descontos e benefícios de forma **automática** nas suas vendas - sem depender de código digitado. Você cria uma **campanha** (o período e o público) e adiciona **promoções** (as regras de desconto, brinde ou Leve X Pague Y) a ela.
 
-![Tela principal de Campanhas e Promoções](https://img.dudit.com.br/static/screens/Campanhas_VisaoGeral.png)
+![Tela principal de Campanhas e Promoções](/images/screens/Campanhas_VisaoGeral.png)
 Legenda: Lista de campanhas com status, vigência e a primeira regra de cada uma.
 
 ## Estrutura: campanha + promoção
@@ -6937,7 +6937,7 @@ Ela não é ativada e o sistema mostra o motivo.
 
 **Vídeos da Comunidade** são vídeos curtos (de 10 a 60 segundos) que você publica vinculados a um **produto, serviço ou coleção**. Eles aparecem em um carrossel na página **Explorar** da vitrine, e quem assiste pode tocar no item para ver a página dele.
 
-![Tela de Vídeos da Comunidade](https://img.dudit.com.br/static/screens/Videos_VisaoGeral.png)
+![Tela de Vídeos da Comunidade](/images/screens/Videos_VisaoGeral.png)
 Legenda: Lista de vídeos com status, visualizações, cliques e data de publicação.
 
 ## O que você encontra no módulo
@@ -7205,7 +7205,7 @@ Sim. Somente vídeos **aprovados** são exibidos na vitrine.
 
 O **Relatório de Marketing** resume o desempenho das suas ações de divulgação: quanto você faturou, de qual canal vieram as vendas, quais cupons foram mais usados e quantas campanhas estão ativas.
 
-![Relatório de Marketing](https://img.dudit.com.br/static/screens/Relatorio_Marketing.png)
+![Relatório de Marketing](/images/screens/Relatorio_Marketing.png)
 Legenda: Painel com indicadores de faturamento, canal de origem, cupons e campanhas.
 
 ## Indicadores

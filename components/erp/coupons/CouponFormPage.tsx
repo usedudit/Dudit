@@ -126,7 +126,7 @@ function PagedLinkedItems<T extends { id: string }>({
 }
 
 const ITEMS_PER_PAGE = 5
-const PLACEHOLDER_IMAGE = "https://Img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER_IMAGE = "/images/Placeholder.png"
 
 function LinkedItemRow({
     name,

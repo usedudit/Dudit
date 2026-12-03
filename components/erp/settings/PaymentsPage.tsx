@@ -193,7 +193,7 @@ export function PaymentsPage({
                         <div className="flex flex-col items-center justify-center text-center min-h-[400px] px-4">
                             <IconPlaceholder
                                 placeholderType="image"
-                                imageSrc="https://img.dudit.com.br/static/mascots/PlanoVender.png"
+                                imageSrc="/images/mascots/PlanoVender.png"
                                 imageAlt="Recurso bloqueado"
                                 title="Formas de Pagamento"
                                 subtitle="Configure os métodos de pagamento aceitos no seu negócio. Disponível nos planos Crescer e Escalar."

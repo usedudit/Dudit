@@ -119,7 +119,7 @@ function normalizePlan(item: any) {
         ...rawPartner,
         store_name: rawStore?.name,
         slug: rawStore?.slug,
-        store_avatar: storeImage || "https://img.dudit.com.br/static/Placeholder.png",
+        store_avatar: storeImage || "/images/Placeholder.png",
         store_image_url: storeImage,
         city: storeAddr?.city || null,
         state: storeAddr?.state || null,
@@ -166,7 +166,7 @@ function normalizePlan(item: any) {
     // Prioriza a imagem principal cadastrada no próprio plano recorrente; fallback para o primeiro item (produto/serviço) ou logo da loja
     const ownImages = (Array.isArray(item.images) ? item.images : [])
         .filter((img: any): img is string => typeof img === "string" && img.trim().length > 0)
-    const fallbackImage = firstImage || rawStore?.logo_url || "https://img.dudit.com.br/static/Placeholder.png"
+    const fallbackImage = firstImage || rawStore?.logo_url || "/images/Placeholder.png"
     const finalImages = ownImages.length > 0 ? ownImages : [fallbackImage]
 
     const planRep = Number(rawStore?.marketplace_reputation || 0)
@@ -953,7 +953,7 @@ async function hydrateMarketplaceSearchHits(
                 description: item.description,
                 logo_url: storeImage,
                 banner_url: item.banner_url,
-                images: [item.banner_url || storeImage || "https://img.dudit.com.br/static/Placeholder.png"],
+                images: [item.banner_url || storeImage || "/images/Placeholder.png"],
                 rating: item.rating,
                 itemType: "loja",
                 category: item.partners?.category?.parent?.name || item.partners?.category?.name || "Loja Parceira",
@@ -969,7 +969,7 @@ async function hydrateMarketplaceSearchHits(
                     store_name: storeName,
                     slug: item.slug,
                     store_image_url: storeImage,
-                    store_avatar: storeImage || "https://img.dudit.com.br/static/Placeholder.png",
+                    store_avatar: storeImage || "/images/Placeholder.png",
                     banner_url: item.banner_url || null,
                     latitude: storeAddr?.latitude || null,
                     longitude: storeAddr?.longitude || null,
@@ -1013,7 +1013,7 @@ async function hydrateMarketplaceSearchHits(
             store_name: storeName,
             slug: rawStore?.slug,
             store_image_url: storeImage,
-            store_avatar: storeImage || "https://img.dudit.com.br/static/Placeholder.png",
+            store_avatar: storeImage || "/images/Placeholder.png",
             latitude: storeLat,
             longitude: storeLng,
             city: storeCity,
@@ -1450,7 +1450,7 @@ async function searchMarketplaceByCity(
             description: item.description,
             logo_url: storeImage,
             banner_url: item.banner_url,
-            images: [item.banner_url || storeImage || "https://img.dudit.com.br/static/Placeholder.png"],
+            images: [item.banner_url || storeImage || "/images/Placeholder.png"],
             rating: item.rating || 0,
             itemType: 'loja',
             category: categoryName,
@@ -1466,7 +1466,7 @@ async function searchMarketplaceByCity(
                 store_name: storeName,
                 slug: item.slug,
                 store_image_url: storeImage,
-                store_avatar: storeImage || "https://img.dudit.com.br/static/Placeholder.png",
+                store_avatar: storeImage || "/images/Placeholder.png",
                 banner_url: item.banner_url || null,
                 latitude: storeLat,
                 longitude: storeLng,
@@ -1501,7 +1501,7 @@ async function searchMarketplaceByCity(
             store_name: storeName,
             slug: rawStore?.slug,
             store_image_url: storeImage,
-            store_avatar: storeImage || "https://img.dudit.com.br/static/Placeholder.png",
+            store_avatar: storeImage || "/images/Placeholder.png",
             latitude: storeLat,
             longitude: storeLng,
             city: storeCity,
@@ -1551,7 +1551,7 @@ async function searchMarketplaceByCity(
             store_name: storeName,
             slug: rawStore?.slug,
             store_image_url: storeImage,
-            store_avatar: storeImage || "https://img.dudit.com.br/static/Placeholder.png",
+            store_avatar: storeImage || "/images/Placeholder.png",
             latitude: storeLat,
             longitude: storeLng,
             city: storeCity,

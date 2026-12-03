@@ -55,7 +55,7 @@ export default function Error({
                 <div className="w-full h-[68px] flex items-center justify-center max-w-[1400px] px-2 mx-auto gap-4">
                     <a href="/" className="cursor-pointer shrink-0 z-[110] pt-1">
                         <img
-                            src="https://img.dudit.com.br/static/Logo.png"
+                            src="/images/Logo.png"
                             alt="Dudit"
                             width={140}
                             height={40}
@@ -69,7 +69,7 @@ export default function Error({
             <main className="flex-1 flex flex-col items-center justify-center p-4 md:p-8 mt-20 md:mt-32">
                 <div className="max-w-2xl w-full flex flex-col items-center">
                     <img
-                        src="https://img.dudit.com.br/static/mascots/Ops.png"
+                        src="/images/mascots/Ops.png"
                         alt="Erro"
                         loading="lazy"
                         className="w-72 h-72 mb-4 object-contain"

@@ -368,7 +368,7 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
 
     const getItemImage = (item: any) => {
         if ((item.item_type || "product") !== "product") {
-            return "https://img.dudit.com.br/static/Placeholder.png"
+            return "/images/Placeholder.png"
         }
         if (item.variant_id && item.product_variants?.variant_options) {
             const opts = typeof item.product_variants.variant_options === "string"
@@ -376,7 +376,7 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                 : item.product_variants.variant_options
             if (opts?.image) return getImageUrl(opts.image)
         }
-        return getImageUrl(item.products.images?.[0]) || "https://img.dudit.com.br/static/Placeholder.png"
+        return getImageUrl(item.products.images?.[0]) || "/images/Placeholder.png"
     }
 
     const getItemName = (item: any) => {
@@ -451,7 +451,7 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
             ? (() => { try { return JSON.parse(alt.variant_options) } catch { return null } })()
             : alt?.variant_options
         if (opts?.image) return getImageUrl(opts.image)
-        return getImageUrl(item?.products?.images?.[0]) || "https://img.dudit.com.br/static/Placeholder.png"
+        return getImageUrl(item?.products?.images?.[0]) || "/images/Placeholder.png"
     }
 
     // Resolve optimistic overrides per item
@@ -1348,7 +1348,7 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                     <div className="text-center flex flex-col items-center justify-center">
                         <IconPlaceholder
                             placeholderType="image"
-                            imageSrc="https://img.dudit.com.br/static/mascots/SacolaVazia.png"
+                            imageSrc="/images/mascots/SacolaVazia.png"
                             imageAlt="Sacola vazia"
                             title="Sua sacola está leve até demais"
                             subtitle="O Dino está pronto para carregar seus achados. Explore o catálogo e dê um peso pra essa sacola!"
@@ -1399,7 +1399,7 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                                                         </div>
                                                         <div className="flex items-center gap-2">
                                                             <img
-                                                                src={getImageUrl(sellerImage) || "https://img.dudit.com.br/static/Placeholder.png"}
+                                                                src={getImageUrl(sellerImage) || "/images/Placeholder.png"}
                                                                 alt={sellerName}
                                                                 className="bg-white border border-brand-border dark:border-dark-border w-6 h-6 rounded-full object-cover"
                                                                 onClick={e => { e.stopPropagation(); router.push(getStoreUrl(storeObj)) }}
@@ -2197,7 +2197,7 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                 <div className="flex flex-col items-center text-center p-4">
                     <IconPlaceholder
                         placeholderType="image"
-                        imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                        imageSrc="/images/mascots/Ops.png"
                         imageAlt="Ops"
                         title="Ops! Algo deu errado por aqui"
                         subtitle="Algo inesperado aconteceu. Tente novamente em alguns instantes."

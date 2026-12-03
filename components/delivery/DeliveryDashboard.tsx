@@ -321,7 +321,7 @@ export default function DeliveryDashboard({ dashboard, deliveries = [] }: Delive
                         <div className="py-12">
                             <IconPlaceholder
                                 placeholderType="image"
-                                imageSrc="https://img.dudit.com.br/static/mascots/Logistica.png"
+                                imageSrc="/images/mascots/Entregas.png"
                                 imageAlt="Sem entregas recentes"
                                 title="Nenhuma entrega atribuída"
                                 subtitle="Assim que novos pedidos forem designados a você, eles aparecerão aqui."

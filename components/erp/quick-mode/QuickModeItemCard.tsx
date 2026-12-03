@@ -28,7 +28,7 @@ const QuickModeItemCard = ({
 }: QuickModeItemCardProps) => {
 
     const hasImage = item.images && item.images.length > 0 && item.images[0] && item.images[0].trim() !== ''
-    const imageUrl = hasImage ? getR2ImageUrl(item.images[0]) : "https://img.dudit.com.br/static/Placeholder.png"
+    const imageUrl = hasImage ? getR2ImageUrl(item.images[0]) : "/images/Placeholder.png"
 
     const formatCurrency = (value: number) => {
         return new Intl.NumberFormat("pt-BR", {

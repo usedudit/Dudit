@@ -6,7 +6,7 @@ export function DeliveryAccessDenied({ userEmail }: { userEmail?: string }) {
             <div className="flex flex-col items-center">
                 <IconPlaceholder
                     placeholderType="image"
-                    imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                    imageSrc="/images/mascots/Ops.png"
                     imageAlt="Acesso Restrito"
                     title="Acesso Restrito ao Portal do Entregador"
                     subtitle={

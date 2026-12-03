@@ -926,7 +926,7 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
     const store = Array.isArray(order.stores) ? order.stores[0] : order.stores
     const storeImage = store?.logo_url
         ? getR2ImageUrl(store.logo_url)
-        : "https://img.dudit.com.br/static/Placeholder.png";
+        : "/images/Placeholder.png";
 
     const isDelivery = order.delivery_type === "delivery";
     const sellerName = store?.name || "Loja Parceira";
@@ -1237,22 +1237,22 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
         const showMpIcon = Boolean(opts?.isMp) && !isVoucherType;
         if (showMpIcon) {
             icons.push(
-                <img key="mp" src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-5 h-5 object-contain shrink-0" />
+                <img key="mp" src="/images/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-5 h-5 object-contain shrink-0" />
             );
         }
 
         if (isVoucherType) {
             icons.push(
-                <img key="vc" src="https://img.dudit.com.br/static/icons/payments/Voucher.png" alt={methodLabel} className="w-5 h-5 object-contain shrink-0" />
+                <img key="vc" src="/images/icons/payments/Voucher.png" alt={methodLabel} className="w-5 h-5 object-contain shrink-0" />
             );
         } else if (nameLower.includes("pix")) {
-            icons.push(<img key="pix" src="https://img.dudit.com.br/static/icons/payments/Pix.png" alt="Pix" className="w-5 h-5 object-contain shrink-0" />);
+            icons.push(<img key="pix" src="/images/icons/payments/Pix.png" alt="Pix" className="w-5 h-5 object-contain shrink-0" />);
         } else if (nameLower.includes("boleto")) {
-            icons.push(<img key="boleto" src="https://img.dudit.com.br/static/icons/payments/Boleto.png" alt="Boleto" className="w-5 h-5 object-contain shrink-0" />);
+            icons.push(<img key="boleto" src="/images/icons/payments/Boleto.png" alt="Boleto" className="w-5 h-5 object-contain shrink-0" />);
         } else if (nameLower.includes("dinheiro") || nameLower.includes("cash") || nameLower.includes("money") || nameLower.includes("espécie")) {
-            icons.push(<img key="money" src="https://img.dudit.com.br/static/icons/payments/Dinheiro.png" alt="Dinheiro" className="w-5 h-5 object-contain shrink-0" />);
+            icons.push(<img key="money" src="/images/icons/payments/Dinheiro.png" alt="Dinheiro" className="w-5 h-5 object-contain shrink-0" />);
         } else if (nameLower.includes("cartão") || nameLower.includes("cartao") || nameLower.includes("crédito") || nameLower.includes("credito") || nameLower.includes("credit") || nameLower.includes("débito") || nameLower.includes("debito") || nameLower.includes("debit")) {
-            icons.push(<img key="card" src="https://img.dudit.com.br/static/icons/payments/CreditCard.png" alt="Cartão" className="w-5 h-5 object-contain shrink-0" />);
+            icons.push(<img key="card" src="/images/icons/payments/CreditCard.png" alt="Cartão" className="w-5 h-5 object-contain shrink-0" />);
         } else if (!showMpIcon) {
             icons.push(<CreditCardIcon key="default" size={20} className="text-brand-dark dark:text-dark-heading shrink-0" />);
         }
@@ -2267,7 +2267,7 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
                                                     className="flex items-stretch gap-3 cursor-pointer"
                                                 >
                                                     <img
-                                                        src="https://img.dudit.com.br/static/Map.png"
+                                                        src="/images/Map.png"
                                                         alt="Endereço de entrega"
                                                         className="w-10 h-10 object-cover rounded-full shrink-0"
                                                     />
@@ -2284,7 +2284,7 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
                                                     className="flex items-stretch gap-3 cursor-pointer"
                                                 >
                                                     <img
-                                                        src="https://img.dudit.com.br/static/Map.png"
+                                                        src="/images/Map.png"
                                                         alt="Retirada no estabelecimento"
                                                         className="w-10 h-10 object-cover rounded-full shrink-0"
                                                     />
@@ -2323,7 +2323,7 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
                                                         return (
                                                             <div key={`service-fulfillment-${item.id}`} className="flex items-stretch gap-3">
                                                                 <img
-                                                                    src="https://img.dudit.com.br/static/Map.png"
+                                                                    src="/images/Map.png"
                                                                     alt={addressTitle}
                                                                     className="w-10 h-10 object-cover rounded-full shrink-0"
                                                                 />
@@ -2517,7 +2517,7 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
                                                                 {order.delivery_driver.name || "Entregador"}
                                                             </span>
                                                             <Tooltip text="Entregador da Rede Dudit">
-                                                                <img src="https://img.dudit.com.br/static/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0 cursor-help" />
+                                                                <img src="/images/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0 cursor-help" />
                                                             </Tooltip>
                                                         </div>
                                                     }

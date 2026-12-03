@@ -20,7 +20,7 @@ import {
 } from "@/components/marketplace/MySubscriptionDetailPage"
 
 const SUBSCRIPTIONS_PER_PAGE = 10
-const PLACEHOLDER_STORE_IMAGE = "https://img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER_STORE_IMAGE = "/images/Placeholder.png"
 
 interface MySubscriptionsClientProps {
   subscriptions: any[]
@@ -382,7 +382,7 @@ export function MySubscriptionsClient({
                         <div className="text-center flex flex-col items-center justify-center mb-6 py-12 w-full">
                           <IconPlaceholder
                             placeholderType="image"
-                            imageSrc="https://img.dudit.com.br/static/mascots/Assinaturas.png"
+                            imageSrc="/images/mascots/Assinaturas.png"
                             imageAlt="Você ainda não possui assinaturas"
                             title="Você ainda não possui assinaturas"
                             subtitle="Assine um plano recorrente e receba seus itens favoritos a cada ciclo, sem esforço."
@@ -429,7 +429,7 @@ export function MySubscriptionsClient({
                         <div className="text-center flex flex-col items-center justify-center py-12 w-full">
                           <IconPlaceholder
                             placeholderType="image"
-                            imageSrc="https://img.dudit.com.br/static/mascots/ValesCompra.png"
+                            imageSrc="/images/mascots/ValesCompra.png"
                             imageAlt="Nenhum crédito ativo"
                             title="Você não possui créditos"
                             subtitle="Alguns planos liberam créditos de serviços a cada ciclo. Assine um plano para começar a acumular."

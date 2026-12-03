@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import type { Metadata } from "next"
 import { helpCategories, getArticleBySlug, type HelpArticle } from "@/lib/help-data"
 import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld"
+import { absoluteAsset } from "@/lib/assets/static-assets"
 import HelpCenterLayout from "@/components/help/HelpCenterLayout"
 import HelpContent from "@/components/help/HelpContent"
 import HelpHome from "@/components/help/HelpHome"
@@ -203,7 +204,7 @@ export default async function HelpCenterPage({ params }: Props) {
                 "@type": "Organization",
                 name: "Dudit",
                 url: "https://dudit.com.br",
-                logo: "https://img.dudit.com.br/static/Logo.png",
+                logo: absoluteAsset("/images/Logo.png"),
             },
         })
     } else if (article) {
@@ -235,7 +236,7 @@ export default async function HelpCenterPage({ params }: Props) {
                 "@type": "Organization",
                 name: "Dudit",
                 url: "https://dudit.com.br",
-                logo: "https://img.dudit.com.br/static/Logo.png",
+                logo: absoluteAsset("/images/Logo.png"),
             },
             author: {
                 "@type": "Organization",

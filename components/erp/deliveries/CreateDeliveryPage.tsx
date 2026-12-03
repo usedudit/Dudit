@@ -876,7 +876,7 @@ export default function CreateDeliveryPage({
                                                                 {platformDriver && !platformDriver.isPendingAcceptance && (
                                                                     <div className="flex items-center justify-between p-2.5 rounded-xl bg-brand-gray/50 dark:bg-dark-border/20 border border-brand-border dark:border-dark-border">
                                                                         <div className="flex items-center gap-2 min-w-0">
-                                                                            <img src="https://img.dudit.com.br/static/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0" />
+                                                                            <img src="/images/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0" />
                                                                             <span className="text-xs font-bold text-brand-dark dark:text-dark-heading truncate">{platformDriver.fullName}</span>
                                                                         </div>
                                                                         <button
@@ -949,7 +949,7 @@ export default function CreateDeliveryPage({
                                                         {platformDriver && !platformDriver.isPendingAcceptance && (
                                                             <div className="flex items-center justify-between p-2.5 rounded-xl bg-brand-gray/50 dark:bg-dark-border/20 border border-brand-border dark:border-dark-border">
                                                                 <div className="flex items-center gap-2 min-w-0">
-                                                                    <img src="https://img.dudit.com.br/static/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0" />
+                                                                    <img src="/images/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0" />
                                                                     <span className="text-xs font-bold text-brand-dark dark:text-dark-heading truncate">{platformDriver.fullName}</span>
                                                                 </div>
                                                                 <button

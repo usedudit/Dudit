@@ -160,7 +160,7 @@ export const getQuoteWithItemsCached = cache(async (quoteId: string, partnerId: 
                 }
 
                 const mappedItems = (items || []).map((item: any) => {
-                    let resolvedImage = item.products?.images?.[0] || 'https://img.dudit.com.br/static/Placeholder.png';
+                    let resolvedImage = item.products?.images?.[0] || '/images/Placeholder.png';
                     if (item.custom_name && item.products?.product_variants) {
                         const customName = item.custom_name.trim();
                         const productName = item.products.name || "";

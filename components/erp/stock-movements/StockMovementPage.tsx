@@ -514,7 +514,7 @@ const StockMovementPageContent = ({ partnerId, storeId, movements: initialMoveme
                                     >
                                         <IconPlaceholder
                                             placeholderType="image"
-                                            imageSrc={isFiltered ? "https://img.dudit.com.br/static/mascots/NaoEncontrado.png" : "https://img.dudit.com.br/static/mascots/MovimentacaoEstoque.png"}
+                                            imageSrc={isFiltered ? "/images/mascots/NaoEncontrado.png" : "/images/mascots/MovimentacaoEstoque.png"}
                                             imageAlt="Sem movimentações"
                                             title={isFiltered ? "Nenhuma movimentação encontrada" : "Sem movimentações"}
                                             subtitle={isFiltered ? "Tente ajustar seus filtros ou termos de busca." : "Sua história de movimentações aparecerá aqui."}

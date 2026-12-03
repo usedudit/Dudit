@@ -19,7 +19,7 @@ const HOME_NAV_ITEMS: NavItem[] = [
     {
         name: "Produtos",
         href: (city: string) => `/explorar/${city}?type=produtos`,
-        icon_url: "https://img.dudit.com.br/static/categories/products/Tecnologia-e-eletronicos.png",
+        icon_url: "/images/categories/products/Tecnologia-e-eletronicos.png",
         fallbackIcon: "bag",
     },
     {

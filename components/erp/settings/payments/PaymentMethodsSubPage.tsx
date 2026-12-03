@@ -418,7 +418,7 @@ export function PaymentMethodsSubPage({ partner, paymentMethods, handleBack, onE
         ? {
             title: "Você ainda não cadastrou formas de pagamento",
             subtitle: "Adicione Pix, dinheiro ou cartões para configurar como sua loja recebe.",
-            imageSrc: "https://img.dudit.com.br/static/mascots/Aguarde.png",
+            imageSrc: "/images/mascots/Aguarde.png",
             buttonText: "Adicionar primeiro método",
             onClick: () => {
                 onCreate?.()
@@ -427,7 +427,7 @@ export function PaymentMethodsSubPage({ partner, paymentMethods, handleBack, onE
         : {
             title: "Nenhum método encontrado",
             subtitle: "Tente ajustar os filtros ou buscar por outro termo.",
-            imageSrc: "https://img.dudit.com.br/static/mascots/NaoEncontrado.png",
+            imageSrc: "/images/mascots/NaoEncontrado.png",
             buttonText: "Limpar filtros",
             onClick: () => {
                 setSearch("")
@@ -573,7 +573,7 @@ export function PaymentMethodsSubPage({ partner, paymentMethods, handleBack, onE
                         <div className="flex flex-col items-center justify-center text-center min-h-[400px] px-4">
                             <IconPlaceholder
                                 placeholderType="image"
-                                imageSrc="https://img.dudit.com.br/static/mascots/PlanoVender.png"
+                                imageSrc="/images/mascots/PlanoVender.png"
                                 imageAlt="Recurso bloqueado"
                                 title="Formas de Pagamento"
                                 subtitle="Configure os métodos de pagamento aceitos no seu negócio. Disponível nos planos Crescer e Escalar."

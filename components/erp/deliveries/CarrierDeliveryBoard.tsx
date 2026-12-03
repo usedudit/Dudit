@@ -47,7 +47,7 @@ export default function CarrierDeliveryBoard({ shipments, isLoading = false, int
     return (
       <IconPlaceholder
         placeholderType="image"
-        imageSrc="https://img.dudit.com.br/static/mascots/Entregas.png"
+        imageSrc="/images/mascots/Entregas.png"
         imageAlt="Sem envios"
         title={
           isLoading

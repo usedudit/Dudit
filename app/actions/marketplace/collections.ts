@@ -438,7 +438,7 @@ export async function getCollectionItems(collectionId: string, storeId?: string)
           slug: rawStore?.slug || null,
           store_name: storeName,
           store_image_url: storeImage,
-          store_avatar: storeImage || "https://img.dudit.com.br/static/Placeholder.png",
+          store_avatar: storeImage || "/images/Placeholder.png",
           city: storeCity,
           state: storeState,
         }
@@ -491,7 +491,7 @@ export async function getCollectionItems(collectionId: string, storeId?: string)
           slug: rawStore?.slug || null,
           store_name: storeName,
           store_image_url: storeImage,
-          store_avatar: storeImage || "https://img.dudit.com.br/static/Placeholder.png",
+          store_avatar: storeImage || "/images/Placeholder.png",
           city: storeCity,
           state: storeState,
         }

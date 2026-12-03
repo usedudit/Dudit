@@ -85,7 +85,7 @@ const VariationRow = React.memo(({ item, isSelected, isEditing, onSelect, onTogg
                 <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-brand-gray dark:bg-dark-border shrink-0 flex items-center justify-center border border-brand-border dark:border-dark-border">
                         <img
-                            src={getR2ImageUrl(item.variant_options?.image || item.image) || "https://img.dudit.com.br/static/Placeholder.png"}
+                            src={getR2ImageUrl(item.variant_options?.image || item.image) || "/images/Placeholder.png"}
                             alt="Variant"
                             className="w-full h-full object-cover rounded-full"
                             loading="lazy"
@@ -150,7 +150,7 @@ const VariationMobileItem = React.memo(({ item, isSelected, isEditing, onSelect,
                 {/* Imagem */}
                 <div className="w-16 h-16 rounded-full bg-brand-gray dark:bg-dark-border border border-brand-border dark:border-dark-border shrink-0 overflow-hidden">
                     <img
-                        src={getR2ImageUrl(item.variant_options?.image || item.image) || "https://img.dudit.com.br/static/Placeholder.png"}
+                        src={getR2ImageUrl(item.variant_options?.image || item.image) || "/images/Placeholder.png"}
                         alt={item.name}
                         className="w-full h-full object-cover"
                     />

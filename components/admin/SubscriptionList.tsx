@@ -302,7 +302,7 @@ export default function SubscriptionList({ initialData, initialStats }: Subscrip
                             <FadeIn key="empty" className="w-full h-full flex items-center justify-center min-h-[400px]">
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/SemPedidos.png"
+                                    imageSrc="/images/mascots/SemPedidos.png"
                                     imageAlt="Nenhuma assinatura"
                                     title="Nenhuma assinatura encontrada"
                                     subtitle={statusTab !== "all" || debouncedSearch.trim().length > 0 || isDatePeriodFilterActive(filters.datePeriod)

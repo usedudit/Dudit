@@ -40,7 +40,7 @@ export const ADDON_REGISTRY: Record<AddonSlug, AddonDefinition> = {
     fullDescription:
       "Quando um cliente adiciona produtos na sacola mas não conclui a compra em até 4 horas, o robô da Dudit envia uma notificação personalizada relembrando os itens e facilitando a finalização em 1 clique.",
     price: 4.99,
-    imageSrc: "https://img.dudit.com.br/static/addons/RecoverCart.png",
+    imageSrc: "/images/addons/RecoverCart.png",
     category: "vendas",
     features: [
       "Detecção automática de sacolas paradas após 4 horas",
@@ -62,7 +62,7 @@ export const ADDON_REGISTRY: Record<AddonSlug, AddonDefinition> = {
     fullDescription:
       "Exiba um produto complementar com 1 clique de adição no momento em que o cliente já está com a carteira na mão pronto para pagar na sua vitrine.",
     price: 4.99,
-    imageSrc: "https://img.dudit.com.br/static/addons/OrderBump.png",
+    imageSrc: "/images/addons/OrderBump.png",
     category: "vendas",
     features: [
       "Oferta nativa e discreta no checkout da sua vitrine",
@@ -84,7 +84,7 @@ export const ADDON_REGISTRY: Record<AddonSlug, AddonDefinition> = {
     fullDescription:
       "Defina o intervalo recomendado de retorno para cada serviço (ex: corte de cabelo a cada 30 dias, limpeza de pele a cada 45 dias, revisão veicular a cada 6 meses). O sistema avisa o cliente no momento exato de agendar de novo.",
     price: 4.99,
-    imageSrc: "https://img.dudit.com.br/static/addons/OrderBump.png",
+    imageSrc: "/images/addons/OrderBump.png",
     category: "retencao",
     features: [
       "Gatilho baseado no intervalo configurado em cada serviço",
@@ -106,7 +106,7 @@ export const ADDON_REGISTRY: Record<AddonSlug, AddonDefinition> = {
     fullDescription:
       "Surpreenda seu cliente no dia mais especial do ano dele! O sistema identifica aniversariantes do dia e gera um cupom promocional para ele comemorar comprando de você.",
     price: 4.99,
-    imageSrc: "https://img.dudit.com.br/static/addons/OrderBump.png",
+    imageSrc: "/images/addons/OrderBump.png",
     category: "fidelizacao",
     features: [
       "Identificação automática pela data de nascimento cadastrada",

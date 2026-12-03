@@ -1,0 +1,956 @@
+[
+  {
+    "key": "static/addons/OrderBump.png",
+    "localPath": "/images/addons/OrderBump.png",
+    "bytes": 15493,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/addons/RecoverCart.png",
+    "localPath": "/images/addons/RecoverCart.png",
+    "bytes": 14472,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/Banner-1.png",
+    "localPath": "/images/banners/Banner-1.png",
+    "bytes": 106084,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/Banner-2.png",
+    "localPath": "/images/banners/Banner-2.png",
+    "bytes": 93774,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/BannerAlimentacao.png",
+    "localPath": "/images/banners/BannerAlimentacao.png",
+    "bytes": 469320,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/BannerProdutos.png",
+    "localPath": "/images/banners/BannerProdutos.png",
+    "bytes": 538758,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/BannerServicos.png",
+    "localPath": "/images/banners/BannerServicos.png",
+    "bytes": 382040,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/default/Blue.png",
+    "localPath": "/images/banners/default/Blue.png",
+    "bytes": 10334,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/default/Gray.png",
+    "localPath": "/images/banners/default/Gray.png",
+    "bytes": 8355,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/default/Green.png",
+    "localPath": "/images/banners/default/Green.png",
+    "bytes": 11794,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/default/Orange.png",
+    "localPath": "/images/banners/default/Orange.png",
+    "bytes": 11026,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/default/Pink.png",
+    "localPath": "/images/banners/default/Pink.png",
+    "bytes": 9662,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/default/Purple.png",
+    "localPath": "/images/banners/default/Purple.png",
+    "bytes": 10187,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/default/Red.png",
+    "localPath": "/images/banners/default/Red.png",
+    "bytes": 11402,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/default/Yellow.png",
+    "localPath": "/images/banners/default/Yellow.png",
+    "bytes": 11768,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/LogoTiny.svg",
+    "localPath": "/images/banners/LogoTiny.svg",
+    "bytes": 3207,
+    "contentType": "image/svg+xml"
+  },
+  {
+    "key": "static/banners/MercadoPago.png",
+    "localPath": "/images/banners/MercadoPago.png",
+    "bytes": 35745,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/WavesPattern.png",
+    "localPath": "/images/banners/WavesPattern.png",
+    "bytes": 15385,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/banners/WhatsappLogo.png",
+    "localPath": "/images/banners/WhatsappLogo.png",
+    "bytes": 76077,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/blog/banners/1bc358bc-f9ff-45a0-9ded-971665c154d6.webp",
+    "localPath": "/images/blog/banners/1bc358bc-f9ff-45a0-9ded-971665c154d6.webp",
+    "bytes": 38098,
+    "contentType": "image/webp"
+  },
+  {
+    "key": "static/blog/banners/4a1b27df-b6cf-42e9-b1f9-95f186ea9b76.webp",
+    "localPath": "/images/blog/banners/4a1b27df-b6cf-42e9-b1f9-95f186ea9b76.webp",
+    "bytes": 17446,
+    "contentType": "image/webp"
+  },
+  {
+    "key": "static/blog/banners/7d422cb3-1803-46fa-8495-85c1f6866051.webp",
+    "localPath": "/images/blog/banners/7d422cb3-1803-46fa-8495-85c1f6866051.webp",
+    "bytes": 25682,
+    "contentType": "image/webp"
+  },
+  {
+    "key": "static/Capacate.png",
+    "localPath": "/images/Capacate.png",
+    "bytes": 7182,
+    "contentType": null
+  },
+  {
+    "key": "static/categories/Alimentacao.png",
+    "localPath": "/images/categories/Alimentacao.png",
+    "bytes": 767492,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/Outros.png",
+    "localPath": "/images/categories/Outros.png",
+    "bytes": 9178,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/products/Agro-e-jardim.png",
+    "localPath": "/images/categories/products/Agro-e-jardim.png",
+    "bytes": 823337,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/products/Alimentacao.png",
+    "localPath": "/images/categories/products/Alimentacao.png",
+    "bytes": 767492,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/products/Auto-e-moto.png",
+    "localPath": "/images/categories/products/Auto-e-moto.png",
+    "bytes": 718053,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/products/Casa-e-utilidades.png",
+    "localPath": "/images/categories/products/Casa-e-utilidades.png",
+    "bytes": 707235,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/products/Construcao-e-ferramentas.png",
+    "localPath": "/images/categories/products/Construcao-e-ferramentas.png",
+    "bytes": 665166,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/products/Infantil-e-brinquedos.png",
+    "localPath": "/images/categories/products/Infantil-e-brinquedos.png",
+    "bytes": 790896,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/products/Moda-e-beleza.png",
+    "localPath": "/images/categories/products/Moda-e-beleza.png",
+    "bytes": 677410,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/products/Pets.png",
+    "localPath": "/images/categories/products/Pets.png",
+    "bytes": 478554,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/products/Saude-e-bem-estar.png",
+    "localPath": "/images/categories/products/Saude-e-bem-estar.png",
+    "bytes": 692862,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/products/Tecnologia-e-eletronicos.png",
+    "localPath": "/images/categories/products/Tecnologia-e-eletronicos.png",
+    "bytes": 810257,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/Produtos.png",
+    "localPath": "/images/categories/Produtos.png",
+    "bytes": 829138,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/services/Assitencia-tecnica.png",
+    "localPath": "/images/categories/services/Assitencia-tecnica.png",
+    "bytes": 855910,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/services/Aulas-e-treinamentos.png",
+    "localPath": "/images/categories/services/Aulas-e-treinamentos.png",
+    "bytes": 1004425,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/services/Automotivo.png",
+    "localPath": "/images/categories/services/Automotivo.png",
+    "bytes": 718053,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/services/Beleza-e-estetica.png",
+    "localPath": "/images/categories/services/Beleza-e-estetica.png",
+    "bytes": 677410,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/services/Eventos-e-festas.png",
+    "localPath": "/images/categories/services/Eventos-e-festas.png",
+    "bytes": 790787,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/services/Profissionais.png",
+    "localPath": "/images/categories/services/Profissionais.png",
+    "bytes": 886953,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/services/Servicos-gerais.png",
+    "localPath": "/images/categories/services/Servicos-gerais.png",
+    "bytes": 808163,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/services/Tecnologia.png",
+    "localPath": "/images/categories/services/Tecnologia.png",
+    "bytes": 810257,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/categories/Servicos.png",
+    "localPath": "/images/categories/Servicos.png",
+    "bytes": 847056,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/Icon.png",
+    "localPath": "/images/Icon.png",
+    "bytes": 1032519,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/brands/Bling.svg",
+    "localPath": "/images/icons/brands/Bling.svg",
+    "bytes": 2491,
+    "contentType": "image/svg+xml"
+  },
+  {
+    "key": "static/icons/brands/Correios.png",
+    "localPath": "/images/icons/brands/Correios.png",
+    "bytes": 163004,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/brands/J&T.png",
+    "localPath": "/images/icons/brands/J&T.png",
+    "bytes": 5110,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/brands/Jadlog.png",
+    "localPath": "/images/icons/brands/Jadlog.png",
+    "bytes": 105576,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/brands/Loggi.png",
+    "localPath": "/images/icons/brands/Loggi.png",
+    "bytes": 91192,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/brands/Superfrete.png",
+    "localPath": "/images/icons/brands/Superfrete.png",
+    "bytes": 18213,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/brands/SuperfreteLogo.png",
+    "localPath": "/images/icons/brands/SuperfreteLogo.png",
+    "bytes": 30613,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/brands/TinyIcon.svg",
+    "localPath": "/images/icons/brands/TinyIcon.svg",
+    "bytes": 777,
+    "contentType": "image/svg+xml"
+  },
+  {
+    "key": "static/icons/Facebook.svg",
+    "localPath": "/images/icons/Facebook.svg",
+    "bytes": 635,
+    "contentType": "image/svg+xml"
+  },
+  {
+    "key": "static/icons/Instagram.svg",
+    "localPath": "/images/icons/Instagram.svg",
+    "bytes": 705,
+    "contentType": "image/svg+xml"
+  },
+  {
+    "key": "static/icons/Pagamento.png",
+    "localPath": "/images/icons/Pagamento.png",
+    "bytes": 213368,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/Amex.png",
+    "localPath": "/images/icons/payments/Amex.png",
+    "bytes": 10389,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/Boleto.png",
+    "localPath": "/images/icons/payments/Boleto.png",
+    "bytes": 6028,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/CreditCard.png",
+    "localPath": "/images/icons/payments/CreditCard.png",
+    "bytes": 40450,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/DebitCard.png",
+    "localPath": "/images/icons/payments/DebitCard.png",
+    "bytes": 40450,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/Diners.png",
+    "localPath": "/images/icons/payments/Diners.png",
+    "bytes": 10985,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/Dinheiro.png",
+    "localPath": "/images/icons/payments/Dinheiro.png",
+    "bytes": 1555,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/Discover.png",
+    "localPath": "/images/icons/payments/Discover.png",
+    "bytes": 6534,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/Elo.png",
+    "localPath": "/images/icons/payments/Elo.png",
+    "bytes": 6743,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/Hipercard.png",
+    "localPath": "/images/icons/payments/Hipercard.png",
+    "bytes": 5861,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/JCB.png",
+    "localPath": "/images/icons/payments/JCB.png",
+    "bytes": 10337,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/Mastercard.png",
+    "localPath": "/images/icons/payments/Mastercard.png",
+    "bytes": 4279,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/MercadoPago.png",
+    "localPath": "/images/icons/payments/MercadoPago.png",
+    "bytes": 35901,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/Pix.png",
+    "localPath": "/images/icons/payments/Pix.png",
+    "bytes": 10906,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/PixCard.png",
+    "localPath": "/images/icons/payments/PixCard.png",
+    "bytes": 5963,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/Visa.png",
+    "localPath": "/images/icons/payments/Visa.png",
+    "bytes": 6332,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/payments/Voucher.png",
+    "localPath": "/images/icons/payments/Voucher.png",
+    "bytes": 30294,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/StarEscalar.png",
+    "localPath": "/images/icons/StarEscalar.png",
+    "bytes": 2594,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/StarVender.png",
+    "localPath": "/images/icons/StarVender.png",
+    "bytes": 2594,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/icons/Tiktok.svg",
+    "localPath": "/images/icons/Tiktok.svg",
+    "bytes": 791,
+    "contentType": "image/svg+xml"
+  },
+  {
+    "key": "static/icons/Twitter.svg",
+    "localPath": "/images/icons/Twitter.svg",
+    "bytes": 749,
+    "contentType": "image/svg+xml"
+  },
+  {
+    "key": "static/icons/WhatsApp.png",
+    "localPath": "/images/icons/WhatsApp.png",
+    "bytes": 67644,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/illustrations/CompartilharItem.png",
+    "localPath": "/images/illustrations/CompartilharItem.png",
+    "bytes": 634306,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/illustrations/DenunciarItem.png",
+    "localPath": "/images/illustrations/DenunciarItem.png",
+    "bytes": 487460,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/illustrations/Localizacao.png",
+    "localPath": "/images/illustrations/Localizacao.png",
+    "bytes": 610840,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/illustrations/Pagamento.png",
+    "localPath": "/images/illustrations/Pagamento.png",
+    "bytes": 652562,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/illustrations/Responsabilidade.png",
+    "localPath": "/images/illustrations/Responsabilidade.png",
+    "bytes": 894656,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/Logo.png",
+    "localPath": "/images/Logo.png",
+    "bytes": 15060,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/Map.png",
+    "localPath": "/images/Map.png",
+    "bytes": 150554,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/MapLarge.png",
+    "localPath": "/images/MapLarge.png",
+    "bytes": 378103,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Agendamentos.png",
+    "localPath": "/images/mascots/Agendamentos.png",
+    "bytes": 130301,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Aguarde.png",
+    "localPath": "/images/mascots/Aguarde.png",
+    "bytes": 88418,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Anuncios.png",
+    "localPath": "/images/mascots/Anuncios.png",
+    "bytes": 259166,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Artigos.png",
+    "localPath": "/images/mascots/Artigos.png",
+    "bytes": 265318,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Assinaturas.png",
+    "localPath": "/images/mascots/Assinaturas.png",
+    "bytes": 312407,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Avaliacoes.png",
+    "localPath": "/images/mascots/Avaliacoes.png",
+    "bytes": 235873,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/BemVindo.png",
+    "localPath": "/images/mascots/BemVindo.png",
+    "bytes": 146640,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/CadastrosFinanceiros.png",
+    "localPath": "/images/mascots/CadastrosFinanceiros.png",
+    "bytes": 214794,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/CadastrosProdutos.png",
+    "localPath": "/images/mascots/CadastrosProdutos.png",
+    "bytes": 241641,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/CadastrosServicos.png",
+    "localPath": "/images/mascots/CadastrosServicos.png",
+    "bytes": 220248,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Campanhas.png",
+    "localPath": "/images/mascots/Campanhas.png",
+    "bytes": 314264,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Carousel1.png",
+    "localPath": "/images/mascots/Carousel1.png",
+    "bytes": 313963,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Carousel2.png",
+    "localPath": "/images/mascots/Carousel2.png",
+    "bytes": 260870,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Carousel3.png",
+    "localPath": "/images/mascots/Carousel3.png",
+    "bytes": 300894,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Carousel4.png",
+    "localPath": "/images/mascots/Carousel4.png",
+    "bytes": 298535,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Carousel5.png",
+    "localPath": "/images/mascots/Carousel5.png",
+    "bytes": 325428,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Carousel6.png",
+    "localPath": "/images/mascots/Carousel6.png",
+    "bytes": 368671,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Clientes.png",
+    "localPath": "/images/mascots/Clientes.png",
+    "bytes": 429769,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Convites.png",
+    "localPath": "/images/mascots/Convites.png",
+    "bytes": 259404,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Cupons.png",
+    "localPath": "/images/mascots/Cupons.png",
+    "bytes": 255394,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Devolucoes.png",
+    "localPath": "/images/mascots/Devolucoes.png",
+    "bytes": 169967,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Dino2.png",
+    "localPath": "/images/mascots/Dino2.png",
+    "bytes": 73204,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/DinoPointing.png",
+    "localPath": "/images/mascots/DinoPointing.png",
+    "bytes": 447866,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Entregas.png",
+    "localPath": "/images/mascots/Entregas.png",
+    "bytes": 148261,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Equipe.png",
+    "localPath": "/images/mascots/Equipe.png",
+    "bytes": 303331,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/EsqueceuSenha.png",
+    "localPath": "/images/mascots/EsqueceuSenha.png",
+    "bytes": 112138,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/EstamosChegando.png",
+    "localPath": "/images/mascots/EstamosChegando.png",
+    "bytes": 460061,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Estoque.png",
+    "localPath": "/images/mascots/Estoque.png",
+    "bytes": 132386,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/FaleConosco.png",
+    "localPath": "/images/mascots/FaleConosco.png",
+    "bytes": 249262,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Favoritos.png",
+    "localPath": "/images/mascots/Favoritos.png",
+    "bytes": 231650,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Feedback.png",
+    "localPath": "/images/mascots/Feedback.png",
+    "bytes": 270804,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Filiais.png",
+    "localPath": "/images/mascots/Filiais.png",
+    "bytes": 282430,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Fornecedores.png",
+    "localPath": "/images/mascots/Fornecedores.png",
+    "bytes": 254317,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Funcionarios.png",
+    "localPath": "/images/mascots/Funcionarios.png",
+    "bytes": 114202,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Galeria.png",
+    "localPath": "/images/mascots/Galeria.png",
+    "bytes": 350284,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Gestao.png",
+    "localPath": "/images/mascots/Gestao.png",
+    "bytes": 97227,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/GestaoCompleta.png",
+    "localPath": "/images/mascots/GestaoCompleta.png",
+    "bytes": 285515,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/HappyDino.png",
+    "localPath": "/images/mascots/HappyDino.png",
+    "bytes": 250276,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/MaisUmaVitrine.png",
+    "localPath": "/images/mascots/MaisUmaVitrine.png",
+    "bytes": 371199,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Manutencao.png",
+    "localPath": "/images/mascots/Manutencao.png",
+    "bytes": 215124,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Metas.png",
+    "localPath": "/images/mascots/Metas.png",
+    "bytes": 247258,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/MovimentacaoEstoque.png",
+    "localPath": "/images/mascots/MovimentacaoEstoque.png",
+    "bytes": 277440,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/NaoEncontrado.png",
+    "localPath": "/images/mascots/NaoEncontrado.png",
+    "bytes": 127078,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Notas.png",
+    "localPath": "/images/mascots/Notas.png",
+    "bytes": 226649,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/NotasFiscais.png",
+    "localPath": "/images/mascots/NotasFiscais.png",
+    "bytes": 323588,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Notificacoes.png",
+    "localPath": "/images/mascots/Notificacoes.png",
+    "bytes": 235417,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/OndeVoceEsta.png",
+    "localPath": "/images/mascots/OndeVoceEsta.png",
+    "bytes": 194996,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Ops.png",
+    "localPath": "/images/mascots/Ops.png",
+    "bytes": 444270,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Orcamentos.png",
+    "localPath": "/images/mascots/Orcamentos.png",
+    "bytes": 135263,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/OrdemServico.png",
+    "localPath": "/images/mascots/OrdemServico.png",
+    "bytes": 325476,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Panfleto.png",
+    "localPath": "/images/mascots/Panfleto.png",
+    "bytes": 724709,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/PDV.png",
+    "localPath": "/images/mascots/PDV.png",
+    "bytes": 346911,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/PlanoEscalar.png",
+    "localPath": "/images/mascots/PlanoEscalar.png",
+    "bytes": 244689,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/PlanoVender.png",
+    "localPath": "/images/mascots/PlanoVender.png",
+    "bytes": 235076,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/QRDino.png",
+    "localPath": "/images/mascots/QRDino.png",
+    "bytes": 947911,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/SacolaVazia.png",
+    "localPath": "/images/mascots/SacolaVazia.png",
+    "bytes": 119463,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Segmentos.png",
+    "localPath": "/images/mascots/Segmentos.png",
+    "bytes": 318379,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/SemPedidos.png",
+    "localPath": "/images/mascots/SemPedidos.png",
+    "bytes": 118988,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/SenhaAlterada.png",
+    "localPath": "/images/mascots/SenhaAlterada.png",
+    "bytes": 101347,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Servicos.png",
+    "localPath": "/images/mascots/Servicos.png",
+    "bytes": 279092,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Transacoes.png",
+    "localPath": "/images/mascots/Transacoes.png",
+    "bytes": 249036,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/TudoNoLugar.png",
+    "localPath": "/images/mascots/TudoNoLugar.png",
+    "bytes": 331679,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/ValesCompra.png",
+    "localPath": "/images/mascots/ValesCompra.png",
+    "bytes": 277076,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/mascots/Vendas.png",
+    "localPath": "/images/mascots/Vendas.png",
+    "bytes": 154671,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/Placeholder.png",
+    "localPath": "/images/Placeholder.png",
+    "bytes": 5080,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/Pointer.png",
+    "localPath": "/images/Pointer.png",
+    "bytes": 156364,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/screens/Cadastro.png",
+    "localPath": "/images/screens/Cadastro.png",
+    "bytes": 80254,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/screens/Login.png",
+    "localPath": "/images/screens/Login.png",
+    "bytes": 80653,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/selos/Bronze.png",
+    "localPath": "/images/selos/Bronze.png",
+    "bytes": 11751,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/selos/Diamante.png",
+    "localPath": "/images/selos/Diamante.png",
+    "bytes": 13513,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/selos/Ouro.png",
+    "localPath": "/images/selos/Ouro.png",
+    "bytes": 13040,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/selos/Platina.png",
+    "localPath": "/images/selos/Platina.png",
+    "bytes": 14682,
+    "contentType": "image/png"
+  },
+  {
+    "key": "static/selos/Prata.png",
+    "localPath": "/images/selos/Prata.png",
+    "bytes": 13125,
+    "contentType": "image/png"
+  }
+]

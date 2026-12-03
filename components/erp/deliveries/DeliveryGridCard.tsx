@@ -67,7 +67,7 @@ const DeliveryGridCard = React.memo(({ delivery, onDetails, onEdit, onQuickStatu
             <div className="flex items-center gap-1 min-w-0">
               {isPlatformDriver && (
                 <Tooltip text="Entregador da Rede Dudit">
-                  <img src="https://img.dudit.com.br/static/Icon.png" alt="Dudit" className="w-3 h-3 object-contain shrink-0 cursor-help" />
+                  <img src="/images/Icon.png" alt="Dudit" className="w-3 h-3 object-contain shrink-0 cursor-help" />
                 </Tooltip>
               )}
               <span className="font-medium text-brand-inactive-text dark:text-dark-body truncate">

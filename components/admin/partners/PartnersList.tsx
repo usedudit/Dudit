@@ -506,7 +506,7 @@ export default function PartnersList({ initialData, initialStats }: PartnersList
                             <FadeIn key="empty" className="w-full h-full flex items-center justify-center min-h-[400px]">
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/SemPedidos.png"
+                                    imageSrc="/images/mascots/SemPedidos.png"
                                     imageAlt="Nenhum parceiro"
                                     title={hasActiveQuery ? "Nenhuma loja encontrada" : "Busque lojas e parceiros usando os filtros"}
                                     subtitle={hasActiveQuery ? "Tente ajustar seus filtros de busca." : "Clique em Filtros e Busca para pesquisar por nome da loja, proprietário ou e-mail."}

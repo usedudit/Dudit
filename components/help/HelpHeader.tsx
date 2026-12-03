@@ -180,7 +180,7 @@ export default function HelpHeader({
 
                         <Link href="/" prefetch={false} className="hidden lg:flex items-center gap-2 shrink-0">
                             <img
-                                src="https://img.dudit.com.br/static/Logo.png"
+                                src="/images/Logo.png"
                                 alt="Dudit"
                                 className="h-10 w-auto object-contain"
                             />

@@ -802,7 +802,7 @@ export default function QuotesList({
                                         >
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/Orcamentos.png"
+                                                imageSrc="/images/mascots/Orcamentos.png"
                                                 imageAlt="Buscar orçamentos"
                                                 title="Busque orçamentos usando os filtros"
                                                 subtitle="Clique em Filtros e Busca para pesquisar por número do orçamento, cliente, loja ou status."
@@ -820,7 +820,7 @@ export default function QuotesList({
                                         >
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                                imageSrc="/images/mascots/NaoEncontrado.png"
                                                 imageAlt="Nenhum orçamento encontrado"
                                                 title="Nenhum orçamento encontrado"
                                                 subtitle="Tente ajustar seus filtros ou termos de busca."

@@ -26,7 +26,7 @@ export function ERPResourceGuard({ children }: { children: React.ReactNode }) {
             <div className="flex flex-col items-center">
                 <IconPlaceholder
                     placeholderType="image"
-                    imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                    imageSrc="/images/mascots/Ops.png"
                     imageAlt="Recurso indisponível"
                     title="Recurso indisponível"
                     subtitle="Este recurso está desativado no seu sistema. Fale com o proprietário do negócio para ativá-lo ou ative caso você seja o proprietário."

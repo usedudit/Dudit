@@ -138,7 +138,7 @@ const COLUMNS: { id: string; label: string; align: "left" | "center" | "right"; 
 ]
 
 const BoletoIcon = ({ className }: { className?: string }) => (
-    <img src="https://img.dudit.com.br/static/icons/payments/Boleto.png" alt="Boleto" className={className} />
+    <img src="/images/icons/payments/Boleto.png" alt="Boleto" className={className} />
 )
 
 const getPaymentIcon = (paymentType: string) => {
@@ -2383,7 +2383,7 @@ export default function TransactionsPage({
                             >
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/Transacoes.png"
+                                    imageSrc="/images/mascots/Transacoes.png"
                                     imageAlt="Sem transações"
                                     title="Você ainda não tem transações"
                                     subtitle="As movimentações financeiras vão aparecer aqui assim que forem cadastradas."
@@ -2400,7 +2400,7 @@ export default function TransactionsPage({
                             >
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                    imageSrc="/images/mascots/NaoEncontrado.png"
                                     imageAlt="Nenhuma transação encontrada"
                                     title="Nenhuma transação encontrada"
                                     subtitle="Tente ajustar os filtros ou o termo de busca."

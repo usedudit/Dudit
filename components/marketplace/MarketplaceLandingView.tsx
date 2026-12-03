@@ -119,7 +119,7 @@ export function MarketplaceLandingView({
 
     const valueProps = [
         {
-            image: "https://img.dudit.com.br/static/mascots/Carousel1.png",
+            image: "/images/mascots/Carousel1.png",
             alt: "Venda na Dudit",
             title: "Seu negócio também pode ser encontrado na Dudit",
             description:
@@ -128,7 +128,7 @@ export function MarketplaceLandingView({
             onClick: handleSellerClick,
         },
         {
-            image: "https://img.dudit.com.br/static/mascots/Carousel6.png",
+            image: "/images/mascots/Carousel6.png",
             alt: "Anuncie na Dudit",
             title: "Tem algo para vender ou desapegar?",
             description:
@@ -137,7 +137,7 @@ export function MarketplaceLandingView({
             onClick: handleSellerClick,
         },
         {
-            image: "https://img.dudit.com.br/static/mascots/OndeVoceEsta.png",
+            image: "/images/mascots/OndeVoceEsta.png",
             alt: "Procure na Dudit",
             title: "Precisa de algo? Procura na Dudit.",
             description:
@@ -247,8 +247,8 @@ export function MarketplaceLandingView({
                                 <img
                                     src={
                                         isCityEmpty
-                                            ? "https://img.dudit.com.br/static/mascots/EstamosChegando.png"
-                                            : "https://img.dudit.com.br/static/mascots/OndeVoceEsta.png"
+                                            ? "/images/mascots/EstamosChegando.png"
+                                            : "/images/mascots/OndeVoceEsta.png"
                                     }
                                     alt={isCityEmpty ? "Estamos chegando!" : "Onde você está?"}
                                     className="w-full h-auto object-contain select-none"
@@ -401,7 +401,7 @@ export function MarketplaceLandingView({
                         {/* Dino */}
                         <div className="w-[160px] md:w-[220px] shrink-0 flex items-center justify-center relative z-10">
                             <img
-                                src="https://img.dudit.com.br/static/mascots/Carousel2.png"
+                                src="/images/mascots/Carousel2.png"
                                 alt="Venda na Dudit"
                                 className="w-full h-auto object-contain select-none"
                             />

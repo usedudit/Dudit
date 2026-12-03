@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation"
 import type { Metadata } from "next"
 import { getCachedStoreById } from "@/app/actions/marketplace/stores"
 import { getStoreUrl } from "@/lib/utils/url-generator"
+import { absoluteAsset } from "@/lib/assets/static-assets"
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string; cidadeUf: string; id: string }> }): Promise<Metadata> {
   const { id } = await params
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const addr = store.addresses
   const city = addr?.city || store.city || "Brasil"
   const state = addr?.state || store.state || "BR"
-  const logo = store.logo_url || "https://img.dudit.com.br/static/Logo.png"
+  const logo = store.logo_url || absoluteAsset("/images/Logo.png")
   const url = `https://dudit.com.br${getStoreUrl(store)}`
 
   return {

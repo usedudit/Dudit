@@ -162,7 +162,7 @@ export function CommissionsSubPage({ partnerId, onBack, planGate }: { partnerId:
                         <div className="flex flex-col items-center justify-center text-center min-h-[400px] px-4">
                             <IconPlaceholder
                                 placeholderType="image"
-                                imageSrc="https://img.dudit.com.br/static/mascots/PlanoVender.png"
+                                imageSrc="/images/mascots/PlanoVender.png"
                                 imageAlt="Recurso bloqueado"
                                 title="Comissão"
                                 subtitle="Defina regras de comissão para vendedores e entregadores. Disponível nos planos Crescer e Escalar."
@@ -233,7 +233,7 @@ export function CommissionsSubPage({ partnerId, onBack, planGate }: { partnerId:
                             <div className="flex flex-col items-center justify-center text-center min-h-[300px]">
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/Comissoes.png"
+                                    imageSrc="/images/mascots/Equipe.png"
                                     imageAlt="Sem membros"
                                     title="Nenhuma configuração de comissão"
                                     subtitle="Adicione membros à sua equipe para configurar suas comissões."
@@ -243,7 +243,7 @@ export function CommissionsSubPage({ partnerId, onBack, planGate }: { partnerId:
                             <div className="flex flex-col items-center justify-center text-center min-h-[300px]">
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/Equipe.png"
+                                    imageSrc="/images/mascots/Equipe.png"
                                     imageAlt="Equipe"
                                     title="Sua equipe"
                                     subtitle="Você ainda não adicionou ninguém à sua equipe. Adicione membros para configurar comissões."

@@ -105,7 +105,7 @@ type BookingStep = "info" | "schedule" | "confirm"
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
-const PLACEHOLDER = "https://img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER = "/images/Placeholder.png"
 
 const slideVariants = {
     enter: (dir: number) => ({ x: dir > 0 ? "100%" : "-100%", opacity: 0 }),
@@ -885,18 +885,18 @@ export function ServiceDetailsPageClient({
         const sales = partner.vendas_totais || 0
         const rating = partner.rating || 5.0
         if (sales >= 2000 && rating >= 4.7) {
-            return { name: "Diamante", badge: <img src="https://img.dudit.com.br/static/selos/Diamante.png" alt="Diamante" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Profissional Diamante com excelente histórico de atendimento.", level: 5 }
+            return { name: "Diamante", badge: <img src="/images/selos/Diamante.png" alt="Diamante" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Profissional Diamante com excelente histórico de atendimento.", level: 5 }
         }
         if (sales >= 500 && rating >= 4.5) {
-            return { name: "Platina", badge: <img src="https://img.dudit.com.br/static/selos/Platina.png" alt="Platina" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Profissional Destaque Platina na Dudit.", level: 4 }
+            return { name: "Platina", badge: <img src="/images/selos/Platina.png" alt="Platina" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Profissional Destaque Platina na Dudit.", level: 4 }
         }
         if (sales >= 100 && rating >= 4.3) {
-            return { name: "Ouro", badge: <img src="https://img.dudit.com.br/static/selos/Ouro.png" alt="Ouro" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Profissional com reputação Ouro e ótimo serviço.", level: 3 }
+            return { name: "Ouro", badge: <img src="/images/selos/Ouro.png" alt="Ouro" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Profissional com reputação Ouro e ótimo serviço.", level: 3 }
         }
         if (sales >= 20 && rating >= 4.0) {
-            return { name: "Prata", badge: <img src="https://img.dudit.com.br/static/selos/Prata.png" alt="Prata" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Profissional Prata consistente na plataforma.", level: 2 }
+            return { name: "Prata", badge: <img src="/images/selos/Prata.png" alt="Prata" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Profissional Prata consistente na plataforma.", level: 2 }
         }
-        return { name: "Bronze", badge: <img src="https://img.dudit.com.br/static/selos/Bronze.png" alt="Bronze" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Profissional Bronze iniciando seus serviços na Dudit.", level: 1 }
+        return { name: "Bronze", badge: <img src="/images/selos/Bronze.png" alt="Bronze" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Profissional Bronze iniciando seus serviços na Dudit.", level: 1 }
     }, [partner])
 
     const partnerProfileImageUrl = useMemo(() => {
@@ -1683,7 +1683,7 @@ export function ServiceDetailsPageClient({
                                         <div className="flex items-center justify-between w-full py-4">
                                             <div className="flex items-stretch gap-3">
                                                 <img
-                                                    src="https://img.dudit.com.br/static/Map.png"
+                                                    src="/images/Map.png"
                                                     alt="Endereço de atendimento"
                                                     className="w-10 h-10 object-cover rounded-full shrink-0"
                                                 />
@@ -2029,7 +2029,7 @@ export function ServiceDetailsPageClient({
                     {/* Header with Dual Squares */}
                     <div className="h-[200px] rounded-2xl flex items-end justify-center mb-8 relative overflow-hidden bg-[#eaf7f0]">
                         <img
-                            src="https://img.dudit.com.br/static/illustrations/Pagamento.png"
+                            src="/images/illustrations/Pagamento.png"
                             alt="Pagamento"
                             className="w-64 h-auto object-contain transform translate-y-7"
                         />
@@ -2067,7 +2067,7 @@ export function ServiceDetailsPageClient({
                     {/* Header with Dual Squares */}
                     <div className="h-[200px] rounded-2xl flex items-end justify-center mb-8 relative overflow-hidden bg-[#eaf7f0]">
                         <img
-                            src="https://img.dudit.com.br/static/illustrations/Responsabilidade.png"
+                            src="/images/illustrations/Responsabilidade.png"
                             alt="Responsabilidade"
                             className="w-64 h-auto object-contain transform translate-y-7"
                         />
@@ -2410,27 +2410,25 @@ export function ServiceDetailsPageClient({
                             <div className="lg:hidden mb-6">{BookingPanel}</div>
 
                             {/* Description */}
-                            <FormSection title="Descrição" className="mb-8">
-                                <div className={`relative ${!isDescriptionExpanded ? "max-h-[150px] overflow-hidden" : ""}`}>
-                                    {service.description ? (
+                            {service.description && (
+                                <FormSection title="Descrição" className="mb-8">
+                                    <div className={`relative ${!isDescriptionExpanded ? "max-h-[150px] overflow-hidden" : ""}`}>
                                         <div
                                             className="rich-text-content"
                                             dangerouslySetInnerHTML={{ __html: sanitizeRichText(service.description) }}
                                         />
-                                    ) : (
-                                        <p className="text-sm md:text-[0.9375rem] text-gray-600 dark:text-dark-body leading-relaxed">Sem descrição.</p>
+                                        {!isDescriptionExpanded && service.description.length > 200 && (
+                                            <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-white to-transparent dark:from-gray-900 dark:to-transparent" />
+                                        )}
+                                    </div>
+                                    {service.description.length > 200 && (
+                                        <button onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
+                                            className="flex items-center gap-1 text-brand-green font-bold text-sm mt-3 hover:underline">
+                                            {isDescriptionExpanded ? "Ver menos" : "Ver mais"}
+                                        </button>
                                     )}
-                                    {!isDescriptionExpanded && service.description?.length > 200 && (
-                                        <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-white to-transparent dark:from-gray-900 dark:to-transparent" />
-                                    )}
-                                </div>
-                                {service.description?.length > 200 && (
-                                    <button onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
-                                        className="flex items-center gap-1 text-brand-green font-bold text-sm mt-3 hover:underline">
-                                        {isDescriptionExpanded ? "Ver menos" : "Ver mais"}
-                                    </button>
-                                )}
-                            </FormSection>
+                                </FormSection>
+                            )}
 
                             {/* Detalhes */}
                             {(() => {

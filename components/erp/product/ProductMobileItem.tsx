@@ -40,7 +40,7 @@ const ProductMobileItem = React.memo(
                     {/* Imagem */}
                     <div className="w-20 h-20 rounded-full bg-brand-gray dark:bg-dark-border border border-brand-border dark:border-dark-border shrink-0 overflow-hidden">
                         <img
-                            src={getR2ImageUrl(product.images?.[0], "thumbnail") || "https://img.dudit.com.br/static/Placeholder.png"}
+                            src={getR2ImageUrl(product.images?.[0], "thumbnail") || "/images/Placeholder.png"}
                             alt={product.name}
                             className="w-full h-full object-cover"
                         />

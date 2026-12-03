@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/utils"
 import type { RecurringPlan } from "@/lib/types/recurring"
 import { getRecurringFrequencyLabel, getRecurringBillingModeLabel } from "@/lib/types/recurring"
 
-const PLACEHOLDER_IMAGE = "https://img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER_IMAGE = "/images/Placeholder.png"
 
 interface ColumnDef {
   id: string

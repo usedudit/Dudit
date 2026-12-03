@@ -230,7 +230,7 @@ export function CollectionDetailPage({ collection }: CollectionDetailProps) {
                         ) : error ? (
                             <IconPlaceholder
                                 placeholderType="image"
-                                imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                                imageSrc="/images/mascots/Ops.png"
                                 imageAlt="Erro"
                                 title="Ops! Algo deu errado"
                                 subtitle="Não foi possível carregar a coleção. Tente novamente mais tarde."

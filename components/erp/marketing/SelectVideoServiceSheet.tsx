@@ -116,7 +116,7 @@ export default function SelectVideoServiceSheet({
                             const isSelected = tempSelected === service.id
                             const imageUrl = (service.images?.[0] || service.image)
                                 ? getR2ImageUrl(service.images?.[0] || service.image!, "thumbnail")
-                                : "https://img.dudit.com.br/static/Placeholder.png"
+                                : "/images/Placeholder.png"
 
                             return (
                                 <div

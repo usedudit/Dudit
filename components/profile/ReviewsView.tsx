@@ -197,7 +197,7 @@ export function ReviewsView({ navigate }: ReviewsViewProps) {
                 <div className="flex justify-center py-12">
                     <IconPlaceholder
                         placeholderType="image"
-                        imageSrc="https://img.dudit.com.br/static/mascots/Avaliacoes.png"
+                        imageSrc="/images/mascots/Avaliacoes.png"
                         imageAlt="Nenhuma avaliação enviada"
                         title="Nenhuma avaliação encontrada"
                         subtitle="Você ainda não avaliou nenhum item comprado no marketplace Dudit."

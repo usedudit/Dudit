@@ -71,7 +71,7 @@ const DeliveryListItem = React.memo(({ delivery, columns, onDetails, onEdit, onQ
           <div className="flex items-center gap-1.5 min-w-0">
             {isPlatform && (
               <Tooltip text="Entregador da Rede Dudit">
-                <img src="https://img.dudit.com.br/static/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0 cursor-help" />
+                <img src="/images/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0 cursor-help" />
               </Tooltip>
             )}
             <span className="text-[13px] font-medium text-brand-dark dark:text-dark-heading truncate">

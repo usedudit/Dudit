@@ -513,7 +513,7 @@ export async function getMarketplaceRecurringPlanAction(planId: string) {
       store_name: rawStore?.name,
       store_image_url: rawStore?.logo_url,
       banner_url: rawStore?.banner_url,
-      store_avatar: rawStore?.logo_url || "https://img.dudit.com.br/static/Placeholder.png",
+      store_avatar: rawStore?.logo_url || "/images/Placeholder.png",
       rating: rawStore?.rating ?? rawPartner?.rating ?? 0,
       vendas_totais: rawStore?.vendas_totais ?? rawPartner?.vendas_totais ?? 0,
       // Cidade/estado da LOJA (paridade com produtos/servicos): alimenta a URL
@@ -526,7 +526,7 @@ export async function getMarketplaceRecurringPlanAction(planId: string) {
     } : {}
     const planImages = Array.isArray(data.images) && data.images.length > 0
       ? data.images
-      : (firstImage ? [firstImage] : [partner.store_image_url || "https://img.dudit.com.br/static/Placeholder.png"]);
+      : (firstImage ? [firstImage] : [partner.store_image_url || "/images/Placeholder.png"]);
 
     return {
       ...mapPlanRow(data as Record<string, unknown>),

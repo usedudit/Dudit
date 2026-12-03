@@ -29,7 +29,7 @@ import { useSidebar } from "@/lib/sidebar-context"
 import { normalizeFulfillmentModes } from "@/lib/commerce/capabilities"
 import { ChevronLeftIcon, EditIcon, ThreeDotsIcon } from "@/lib/icons"
 
-const PLACEHOLDER_IMAGE = "https://img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER_IMAGE = "/images/Placeholder.png"
 
 type DetailTab = "general" | "items"
 
@@ -504,7 +504,7 @@ export const PlanDetailPage: React.FC<PlanDetailPageProps> = ({
                       <div className="w-full flex items-center justify-center min-h-[400px]">
                         <IconPlaceholder
                           placeholderType="image"
-                          imageSrc="https://img.dudit.com.br/static/mascots/Assinaturas.png"
+                          imageSrc="/images/mascots/Assinaturas.png"
                           imageAlt="Nenhum item"
                           title="Não há itens no plano"
                           subtitle="Adicione produtos ou serviços a este plano recorrente pela edição do plano."

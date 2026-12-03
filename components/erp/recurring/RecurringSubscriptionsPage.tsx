@@ -1083,7 +1083,7 @@ export default function RecurringSubscriptionsPage({
                       <FadeIn key="empty" className="w-full flex items-center justify-center min-h-[400px]">
                         <IconPlaceholder
                           placeholderType="image"
-                          imageSrc="https://img.dudit.com.br/static/mascots/Assinaturas.png"
+                          imageSrc="/images/mascots/Assinaturas.png"
                           imageAlt="Nenhuma assinatura"
                           title="Nenhuma assinatura"
                           subtitle="Assinaturas criadas a partir dos seus planos recorrentes aparecerão aqui."
@@ -1093,7 +1093,7 @@ export default function RecurringSubscriptionsPage({
                       <FadeIn key="empty-results" className="w-full flex items-center justify-center min-h-[400px]">
                         <IconPlaceholder
                           placeholderType="image"
-                          imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                          imageSrc="/images/mascots/NaoEncontrado.png"
                           imageAlt="Nenhuma assinatura encontrada"
                           title="Nenhuma assinatura encontrada"
                           subtitle="Tente ajustar a busca ou os filtros de status."
@@ -1222,7 +1222,7 @@ export default function RecurringSubscriptionsPage({
                       <FadeIn key="empty" className="w-full flex items-center justify-center min-h-[400px]">
                         <IconPlaceholder
                           placeholderType="image"
-                          imageSrc="https://img.dudit.com.br/static/mascots/SemPedidos.png"
+                          imageSrc="/images/mascots/SemPedidos.png"
                           imageAlt="Nenhum faturamento"
                           title="Nenhum faturamento gerado por assinaturas ainda."
                           subtitle="Os pedidos criados por assinaturas aparecerão aqui."
@@ -1232,7 +1232,7 @@ export default function RecurringSubscriptionsPage({
                       <FadeIn key="empty-results" className="w-full flex items-center justify-center min-h-[400px]">
                         <IconPlaceholder
                           placeholderType="image"
-                          imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                          imageSrc="/images/mascots/NaoEncontrado.png"
                           imageAlt="Nenhum faturamento encontrado"
                           title="Nenhum faturamento encontrado"
                           subtitle="Tente ajustar a busca ou os filtros."
@@ -1356,7 +1356,7 @@ export default function RecurringSubscriptionsPage({
                       <FadeIn key="empty" className="w-full flex items-center justify-center min-h-[400px]">
                         <IconPlaceholder
                           placeholderType="image"
-                          imageSrc="https://img.dudit.com.br/static/mascots/Assinaturas.png"
+                          imageSrc="/images/mascots/Assinaturas.png"
                           imageAlt="Nenhuma demanda prevista"
                           title="Nenhuma demanda de produtos prevista"
                           subtitle="Os produtos necessários para as próximas execuções das suas assinaturas aparecerão aqui."
@@ -1366,7 +1366,7 @@ export default function RecurringSubscriptionsPage({
                       <FadeIn key="empty-results" className="w-full flex items-center justify-center min-h-[400px]">
                         <IconPlaceholder
                           placeholderType="image"
-                          imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                          imageSrc="/images/mascots/NaoEncontrado.png"
                           imageAlt="Nenhum produto encontrado"
                           title="Nenhum produto encontrado"
                           subtitle="Tente ajustar a busca ou o período da previsão."

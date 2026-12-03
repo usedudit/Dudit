@@ -46,12 +46,12 @@ export function anonymizeName(fullName: string): string {
  * Maps an avatar background color to a corresponding default banner URL.
  */
 export function getBannerUrlByColor(colorClass: string): string {
-  if (colorClass.includes("red")) return "https://img.dudit.com.br/static/banners/default/Red.png"
-  if (colorClass.includes("orange")) return "https://img.dudit.com.br/static/banners/default/Orange.png"
-  if (colorClass.includes("yellow")) return "https://img.dudit.com.br/static/banners/default/Yellow.png"
-  if (colorClass.includes("green")) return "https://img.dudit.com.br/static/banners/default/Green.png"
-  if (colorClass.includes("blue")) return "https://img.dudit.com.br/static/banners/default/Blue.png"
-  if (colorClass.includes("indigo") || colorClass.includes("purple")) return "https://img.dudit.com.br/static/banners/default/Purple.png"
-  if (colorClass.includes("pink")) return "https://img.dudit.com.br/static/banners/default/Pink.png"
-  return "https://img.dudit.com.br/static/banners/default/Blue.png"
+  if (colorClass.includes("red")) return "/images/banners/default/Red.png"
+  if (colorClass.includes("orange")) return "/images/banners/default/Orange.png"
+  if (colorClass.includes("yellow")) return "/images/banners/default/Yellow.png"
+  if (colorClass.includes("green")) return "/images/banners/default/Green.png"
+  if (colorClass.includes("blue")) return "/images/banners/default/Blue.png"
+  if (colorClass.includes("indigo") || colorClass.includes("purple")) return "/images/banners/default/Purple.png"
+  if (colorClass.includes("pink")) return "/images/banners/default/Pink.png"
+  return "/images/banners/default/Blue.png"
 }

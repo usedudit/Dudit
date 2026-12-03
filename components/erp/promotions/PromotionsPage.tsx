@@ -512,7 +512,7 @@ export default function PromotionsPage({
                 <div className="flex flex-col items-center justify-center text-center min-h-[400px] px-4">
                   <IconPlaceholder
                     placeholderType="image"
-                    imageSrc="https://img.dudit.com.br/static/mascots/Campanhas.png"
+                    imageSrc="/images/mascots/Campanhas.png"
                     imageAlt="Recurso bloqueado"
                     title="Campanhas e Promoções"
                     subtitle="Crie campanhas de marketing e promoções para aumentar suas vendas. Disponível nos planos Crescer e Escalar."
@@ -544,7 +544,7 @@ export default function PromotionsPage({
                         {campaigns.length === 0 ? (
                           <IconPlaceholder
                             placeholderType="image"
-                            imageSrc="https://img.dudit.com.br/static/mascots/Campanhas.png"
+                            imageSrc="/images/mascots/Campanhas.png"
                             imageAlt="Sem campanhas"
                             title="Nenhuma campanha cadastrada"
                             subtitle="Crie campanhas de marketing para oferecer descontos e brindes."
@@ -556,7 +556,7 @@ export default function PromotionsPage({
                         ) : filteredCampaigns.length === 0 ? (
                           <IconPlaceholder
                             placeholderType="image"
-                            imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                            imageSrc="/images/mascots/NaoEncontrado.png"
                             imageAlt="Nenhuma campanha encontrada"
                             title="Nenhuma campanha encontrada"
                             subtitle="Ajuste os termos de busca."

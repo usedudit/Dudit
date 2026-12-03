@@ -153,7 +153,7 @@ export function SupportModal({
         <div className="flex flex-col items-center justify-center p-2">
           <IconPlaceholder
             placeholderType="image"
-            imageSrc="https://img.dudit.com.br/static/mascots/Feedback.png"
+            imageSrc="/images/mascots/Feedback.png"
             title="Ticket Enviado com Sucesso!"
             subtitle={
               <span>

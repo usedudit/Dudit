@@ -489,7 +489,7 @@ export function ReportsHubPage(props: ReportsHubPageProps) {
         </div>
 
         <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
-        </> : <IconPlaceholder placeholderType="image" imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png" imageAlt="" title="Nenhum dado encontrado" subtitle="Não há resultados para este período. Ajuste os filtros para consultar outros dados." className="min-h-[500px]" />}
+        </> : <IconPlaceholder placeholderType="image" imageSrc="/images/mascots/NaoEncontrado.png" imageAlt="" title="Nenhum dado encontrado" subtitle="Não há resultados para este período. Ajuste os filtros para consultar outros dados." className="min-h-[500px]" />}
       </div>
     )
   }

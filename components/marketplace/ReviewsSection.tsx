@@ -108,7 +108,7 @@ export function ReviewsSection({ reviews, showItemInfo = false, className = "", 
             <div className={className}>
                 <IconPlaceholder
                     placeholderType="image"
-                    imageSrc="https://img.dudit.com.br/static/mascots/Avaliacoes.png"
+                    imageSrc="/images/mascots/Avaliacoes.png"
                     imageAlt="Sem avaliações"
                     title="Ainda não temos avaliações por aqui"
                     subtitle="Seja o primeiro a contar para a comunidade como foi sua experiência!"

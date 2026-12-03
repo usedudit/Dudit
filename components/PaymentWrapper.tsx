@@ -923,7 +923,7 @@ export function PaymentWrapper({
                 <div className="w-full h-[68px] flex items-center justify-center max-w-[1300px] px-2 mx-auto gap-4">
                     <a href="/" className="cursor-pointer shrink-0 z-[110] pt-1">
                         <img
-                            src="https://img.dudit.com.br/static/Logo.png"
+                            src="/images/Logo.png"
                             alt="Dudit"
                             width={140}
                             height={40}
@@ -946,7 +946,7 @@ export function PaymentWrapper({
                         >
                             {/* Header igual ao step pix */}
                             <div className="w-16 h-16 bg-brand-gray dark:bg-dark-border/30 border border-brand-border dark:border-dark-border rounded-full flex justify-center items-center mb-6">
-                                <img src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-8 h-8 object-contain" />
+                                <img src="/images/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-8 h-8 object-contain" />
                             </div>
 
                             <h1 className="text-2xl font-bold text-brand-dark dark:text-dark-heading text-center mb-2">
@@ -993,7 +993,7 @@ export function PaymentWrapper({
                             className="bg-transparent overflow-hidden px-4 sm:px-0 flex flex-col items-center"
                         >
                             <div className="w-16 h-16 bg-brand-gray dark:bg-dark-border/30 border border-brand-border dark:border-dark-border rounded-full flex justify-center items-center mb-6">
-                                <img src="https://img.dudit.com.br/static/icons/payments/Pix.png" alt="Pix" className="w-8 h-8 object-contain" />
+                                <img src="/images/icons/payments/Pix.png" alt="Pix" className="w-8 h-8 object-contain" />
                             </div>
 
                             <h1 className="text-2xl font-bold text-brand-dark dark:text-dark-heading text-center mb-2">
@@ -1083,7 +1083,7 @@ export function PaymentWrapper({
                             className="bg-transparent overflow-hidden px-4 sm:px-0 flex flex-col items-center"
                         >
                             <div className="w-16 h-16 bg-brand-gray dark:bg-dark-border/30 border border-brand-border dark:border-dark-border rounded-full flex justify-center items-center mb-6">
-                                <img src="https://img.dudit.com.br/static/icons/payments/Pix.png" alt="Pix" className="w-8 h-8 object-contain" />
+                                <img src="/images/icons/payments/Pix.png" alt="Pix" className="w-8 h-8 object-contain" />
                             </div>
 
                             <h1 className="text-2xl font-bold text-brand-dark dark:text-dark-heading text-center mb-2">
@@ -1194,7 +1194,7 @@ export function PaymentWrapper({
                             className="bg-transparent overflow-hidden px-4 sm:px-0 flex flex-col items-center"
                         >
                             <div className="w-16 h-16 bg-brand-gray dark:bg-dark-border/30 border border-brand-border dark:border-dark-border rounded-full flex justify-center items-center mb-6">
-                                <img src="https://img.dudit.com.br/static/icons/payments/Boleto.png" alt="Boleto" className="w-8 h-8 object-contain" />
+                                <img src="/images/icons/payments/Boleto.png" alt="Boleto" className="w-8 h-8 object-contain" />
                             </div>
 
                             <h1 className="text-2xl font-bold text-brand-dark dark:text-dark-heading text-center mb-2">
@@ -1294,7 +1294,7 @@ export function PaymentWrapper({
                             <div className="flex flex-col items-center mb-8">
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/HappyDino.png"
+                                    imageSrc="/images/mascots/HappyDino.png"
                                     imageAlt="Sucesso"
                                     title={`Pedido Confirmado! #${resolvedOrderNumber}`}
                                     subtitle="O vendedor já foi notificado e está preparando tudo para você. Não se preocupe, o Dino te avisa quando o pedido sair para entrega!"
@@ -1317,7 +1317,7 @@ export function PaymentWrapper({
                                                     <div className="flex items-center gap-3 min-w-0 flex-1">
                                                         <div className="w-12 h-12 bg-white dark:bg-dark-border/50 border border-brand-border dark:border-dark-border rounded-full flex items-center justify-center shrink-0 overflow-hidden">
                                                             <img
-                                                                src={item.image || "https://img.dudit.com.br/static/Placeholder.png"}
+                                                                src={item.image || "/images/Placeholder.png"}
                                                                 alt={item.name}
                                                                 className="w-full h-full object-contain rounded-full"
                                                             />
@@ -1424,7 +1424,7 @@ export function PaymentWrapper({
                                                         className="flex items-center gap-3"
                                                     >
                                                         <img
-                                                            src="https://img.dudit.com.br/static/Map.png"
+                                                            src="/images/Map.png"
                                                             alt={card.title}
                                                             className="w-11 h-11 object-cover rounded-full shrink-0"
                                                         />
@@ -1471,7 +1471,7 @@ export function PaymentWrapper({
                         >
                             <IconPlaceholder
                                 placeholderType="image"
-                                imageSrc="https://img.dudit.com.br/static/mascots/Aguarde.png"
+                                imageSrc="/images/mascots/Aguarde.png"
                                 imageAlt="Aguarde"
                                 title="Finalize no Mercado Pago"
                                 subtitle="Uma nova aba foi aberta para você concluir com Saldo Mercado Pago ou Mercado Parcelado. Assim que você concluir, confirmaremos seu pedido automaticamente!"
@@ -1558,7 +1558,7 @@ export function PaymentWrapper({
                         >
                             <IconPlaceholder
                                 placeholderType="image"
-                                imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                                imageSrc="/images/mascots/Ops.png"
                                 imageAlt="Pagamento recusado"
                                 title="Pagamento recusado"
                                 subtitle={getRejectionMessage(paymentFailedStatusDetail)}
@@ -1576,7 +1576,7 @@ export function PaymentWrapper({
                                             <Spinner className="mr-2" size={16} />
                                         ) : (
                                             <img
-                                                src="https://img.dudit.com.br/static/icons/payments/Pix.png"
+                                                src="/images/icons/payments/Pix.png"
                                                 alt="Pix"
                                                 className="w-5 h-5 object-contain shrink-0"
                                             />
@@ -1595,7 +1595,7 @@ export function PaymentWrapper({
                                             <Spinner className="mr-2" size={16} />
                                         ) : (
                                             <img
-                                                src="https://img.dudit.com.br/static/icons/payments/Boleto.png"
+                                                src="/images/icons/payments/Boleto.png"
                                                 alt="Boleto"
                                                 className="w-5 h-5 object-contain shrink-0"
                                             />
@@ -1634,7 +1634,7 @@ export function PaymentWrapper({
                         >
                             <IconPlaceholder
                                 placeholderType="image"
-                                imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                                imageSrc="/images/mascots/Ops.png"
                                 imageAlt="Erro"
                                 title="Ops! Algo deu errado por aqui"
                                 subtitle="Algo inesperado aconteceu. Tente novamente em alguns instantes."

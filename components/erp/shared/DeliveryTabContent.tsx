@@ -672,7 +672,7 @@ export const DeliveryDriverSection: React.FC<DeliveryDriverSectionProps> = ({
                                     {driverInfo.name || "Entregador"}
                                 </span>
                                 <Tooltip text="Entregador da Rede Dudit">
-                                    <img src="https://img.dudit.com.br/static/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0 cursor-help" />
+                                    <img src="/images/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0 cursor-help" />
                                 </Tooltip>
                             </div>
                         }
@@ -720,7 +720,7 @@ export const DeliveryDriverSection: React.FC<DeliveryDriverSectionProps> = ({
                                     {driver?.fullName || "Entregador"}
                                 </span>
                                 <Tooltip text="Entregador da Rede Dudit">
-                                    <img src="https://img.dudit.com.br/static/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0 cursor-help" />
+                                    <img src="/images/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0 cursor-help" />
                                 </Tooltip>
                             </div>
                         }

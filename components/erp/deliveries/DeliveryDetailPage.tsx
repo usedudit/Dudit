@@ -483,7 +483,7 @@ export default function DeliveryDetailPage({
             <div className="h-full flex flex-col items-center justify-center p-6 text-center">
                 <IconPlaceholder
                     placeholderType="image"
-                    imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                    imageSrc="/images/mascots/Ops.png"
                     imageAlt="Erro ao carregar entrega"
                     title="Não foi possível carregar a entrega"
                     subtitle="Verifique se o pedido/entrega existe ou se o seu plano atual possui acesso."
@@ -586,7 +586,7 @@ export default function DeliveryDetailPage({
                                 <div>
                                     <p className="font-bold text-sm text-brand-dark dark:text-dark-heading">{driverName}</p>
                                     <div className="flex items-center gap-1 mt-0.5">
-                                        <img src="https://img.dudit.com.br/static/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0" />
+                                        <img src="/images/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0" />
                                         <span className="text-xs text-brand-dark dark:text-dark-heading font-medium">Rede Dudit</span>
                                     </div>
                                 </div>
@@ -671,7 +671,7 @@ export default function DeliveryDetailPage({
                         <span>Criado em {formatDateTime(delivery.created_at)} • </span>
                         {isPlatformDriver && (
                             <Tooltip text="Entregador da Rede Dudit">
-                                <img src="https://img.dudit.com.br/static/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0 cursor-help" />
+                                <img src="/images/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0 cursor-help" />
                             </Tooltip>
                         )}
                         <span>{driverName}</span>

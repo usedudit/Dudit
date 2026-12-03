@@ -6,6 +6,7 @@ import Link from "next/link"
 import { motion } from "framer-motion"
 import { Navbar, Footer, GridLines, CTA, ToolPageHero } from "@/components/InstitucionalShared"
 import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld"
+import { absoluteAsset } from "@/lib/assets/static-assets"
 import {
     Calculator,
     Percent,
@@ -51,7 +52,7 @@ const hubSchema = {
         "@type": "Organization",
         name: "Dudit",
         url: "https://dudit.com.br",
-        logo: "https://img.dudit.com.br/static/Logo.png",
+        logo: absoluteAsset("/images/Logo.png"),
     },
 }
 

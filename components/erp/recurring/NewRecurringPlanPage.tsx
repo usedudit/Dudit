@@ -47,7 +47,7 @@ import { normalizeFulfillmentModes, type FulfillmentMode } from "@/lib/commerce/
 import ImageCropperModal from "@/components/ImageCropperModal"
 import { getR2ImageUrl } from "@/lib/utils/get-r2-image-url"
 
-const PLACEHOLDER_IMAGE = "https://img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER_IMAGE = "/images/Placeholder.png"
 
 interface NewRecurringPlanPageProps {
     onBack: () => void

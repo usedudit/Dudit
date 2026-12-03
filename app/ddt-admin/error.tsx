@@ -65,7 +65,7 @@ export default function AdminErrorBoundary({
             <div className="flex flex-col items-center w-full">
                 <IconPlaceholder
                     placeholderType="image"
-                    imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                    imageSrc="/images/mascots/Ops.png"
                     imageAlt="Erro no Painel Administrativo"
                     title={isAccessDenied ? "Acesso Restrito ao Painel" : "Algo deu errado no Painel Admin"}
                     subtitle={

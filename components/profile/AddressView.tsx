@@ -240,7 +240,7 @@ export const AddressView = ({
                                 </div>
                                 <div className="shrink-0">
                                     <img
-                                        src="https://img.dudit.com.br/static/Map.png"
+                                        src="/images/Map.png"
                                         alt="Mapa"
                                         className="w-14 h-14 object-cover rounded-xl border border-brand-border dark:border-dark-border"
                                     />

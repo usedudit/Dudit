@@ -1,5 +1,5 @@
 import type { ModerationResult } from "@/lib/types/moderation"
-import { checkTextSafety } from "@/lib/moderation/moderation-service"
+import { checkTextSafety, type TextModerationOptions } from "@/lib/moderation/moderation-service"
 
 /**
  * Modera uma lista de campos de texto livres (nome, descrição, comentário...).
@@ -7,7 +7,7 @@ import { checkTextSafety } from "@/lib/moderation/moderation-service"
  */
 export async function moderateFields(
   fields: Array<string | null | undefined>,
-  options?: { userId?: string; asyncMode?: boolean }
+  options?: Pick<TextModerationOptions, "asyncMode" | "textType"> & { userId?: string }
 ): Promise<ModerationResult> {
   try {
     const texts = fields
@@ -17,7 +17,10 @@ export async function moderateFields(
     if (texts.length === 0) return { valid: true }
 
     const asyncMode = options?.asyncMode ?? false
-    const result = await checkTextSafety(texts, options?.userId, { asyncMode })
+    const result = await checkTextSafety(texts, options?.userId, {
+      asyncMode,
+      textType: options?.textType,
+    })
 
     if (!result.passed) {
       return {
@@ -70,5 +73,9 @@ export async function moderateReviewContent(data: {
   userId?: string
   asyncMode?: boolean
 }): Promise<ModerationResult> {
-  return moderateFields([data.comment], { userId: data.userId, asyncMode: data.asyncMode })
+  return moderateFields([data.comment], {
+    userId: data.userId,
+    asyncMode: data.asyncMode,
+    textType: "review",
+  })
 }

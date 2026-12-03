@@ -11,7 +11,7 @@ import MarketplaceFooter from "./marketplace/MarketplaceFooter"
 const WavesBackground = React.memo(() => (
     <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-0">
         <img
-            src="https://img.dudit.com.br/static/banners/WavesPattern.png"
+            src="/images/banners/WavesPattern.png"
             alt=""
             className="w-full h-full object-cover opacity-20"
         />
@@ -27,7 +27,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             <header className="w-full bg-white dark:bg-dark-surface border-b border-gray-100 dark:border-dark-border sticky top-0 z-50 h-[80px] flex items-center shadow-sm">
                 <div className="container mx-auto px-4 max-w-[1300px] flex justify-between items-center h-full">
                     <Link href="/" prefetch={false} className="shrink-0 cursor-pointer">
-                        <img src="https://img.dudit.com.br/static/Logo.png" alt="Dudit" width={110} height={32} className="h-8 w-auto" />
+                        <img src="/images/Logo.png" alt="Dudit" width={110} height={32} className="h-8 w-auto" />
                     </Link>
                     <nav>
                         <Button asChild className="h-10 px-6 text-sm font-medium"><Link href="https://dudit.com.br/auth/login?mode=partner">Anuncie grátis</Link></Button>

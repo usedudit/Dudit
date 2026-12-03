@@ -32,11 +32,11 @@ export default function BlogHeader({ isArticle = false, onBack, onShare }: BlogH
         return (
             <>
                 {/* Desktop Header - Hidden on tablet/mobile */}
-                <header className="hidden xl:sticky xl:top-0 xl:z-50 xl:block xl:w-full xl:border-b xl:border-white/10 xl:bg-brand-dark xl:dark:bg-dark-surface">
+                <header className="hidden xl:sticky xl:top-0 xl:z-50 xl:block xl:w-full xl:border-b xl:border-brand-border xl:dark:border-dark-border xl:bg-brand-dark xl:dark:bg-dark-surface">
                     <div className="mx-auto flex h-[68px] w-full max-w-[1400px] items-center justify-between gap-4 px-4 lg:px-2">
                         <Link href="/" prefetch={false} className="shrink-0 pt-1">
                             <img
-                                src="https://img.dudit.com.br/cdn-cgi/image/width=140,format=auto,quality=80/static/Logo.png"
+                                src="/images/Logo.png"
                                 alt="Dudit"
                                 width={140}
                                 height={40}
@@ -44,7 +44,7 @@ export default function BlogHeader({ isArticle = false, onBack, onShare }: BlogH
                             />
                         </Link>
 
-                        <nav className="flex items-center gap-6 text-sm font-medium text-gray-300">
+                        <nav className="flex items-center gap-6 text-sm font-medium text-gray-300 dark:text-dark-body">
                             {NAV_ITEMS.map((item) => (
                                 <Link
                                     key={item.href}
@@ -70,7 +70,7 @@ export default function BlogHeader({ isArticle = false, onBack, onShare }: BlogH
                 </header>
 
                 {/* Tablet/Mobile Header - Hidden on desktop */}
-                <header className="xl:hidden fixed top-0 inset-x-0 w-full max-w-full z-50 bg-brand-dark dark:bg-dark-surface border-b border-white/10 overflow-hidden">
+                <header className="xl:hidden fixed top-0 inset-x-0 w-full max-w-full z-50 bg-brand-dark dark:bg-dark-surface border-b border-brand-border dark:border-dark-border overflow-hidden">
                     <div className="w-full max-w-full px-4 pt-2 pb-2">
                         <div className="flex items-center gap-3 relative min-h-[36px]">
                             {/* Back Button - Left */}
@@ -83,12 +83,12 @@ export default function BlogHeader({ isArticle = false, onBack, onShare }: BlogH
                                 }}
                                 aria-label="Voltar"
                             >
-                                <ChevronLeftIcon size={18} className="text-white" strokeWidth={2.5} />
+                                <ChevronLeftIcon size={18} className="text-white dark:text-dark-heading" strokeWidth={2.5} />
                             </Button>
 
                             {/* Middle: "Dica do Dino" */}
                             <div className="flex-1 flex items-center justify-center min-w-0">
-                                <h1 className="text-white font-bold text-[15px] truncate px-2">
+                                <h1 className="text-white dark:text-dark-heading font-bold text-[15px] truncate px-2">
                                     Dica do Dino
                                 </h1>
                             </div>
@@ -105,7 +105,7 @@ export default function BlogHeader({ isArticle = false, onBack, onShare }: BlogH
                                         }}
                                         aria-label="Compartilhar"
                                     >
-                                        <ShareIcon size={18} className="text-white" />
+                                        <ShareIcon size={18} className="text-white dark:text-dark-heading" />
                                     </Button>
                                 )}
                             </div>
@@ -118,11 +118,11 @@ export default function BlogHeader({ isArticle = false, onBack, onShare }: BlogH
 
     // Regular blog header (non-article pages)
     return (
-        <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-brand-dark dark:bg-dark-surface">
+        <header className="sticky top-0 z-50 w-full border-b border-brand-border dark:border-dark-border bg-brand-dark dark:bg-dark-surface">
             <div className="mx-auto flex h-[68px] w-full max-w-[1400px] items-center justify-between gap-4 px-4 lg:px-2">
                 <Link href="/" prefetch={false} className="shrink-0 pt-1">
                     <img
-                        src="https://img.dudit.com.br/cdn-cgi/image/width=140,format=auto,quality=80/static/Logo.png"
+                        src="/images/Logo.png"
                         alt="Dudit"
                         width={140}
                         height={40}
@@ -130,7 +130,7 @@ export default function BlogHeader({ isArticle = false, onBack, onShare }: BlogH
                     />
                 </Link>
 
-                <nav className="hidden items-center gap-6 text-sm font-medium text-gray-300 xl:flex xl:gap-8">
+                <nav className="hidden items-center gap-6 text-sm font-medium text-gray-300 dark:text-dark-body xl:flex xl:gap-8">
                     {NAV_ITEMS.map((item) => (
                         <Link
                             key={item.href}
@@ -158,7 +158,7 @@ export default function BlogHeader({ isArticle = false, onBack, onShare }: BlogH
                 <button
                     type="button"
                     onClick={() => setMobileOpen((open) => !open)}
-                    className="p-1 text-white xl:hidden"
+                    className="p-1 text-white dark:text-dark-heading xl:hidden"
                     aria-label={mobileOpen ? "Fechar menu" : "Abrir menu"}
                     aria-expanded={mobileOpen}
                 >
@@ -196,7 +196,7 @@ export default function BlogHeader({ isArticle = false, onBack, onShare }: BlogH
                         animate={{ height: "auto", opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
                         transition={{ duration: 0.3, ease: "easeInOut" }}
-                        className="xl:hidden absolute top-full left-0 w-full bg-brand-dark border-t border-white/10 shadow-lg overflow-hidden"
+                        className="xl:hidden absolute top-full left-0 w-full bg-brand-dark dark:bg-dark-surface border-t border-brand-border dark:border-dark-border shadow-lg overflow-hidden"
                     >
                         <div className="mx-auto w-full max-w-[1400px] px-4 py-4">
                             <nav className="flex flex-col">
@@ -206,10 +206,10 @@ export default function BlogHeader({ isArticle = false, onBack, onShare }: BlogH
                                         href={item.href}
                                         prefetch={false}
                                         onClick={() => setMobileOpen(false)}
-                                        className="flex items-center justify-between border-b border-white/5 py-3 text-sm font-medium text-gray-300 transition-colors hover:text-brand-green"
+                                        className="flex items-center justify-between border-b border-brand-border/10 dark:border-dark-border/10 py-3 text-sm font-medium text-gray-300 dark:text-dark-body transition-colors hover:text-brand-green"
                                     >
                                         {item.label}
-                                        <ChevronRightIcon size={16} />
+                                        <ChevronRightIcon size={16} className="text-gray-300 dark:text-dark-body" />
                                     </Link>
                                 ))}
                             </nav>

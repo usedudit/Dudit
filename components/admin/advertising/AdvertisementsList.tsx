@@ -198,7 +198,7 @@ export default function AdvertisementsList({ initialData }: AdvertisementsListPr
                             <FadeIn key="empty" className="w-full h-full flex items-center justify-center min-h-[400px]">
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                    imageSrc="/images/mascots/NaoEncontrado.png"
                                     imageAlt="Nenhum anúncio"
                                     title="Nenhum anúncio encontrado"
                                     subtitle={search ? "Tente ajustar sua busca." : "Nenhum anúncio cadastrado nesta categoria."}

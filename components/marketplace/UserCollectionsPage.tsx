@@ -122,7 +122,7 @@ export function UserCollectionsPage({
                     <div className="flex justify-center py-12">
                         <IconPlaceholder
                             placeholderType="image"
-                            imageSrc="https://img.dudit.com.br/static/mascots/Favoritos.png"
+                            imageSrc="/images/mascots/Favoritos.png"
                             imageAlt="Suas coleções estão vazias"
                             title="Suas coleções estão vazias"
                             subtitle="Crie coleções para organizar seus produtos e serviços favoritos!"

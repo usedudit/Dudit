@@ -73,7 +73,7 @@ export function StoreSwitcher({
                     )}
                 >
                     <img
-                        src={storeLogo || "https://img.dudit.com.br/static/Placeholder.png"}
+                        src={storeLogo || "/images/Placeholder.png"}
                         alt={selectedStore.name}
                         className="w-8 h-8 rounded-lg object-cover border border-dark-border shrink-0"
                     />
@@ -99,7 +99,7 @@ export function StoreSwitcher({
                 )}
             >
                 <img
-                    src={storeLogo || "https://img.dudit.com.br/static/Placeholder.png"}
+                    src={storeLogo || "/images/Placeholder.png"}
                     alt={selectedStore.name}
                     className="w-8 h-8 rounded-full object-cover"
                 />
@@ -147,7 +147,7 @@ export function StoreSwitcher({
                         >
                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
                                 <img
-                                    src={storeLogo || "https://img.dudit.com.br/static/Placeholder.png"}
+                                    src={storeLogo || "/images/Placeholder.png"}
                                     alt={selectedStore.name}
                                     className="w-8 h-8 rounded-lg object-cover border border-dark-border shrink-0"
                                 />
@@ -175,7 +175,7 @@ export function StoreSwitcher({
                             )}
                         >
                             <img
-                                src={storeLogo || "https://img.dudit.com.br/static/Placeholder.png"}
+                                src={storeLogo || "/images/Placeholder.png"}
                                 alt={selectedStore.name}
                                 className="w-8 h-8 rounded-full object-cover"
                             />
@@ -197,7 +197,7 @@ export function StoreSwitcher({
                 fullWidth={isSidebar}
             >
                 {stores.map((store) => {
-                    const storeImage = getR2ImageUrl(store.logo_url) || "https://img.dudit.com.br/static/Placeholder.png"
+                    const storeImage = getR2ImageUrl(store.logo_url) || "/images/Placeholder.png"
 
                     return (
                         <DropdownItem
@@ -210,7 +210,7 @@ export function StoreSwitcher({
                         >
                             <div className="flex items-center gap-3 w-full">
                                 <img
-                                    src={storeImage || "https://img.dudit.com.br/static/Placeholder.png"}
+                                    src={storeImage || "/images/Placeholder.png"}
                                     alt={store.name}
                                     className="w-6 h-6 rounded-full object-cover shrink-0"
                                 />

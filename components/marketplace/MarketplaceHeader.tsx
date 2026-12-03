@@ -439,7 +439,7 @@ const Header: React.FC<HeaderProps> = ({
                     {/* Header with Dual Squares */}
                     <div className="h-[200px] rounded-2xl flex items-end justify-center mb-8 relative overflow-hidden bg-[#eaf7f0]">
                         <img
-                            src="https://img.dudit.com.br/static/mascots/OndeVoceEsta.png"
+                            src="/images/mascots/OndeVoceEsta.png"
                             alt="Onde você está?"
                             className="w-64 h-auto object-contain transform translate-y-7"
                         />
@@ -1318,7 +1318,7 @@ const Header: React.FC<HeaderProps> = ({
                 <div className="w-full h-[68px] flex items-center justify-between max-w-[1400px] px-2 mx-auto gap-4">
                     <IntentPrefetchLink href="/" className="cursor-pointer shrink-0 z-[110] pt-1">
                         <img
-                            src="https://img.dudit.com.br/cdn-cgi/image/width=140,format=auto,quality=80/static/Logo.png"
+                            src="/images/Logo.png"
                             alt="Dudit"
                             width={120}
                             height={40}

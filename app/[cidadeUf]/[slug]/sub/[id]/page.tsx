@@ -5,6 +5,7 @@ import { getMarketplaceRecurringPlanAction } from "@/app/actions/marketplace/rec
 import { getPlanUrl } from "@/lib/utils/url-generator"
 import { getCurrentUser } from "@/lib/auth/authorization"
 import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld"
+import { absoluteAsset } from "@/lib/assets/static-assets"
 import { getUserSessionData } from "@/lib/data/user"
 import { getSponsoredAdsForSlot } from "@/app/actions/marketplace/ads"
 import MarketplaceFooter from "@/components/marketplace/MarketplaceFooter"
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     const title = `${plan.name} | Assinatura em ${city}`
     const description = `${plan.description || `Assine ${plan.name} em ${city}. Cancele a qualquer momento na Dudit!`}`
 
-    const imgUrl = (plan.images && plan.images[0]) || p?.store_image_url || 'https://img.dudit.com.br/static/Logo.png'
+    const imgUrl = (plan.images && plan.images[0]) || p?.store_image_url || absoluteAsset('/images/Logo.png')
 
     return {
         title,
@@ -116,7 +117,7 @@ export default async function PlanDetailsPage({
         '@type': 'Product',
         name: plan.name,
         description: plan.description || `Plano de assinatura ${plan.name} disponível na Dudit.`,
-        image: (plan.images && plan.images[0]) || partner?.store_image_url || 'https://img.dudit.com.br/static/Logo.png',
+        image: (plan.images && plan.images[0]) || partner?.store_image_url || absoluteAsset('/images/Logo.png'),
         offers: {
             '@type': 'AggregateOffer',
             url: `https://dudit.com.br${getPlanUrl(plan)}`,

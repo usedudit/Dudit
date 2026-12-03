@@ -49,7 +49,7 @@ export function SimpleSettingsSubPage({ title, description, onBack }: SimpleSett
         {/* Content Body */}
         <div className="px-3 md:px-6 py-12 max-w-[1300px] mx-auto flex flex-col items-center justify-center text-center">
           <div className="w-48 h-48 mb-8 bg-brand-gray dark:bg-dark-surface rounded-full flex items-center justify-center">
-            <img src="https://img.dudit.com.br/static/mascots/Aguarde.png" alt="Em construção" className="w-32 h-32 object-contain" />
+            <img src="/images/mascots/Aguarde.png" alt="Em construção" className="w-32 h-32 object-contain" />
           </div>
           <h2 className="text-2xl font-bold text-brand-dark dark:text-dark-heading mb-2">Em breve!</h2>
           <p className="text-brand-inactive-text dark:text-dark-body max-w-md">

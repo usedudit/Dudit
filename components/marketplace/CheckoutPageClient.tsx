@@ -115,12 +115,12 @@ interface ProductItem {
 }
 
 const AVAILABLE_BRANDS = [
-    { id: "visa", name: "Visa", image: "https://img.dudit.com.br/static/icons/payments/Visa.png" },
-    { id: "mastercard", name: "Mastercard", image: "https://img.dudit.com.br/static/icons/payments/Mastercard.png" },
-    { id: "elo", name: "Elo", image: "https://img.dudit.com.br/static/icons/payments/Elo.png" },
-    { id: "american_express", name: "Amex", image: "https://img.dudit.com.br/static/icons/payments/Amex.png" },
-    { id: "hipercard", name: "Hipercard", image: "https://img.dudit.com.br/static/icons/payments/Hipercard.png" },
-    { id: "diners", name: "Diners", image: "https://img.dudit.com.br/static/icons/payments/Diners.png" },
+    { id: "visa", name: "Visa", image: "/images/icons/payments/Visa.png" },
+    { id: "mastercard", name: "Mastercard", image: "/images/icons/payments/Mastercard.png" },
+    { id: "elo", name: "Elo", image: "/images/icons/payments/Elo.png" },
+    { id: "american_express", name: "Amex", image: "/images/icons/payments/Amex.png" },
+    { id: "hipercard", name: "Hipercard", image: "/images/icons/payments/Hipercard.png" },
+    { id: "diners", name: "Diners", image: "/images/icons/payments/Diners.png" },
 ]
 
 export interface CheckoutSessionData {
@@ -503,7 +503,7 @@ export function CheckoutPageClient() {
             notifyError("Erro", "Erro ao salvar formas de atendimento.")
         }
     }
-    const storeImageRaw = checkoutContext?.store?.logo_url || partnerInfo?.store_avatar || partnerInfo?.store_image_url || "https://img.dudit.com.br/static/Placeholder.png"
+    const storeImageRaw = checkoutContext?.store?.logo_url || partnerInfo?.store_avatar || partnerInfo?.store_image_url || "/images/Placeholder.png"
     const storeImage = getR2ImageUrl(storeImageRaw)
     const sellerName = checkoutContext?.store?.name || checkoutContext?.partner?.storeName || partnerInfo?.store_name || "Loja"
 
@@ -861,7 +861,7 @@ export function CheckoutPageClient() {
                 name: p.name,
                 price: resolvedPrice,
                 quantity: qty,
-                image: variantSelection?.image || p.images?.[0] || p.fallback_variant_image || "https://img.dudit.com.br/static/Placeholder.png",
+                image: variantSelection?.image || p.images?.[0] || p.fallback_variant_image || "/images/Placeholder.png",
                 variant: variantSelection?.variantLabel || undefined,
                 availabilityValue: p.availability_value,
                 availabilityUnit: p.availability_unit
@@ -1527,7 +1527,7 @@ export function CheckoutPageClient() {
             if (formData.deliveryType === "pickup") {
                 rows.push(
                     <div key="product-pickup" className="flex items-start gap-3">
-                        <img src="https://img.dudit.com.br/static/Map.png" alt="Mapa" className="w-10 h-10 object-cover rounded-full shrink-0" />
+                        <img src="/images/Map.png" alt="Mapa" className="w-10 h-10 object-cover rounded-full shrink-0" />
                         <div className="min-w-0">
                             <p className="text-sm font-bold text-brand-dark dark:text-dark-heading">Local de Retirada</p>
                             <p className="text-xs text-brand-inactive-text dark:text-dark-body whitespace-pre-line leading-snug">{partnerAddressLabel}</p>
@@ -1572,7 +1572,7 @@ export function CheckoutPageClient() {
             } else if (selectedAddress) {
                 rows.push(
                     <div key="product-delivery" className="flex items-center gap-3">
-                        <img src="https://img.dudit.com.br/static/Map.png" alt="Mapa" className="w-10 h-10 object-cover rounded-full shrink-0" />
+                        <img src="/images/Map.png" alt="Mapa" className="w-10 h-10 object-cover rounded-full shrink-0" />
                         <div className="min-w-0">
                             <p className="text-sm font-bold text-brand-dark dark:text-dark-heading">Endereço de entrega</p>
                             <p className="text-xs text-brand-inactive-text dark:text-dark-body truncate">{selectedAddress.street}, {selectedAddress.number}</p>
@@ -1583,7 +1583,7 @@ export function CheckoutPageClient() {
             } else {
                 rows.push(
                     <div key="product-tbd" className="flex items-center gap-3">
-                        <img src="https://img.dudit.com.br/static/Map.png" alt="Mapa" className="w-10 h-10 object-cover rounded-full shrink-0" />
+                        <img src="/images/Map.png" alt="Mapa" className="w-10 h-10 object-cover rounded-full shrink-0" />
                         <div className="min-w-0">
                             <p className="text-sm font-bold text-brand-dark dark:text-dark-heading">A combinar</p>
                             <p className="text-xs text-brand-inactive-text dark:text-dark-body leading-tight whitespace-normal break-words">O vendedor entrará em contato para combinar a entrega.</p>
@@ -1596,7 +1596,7 @@ export function CheckoutPageClient() {
         if (anyServiceOnSite) {
             rows.push(
                 <div key="service-onsite" className="flex items-start gap-3">
-                    <img src="https://img.dudit.com.br/static/Map.png" alt="Mapa" className="w-10 h-10 object-cover rounded-full shrink-0" />
+                    <img src="/images/Map.png" alt="Mapa" className="w-10 h-10 object-cover rounded-full shrink-0" />
                     <div className="min-w-0">
                         <p className="text-sm font-bold text-brand-dark dark:text-dark-heading">Local do atendimento no estabelecimento</p>
                         <p className="text-xs text-brand-inactive-text dark:text-dark-body leading-tight whitespace-normal break-words">{partnerAddressLabel}</p>
@@ -1608,7 +1608,7 @@ export function CheckoutPageClient() {
         if (anyServiceCustomerAddress) {
             rows.push(
                 <div key="service-customer" className="flex items-start gap-3">
-                    <img src="https://img.dudit.com.br/static/Map.png" alt="Mapa" className="w-10 h-10 object-cover rounded-full shrink-0" />
+                    <img src="/images/Map.png" alt="Mapa" className="w-10 h-10 object-cover rounded-full shrink-0" />
                     <div className="min-w-0">
                         <p className="text-sm font-bold text-brand-dark dark:text-dark-heading">Seu endereço para o atendimento</p>
                         <p className="text-xs text-brand-inactive-text dark:text-dark-body truncate">
@@ -2258,7 +2258,7 @@ export function CheckoutPageClient() {
         // Assinatura é um fluxo próprio: sem order bump ("aproveite e leve").
         if (requirements?.hasSubscriptionLines || !bumpCandidates.length) return null
         const bump = bumpCandidates[0]
-        const imgUrl = bump.images?.[0] ? getR2ImageUrl(bump.images[0]) : "https://img.dudit.com.br/static/Placeholder.png"
+        const imgUrl = bump.images?.[0] ? getR2ImageUrl(bump.images[0]) : "/images/Placeholder.png"
         const isAdding = addingBumpId === bump.id
         return (
             <FormSection title="Aproveite e leve junto!">
@@ -2305,7 +2305,7 @@ export function CheckoutPageClient() {
                                 >
                                     <div className="w-14 h-14 bg-white border border-brand-border dark:border-dark-border rounded-lg flex items-center justify-center shrink-0">
                                         <img
-                                            src={line.imageUrl || "https://img.dudit.com.br/static/Placeholder.png"}
+                                            src={line.imageUrl || "/images/Placeholder.png"}
                                             alt={line.baseName || line.displayName}
                                             className="w-full h-full object-contain mix-blend-multiply dark:mix-blend-normal rounded-[4px]"
                                         />
@@ -2370,7 +2370,7 @@ export function CheckoutPageClient() {
                                 >
                                     <div className="w-14 h-14 bg-white border border-brand-border dark:border-dark-border rounded-lg flex items-center justify-center shrink-0">
                                         <img
-                                            src={line.imageUrl || "https://img.dudit.com.br/static/Placeholder.png"}
+                                            src={line.imageUrl || "/images/Placeholder.png"}
                                             alt={line.baseName || line.displayName}
                                             className="w-full h-full object-contain mix-blend-multiply dark:mix-blend-normal rounded-[4px]"
                                         />
@@ -2418,7 +2418,7 @@ export function CheckoutPageClient() {
                                 >
                                     <div className="w-14 h-14 bg-white border border-brand-border dark:border-dark-border rounded-lg flex items-center justify-center shrink-0">
                                         <img
-                                            src={line.imageUrl || "https://img.dudit.com.br/static/Placeholder.png"}
+                                            src={line.imageUrl || "/images/Placeholder.png"}
                                             alt={line.baseName || line.displayName}
                                             className="w-full h-full object-contain mix-blend-multiply dark:mix-blend-normal rounded-[4px]"
                                         />
@@ -2439,7 +2439,7 @@ export function CheckoutPageClient() {
                     </>
                 ) : (
                     products.map((item) => {
-                        const itemImage = item.image || "https://img.dudit.com.br/static/Placeholder.png"
+                        const itemImage = item.image || "/images/Placeholder.png"
                         const qty = quantities[item.id] || item.quantity
 
                         return (
@@ -3687,7 +3687,7 @@ export function CheckoutPageClient() {
                     <div className="w-full h-[68px] flex items-center justify-between max-w-[1400px] px-2 mx-auto gap-4">
                         <Link href="/" prefetch={false} className="cursor-pointer shrink-0 z-[110] pt-1">
                             <img
-                                src="https://img.dudit.com.br/static/Logo.png"
+                                src="/images/Logo.png"
                                 alt="Dudit"
                                 width={140}
                                 height={40}
@@ -3836,7 +3836,7 @@ export function CheckoutPageClient() {
                                         <>
                                             <div className="space-y-1 mb-4">
                                                 <ListItem
-                                                    icon={<img src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-5 h-5 object-contain" />}
+                                                    icon={<img src="/images/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-5 h-5 object-contain" />}
                                                     title="Mercado Pago"
                                                     description={(() => {
                                                         const mp = mpPaymentMethodsForCart
@@ -3947,10 +3947,10 @@ export function CheckoutPageClient() {
                                                                 ) : (
                                                                     <ListItem
                                                                         icon={
-                                                                            selectedStorefrontMethod?.type === "pix" ? <img src="https://img.dudit.com.br/static/icons/payments/Pix.png" alt="Pix" className="w-5 h-5 object-contain" /> :
-                                                                                selectedStorefrontMethod?.type === "credit_card" ? <img src="https://img.dudit.com.br/static/icons/payments/CreditCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
-                                                                                    selectedStorefrontMethod?.type === "debit_card" ? <img src="https://img.dudit.com.br/static/icons/payments/DebitCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
-                                                                                        selectedStorefrontMethod?.type === "store_credit" || selectedStorefrontMethod?.type === "vale-compra" || selectedStorefrontMethod?.type === "vale_compra" ? <img src="https://img.dudit.com.br/static/icons/payments/Voucher.png" alt="Vale-compra" className="w-5 h-5 object-contain" /> :
+                                                                            selectedStorefrontMethod?.type === "pix" ? <img src="/images/icons/payments/Pix.png" alt="Pix" className="w-5 h-5 object-contain" /> :
+                                                                                selectedStorefrontMethod?.type === "credit_card" ? <img src="/images/icons/payments/CreditCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
+                                                                                    selectedStorefrontMethod?.type === "debit_card" ? <img src="/images/icons/payments/DebitCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
+                                                                                        selectedStorefrontMethod?.type === "store_credit" || selectedStorefrontMethod?.type === "vale-compra" || selectedStorefrontMethod?.type === "vale_compra" ? <img src="/images/icons/payments/Voucher.png" alt="Vale-compra" className="w-5 h-5 object-contain" /> :
                                                                                             MoneyIcon
                                                                         }
                                                                         title={selectedStorefrontMethod ? (paymentTypeLabelMap[selectedStorefrontMethod.type] || selectedStorefrontMethod.type) : "Carregando..."}
@@ -4080,10 +4080,10 @@ export function CheckoutPageClient() {
                                                 ) : (
                                                     <ListItem
                                                         icon={
-                                                            selectedStorefrontMethod?.type === "pix" ? <img src="https://img.dudit.com.br/static/icons/payments/Pix.png" alt="Pix" className="w-5 h-5 object-contain" /> :
-                                                                selectedStorefrontMethod?.type === "credit_card" ? <img src="https://img.dudit.com.br/static/icons/payments/CreditCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
-                                                                    selectedStorefrontMethod?.type === "debit_card" ? <img src="https://img.dudit.com.br/static/icons/payments/DebitCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
-                                                                        selectedStorefrontMethod?.type === "store_credit" || selectedStorefrontMethod?.type === "vale-compra" || selectedStorefrontMethod?.type === "vale_compra" ? <img src="https://img.dudit.com.br/static/icons/payments/Voucher.png" alt="Vale-compra" className="w-5 h-5 object-contain" /> :
+                                                            selectedStorefrontMethod?.type === "pix" ? <img src="/images/icons/payments/Pix.png" alt="Pix" className="w-5 h-5 object-contain" /> :
+                                                                selectedStorefrontMethod?.type === "credit_card" ? <img src="/images/icons/payments/CreditCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
+                                                                    selectedStorefrontMethod?.type === "debit_card" ? <img src="/images/icons/payments/DebitCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
+                                                                        selectedStorefrontMethod?.type === "store_credit" || selectedStorefrontMethod?.type === "vale-compra" || selectedStorefrontMethod?.type === "vale_compra" ? <img src="/images/icons/payments/Voucher.png" alt="Vale-compra" className="w-5 h-5 object-contain" /> :
                                                                             MoneyIcon
                                                         }
                                                         title={selectedStorefrontMethod ? (paymentTypeLabelMap[selectedStorefrontMethod.type] || selectedStorefrontMethod.type) : "Carregando..."}
@@ -4286,7 +4286,7 @@ export function CheckoutPageClient() {
                                 {/* Order Bump (não aparece em carrinho de assinatura) */}
                                 {!requirements?.hasSubscriptionLines && bumpCandidates.length > 0 && (() => {
                                     const bump = bumpCandidates[0]
-                                    const imgUrl = bump.images?.[0] ? getR2ImageUrl(bump.images[0]) : "https://img.dudit.com.br/static/Placeholder.png"
+                                    const imgUrl = bump.images?.[0] ? getR2ImageUrl(bump.images[0]) : "/images/Placeholder.png"
                                     const isAdding = addingBumpId === bump.id
                                     return (
                                         <FormSection title="Aproveite e leve junto!">
@@ -4329,7 +4329,7 @@ export function CheckoutPageClient() {
                                     ) : mpAvailable && (checkoutContext?.partner.orderFlow !== "whatsapp" || carrierCheckoutEngaged) ? (
                                         <div className="space-y-1">
                                             <ListItem
-                                                icon={<img src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-5 h-5 object-contain" />}
+                                                icon={<img src="/images/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-5 h-5 object-contain" />}
                                                 title="Mercado Pago"
                                                 description={(() => {
                                                     const mp = mpPaymentMethodsForCart
@@ -4463,10 +4463,10 @@ export function CheckoutPageClient() {
                                         <div className="mt-2 border-t border-brand-border/40 dark:border-dark-border/40 pt-2">
                                             <ListItem
                                                 icon={
-                                                    selectedStorefrontMethod?.type === "pix" ? <img src="https://img.dudit.com.br/static/icons/payments/Pix.png" alt="Pix" className="w-5 h-5 object-contain" /> :
-                                                        selectedStorefrontMethod?.type === "credit_card" ? <img src="https://img.dudit.com.br/static/icons/payments/CreditCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
-                                                            selectedStorefrontMethod?.type === "debit_card" ? <img src="https://img.dudit.com.br/static/icons/payments/DebitCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
-                                                                selectedStorefrontMethod?.type === "store_credit" || selectedStorefrontMethod?.type === "vale-compra" || selectedStorefrontMethod?.type === "vale_compra" ? <img src="https://img.dudit.com.br/static/icons/payments/Voucher.png" alt="Vale-compra" className="w-5 h-5 object-contain" /> :
+                                                    selectedStorefrontMethod?.type === "pix" ? <img src="/images/icons/payments/Pix.png" alt="Pix" className="w-5 h-5 object-contain" /> :
+                                                        selectedStorefrontMethod?.type === "credit_card" ? <img src="/images/icons/payments/CreditCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
+                                                            selectedStorefrontMethod?.type === "debit_card" ? <img src="/images/icons/payments/DebitCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
+                                                                selectedStorefrontMethod?.type === "store_credit" || selectedStorefrontMethod?.type === "vale-compra" || selectedStorefrontMethod?.type === "vale_compra" ? <img src="/images/icons/payments/Voucher.png" alt="Vale-compra" className="w-5 h-5 object-contain" /> :
                                                                     MoneyIcon
                                                 }
                                                 title={formData.paymentMethod ? (selectedStorefrontMethod ? (paymentTypeLabelMap[selectedStorefrontMethod.type] || selectedStorefrontMethod.type) : "Carregando...") : "Escolher meio de pagamento"}
@@ -4829,12 +4829,12 @@ export function CheckoutPageClient() {
                     <div className="space-y-4">
                         <ListItem
                             icon={
-                                isFullyCoveredByStoreCredit ? <img src="https://img.dudit.com.br/static/icons/payments/Voucher.png" alt="Crédito em loja" className="w-5 h-5 object-contain" /> :
-                                    paymentOption === "mercadopago" ? <img src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-5 h-5 object-contain" /> :
-                                        selectedStorefrontMethod?.type === "pix" ? <img src="https://img.dudit.com.br/static/icons/payments/Pix.png" alt="Pix" className="w-5 h-5 object-contain" /> :
-                                            selectedStorefrontMethod?.type === "credit_card" ? <img src="https://img.dudit.com.br/static/icons/payments/CreditCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
-                                                selectedStorefrontMethod?.type === "debit_card" ? <img src="https://img.dudit.com.br/static/icons/payments/DebitCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
-                                                    selectedStorefrontMethod?.type === "store_credit" || selectedStorefrontMethod?.type === "vale-compra" || selectedStorefrontMethod?.type === "vale_compra" ? <img src="https://img.dudit.com.br/static/icons/payments/Voucher.png" alt="Vale-compra" className="w-5 h-5 object-contain" /> :
+                                isFullyCoveredByStoreCredit ? <img src="/images/icons/payments/Voucher.png" alt="Crédito em loja" className="w-5 h-5 object-contain" /> :
+                                    paymentOption === "mercadopago" ? <img src="/images/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-5 h-5 object-contain" /> :
+                                        selectedStorefrontMethod?.type === "pix" ? <img src="/images/icons/payments/Pix.png" alt="Pix" className="w-5 h-5 object-contain" /> :
+                                            selectedStorefrontMethod?.type === "credit_card" ? <img src="/images/icons/payments/CreditCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
+                                                selectedStorefrontMethod?.type === "debit_card" ? <img src="/images/icons/payments/DebitCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
+                                                    selectedStorefrontMethod?.type === "store_credit" || selectedStorefrontMethod?.type === "vale-compra" || selectedStorefrontMethod?.type === "vale_compra" ? <img src="/images/icons/payments/Voucher.png" alt="Vale-compra" className="w-5 h-5 object-contain" /> :
                                                         MoneyIcon
                             }
                             title={isFullyCoveredByStoreCredit ? "Crédito em loja" : paymentOption === "mercadopago" ? "Mercado Pago" : selectedStorefrontMethod ? (paymentTypeLabelMap[selectedStorefrontMethod.type] || selectedStorefrontMethod.type) : "Carregando..."}
@@ -4861,7 +4861,7 @@ export function CheckoutPageClient() {
                         />
                         {appliedStoreCredit > 0 && !isFullyCoveredByStoreCredit && (
                             <ListItem
-                                icon={<img src="https://img.dudit.com.br/static/icons/payments/Voucher.png" alt="Crédito em loja" className="w-5 h-5 object-contain" />}
+                                icon={<img src="/images/icons/payments/Voucher.png" alt="Crédito em loja" className="w-5 h-5 object-contain" />}
                                 title="Crédito em loja"
                                 description="Desconto aplicado no pedido"
                                 className="!border-none !bg-transparent !shadow-none !px-0 py-2 hover:!bg-transparent hover:!border-none"
@@ -5203,7 +5203,7 @@ export function CheckoutPageClient() {
                                             className={`group rounded-2xl border p-4 transition-all cursor-pointer flex items-center gap-3 ${formData.paymentMethod === "mercadopago" ? "border-brand-green bg-green-50/30 dark:bg-green-900/10" : "border-brand-border dark:border-dark-border bg-white dark:bg-dark-surface hover:border-brand-dark/30 dark:hover:border-brand-gray/30"}`}
                                         >
                                             <div className="w-12 h-12 rounded-full bg-brand-slate dark:bg-dark-border/50 flex border border-brand-border dark:border-dark-border items-center justify-center shrink-0">
-                                                <img src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-5 h-5 object-contain" />
+                                                <img src="/images/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-5 h-5 object-contain" />
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <h3 className="text-base font-bold text-brand-dark dark:text-dark-heading truncate">Mercado Pago</h3>
@@ -5236,10 +5236,10 @@ export function CheckoutPageClient() {
                                 <TabsContent value="traditional" className="pt-2">
                                     <div className="space-y-3">
                                         {visibleStorefrontMethods.map((m) => {
-                                            const icon = m.type === "pix" ? <img src="https://img.dudit.com.br/static/icons/payments/Pix.png" alt="Pix" className="w-5 h-5 object-contain" /> :
-                                                m.type === "credit_card" ? <img src="https://img.dudit.com.br/static/icons/payments/CreditCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
-                                                    m.type === "debit_card" ? <img src="https://img.dudit.com.br/static/icons/payments/DebitCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
-                                                        m.type === "store_credit" || m.type === "vale-compra" || m.type === "vale_compra" ? <img src="https://img.dudit.com.br/static/icons/payments/Voucher.png" alt="Vale-compra" className="w-5 h-5 object-contain" /> :
+                                            const icon = m.type === "pix" ? <img src="/images/icons/payments/Pix.png" alt="Pix" className="w-5 h-5 object-contain" /> :
+                                                m.type === "credit_card" ? <img src="/images/icons/payments/CreditCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
+                                                    m.type === "debit_card" ? <img src="/images/icons/payments/DebitCard.png" alt="Cartão" className="w-5 h-5 object-contain" /> :
+                                                        m.type === "store_credit" || m.type === "vale-compra" || m.type === "vale_compra" ? <img src="/images/icons/payments/Voucher.png" alt="Vale-compra" className="w-5 h-5 object-contain" /> :
                                                             <MoneyIcon className="text-brand-dark dark:text-dark-heading" />;
 
                                             const description = m.type === "pix" ? "Pagamento instantâneo via Pix" : m.type.includes("card") ? "Pagamento com maquininha" : "Pagamento em dinheiro";

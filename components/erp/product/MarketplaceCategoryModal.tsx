@@ -172,7 +172,7 @@ export default function MarketplaceCategoryModal({
                                         className="w-full flex items-center"
                                     >
                                         <ListItem
-                                            icon={cat.icon_url || "https://img.dudit.com.br/static/Placeholder.png"}
+                                            icon={cat.icon_url || "/images/Placeholder.png"}
                                             title={cat.name}
                                             className="px-4 py-3"
                                             left={<ChevronRight className="w-5 h-5 text-brand-inactive-text dark:text-dark-body group-hover:text-brand-dark dark:group-hover:text-dark-heading transition-colors" />}

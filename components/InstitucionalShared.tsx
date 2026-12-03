@@ -144,11 +144,11 @@ export const Navbar = ({ onNavigate: _onNavigate }: { onNavigate?: (page: string
     ];
 
     return (
-        <header className="fixed top-0 left-0 right-0 z-[100] w-full bg-brand-dark border-b border-white/10 shadow-md">
+        <header className="fixed top-0 left-0 right-0 z-[100] w-full bg-brand-dark dark:bg-dark-surface border-b border-brand-border dark:border-dark-border shadow-md">
             <div className="w-full h-[68px] flex items-center justify-between max-w-[1400px] px-4 lg:px-2 mx-auto gap-4">
                 <Link href="/" prefetch={false} className="cursor-pointer shrink-0 z-[110] pt-1">
                     <img
-                        src="https://img.dudit.com.br/cdn-cgi/image/width=140,format=auto,quality=80/static/Logo.png"
+                        src="/images/Logo.png"
                         alt="Dudit"
                         width={140}
                         height={40}
@@ -156,7 +156,7 @@ export const Navbar = ({ onNavigate: _onNavigate }: { onNavigate?: (page: string
                     />
                 </Link>
 
-                <nav className="hidden xl:flex items-center gap-6 xl:gap-8 text-gray-300 font-medium text-sm">
+                <nav className="hidden xl:flex items-center gap-6 xl:gap-8 text-gray-300 dark:text-dark-body font-medium text-sm">
                     {navItems.map((item) => (
                         <Link
                             key={item.href}
@@ -172,13 +172,13 @@ export const Navbar = ({ onNavigate: _onNavigate }: { onNavigate?: (page: string
                 <div className="hidden xl:block">
                     <Button asChild>
                         <Link href="/auth/login?mode=partner" prefetch={false}>
-                            Criar loja
+                            Começar grátis
                         </Link>
                     </Button>
                 </div>
 
                 <button
-                    className="xl:hidden text-white p-1"
+                    className="xl:hidden text-white dark:text-dark-heading p-1"
                     onClick={() => setMobileOpen(!mobileOpen)}
                     aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'}
                     aria-expanded={mobileOpen}
@@ -217,7 +217,7 @@ export const Navbar = ({ onNavigate: _onNavigate }: { onNavigate?: (page: string
                         animate={{ height: "auto", opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
                         transition={{ duration: 0.3, ease: "easeInOut" }}
-                        className="xl:hidden absolute top-full left-0 w-full bg-brand-dark border-t border-white/10 shadow-lg overflow-hidden"
+                        className="xl:hidden absolute top-full left-0 w-full bg-brand-dark dark:bg-dark-surface border-t border-brand-border dark:border-dark-border shadow-lg overflow-hidden"
                     >
                         <div className="max-w-[1400px] mx-auto px-4 py-4 flex flex-col gap-1">
                             {navItems.map((item) => (
@@ -226,7 +226,7 @@ export const Navbar = ({ onNavigate: _onNavigate }: { onNavigate?: (page: string
                                     href={item.href}
                                     prefetch={false}
                                     onClick={() => setMobileOpen(false)}
-                                    className="text-gray-300 block py-3 text-left text-sm font-medium hover:text-brand-green transition-colors"
+                                    className="text-gray-300 dark:text-dark-body block py-3 text-left text-sm font-medium hover:text-brand-green transition-colors"
                                 >
                                     {item.label}
                                 </Link>
@@ -237,7 +237,7 @@ export const Navbar = ({ onNavigate: _onNavigate }: { onNavigate?: (page: string
                                     prefetch={false}
                                     onClick={() => setMobileOpen(false)}
                                 >
-                                    Criar loja
+                                    Começar grátis
                                 </Link>
                             </Button>
                         </div>
@@ -287,7 +287,7 @@ export const CTA = ({ onNavigate }: { onNavigate: (page: string) => void }) => {
                     {/* Dino */}
                     <div className="w-[160px] md:w-[220px] shrink-0 flex items-center justify-center relative z-10">
                         <img
-                            src="https://img.dudit.com.br/static/mascots/Carousel2.png"
+                            src="/images/mascots/Carousel2.png"
                             alt="Venda na Dudit"
                             className="w-full h-auto object-contain select-none"
                         />

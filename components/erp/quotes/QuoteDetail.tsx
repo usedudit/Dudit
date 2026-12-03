@@ -79,7 +79,7 @@ const QuoteItem = ({ image, name, sku, qty, price, total, unit }: any) => (
                 src={image}
                 className="w-full h-full object-cover rounded-full"
                 alt={name}
-                onError={(e: any) => { e.target.src = "https://img.dudit.com.br/static/Placeholder.png" }}
+                onError={(e: any) => { e.target.src = "/images/Placeholder.png" }}
             />
         </div>
         <div className="flex-1 min-w-0">

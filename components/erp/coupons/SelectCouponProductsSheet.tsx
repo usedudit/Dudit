@@ -19,7 +19,7 @@ const P = (props: any) => React.createElement("p", props)
 const Img = (props: any) => React.createElement("img", props)
 import type { ScopeItem } from "@/lib/types/coupon"
 
-const PLACEHOLDER_IMAGE = "https://Img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER_IMAGE = "/images/Placeholder.png"
 
 interface SelectCouponProductsSheetProps {
   isOpen: boolean

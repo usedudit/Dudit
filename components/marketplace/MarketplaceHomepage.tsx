@@ -351,7 +351,7 @@ export default function MarketplaceHome({
                     {/* Header with Dual Squares */}
                     <div className="h-[200px] rounded-2xl flex items-end justify-center mb-8 relative overflow-hidden bg-[#eaf7f0]">
                         <img
-                            src="https://img.dudit.com.br/static/mascots/OndeVoceEsta.png"
+                            src="/images/mascots/OndeVoceEsta.png"
                             alt="Onde você está?"
                             className="w-64 h-auto object-contain transform translate-y-7"
                         />

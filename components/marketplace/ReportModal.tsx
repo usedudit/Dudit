@@ -164,7 +164,7 @@ export function ReportModal({
                 {/* Header with Dual Squares */}
                 <div className="h-[200px] rounded-2xl flex items-end justify-center mb-8 relative overflow-hidden bg-[#eaf7f0]">
                     <img
-                        src="https://img.dudit.com.br/static/illustrations/DenunciarItem.png"
+                        src="/images/illustrations/DenunciarItem.png"
                         alt="Comunicar algo errado"
                         className="w-64 h-auto object-contain transform translate-y-7"
                     />

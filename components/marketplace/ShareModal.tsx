@@ -104,7 +104,7 @@ export function ShareModal({
 
                 <div className="h-[200px] rounded-2xl flex items-end justify-center mb-8 relative overflow-hidden bg-[#eaf7f0]">
                     <img
-                        src="https://img.dudit.com.br/static/illustrations/CompartilharItem.png"
+                        src="/images/illustrations/CompartilharItem.png"
                         alt="Compartilhar Item"
                         className="w-64 h-auto object-contain transform translate-y-7"
                     />

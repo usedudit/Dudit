@@ -1442,7 +1442,7 @@ export default function PaymentStatusModal({
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-12 h-12 rounded-full bg-brand-slate dark:bg-dark-border/50 flex border border-brand-border dark:border-dark-border items-center justify-center shrink-0">
                           <img
-                            src="https://img.dudit.com.br/static/icons/payments/Pix.png"
+                            src="/images/icons/payments/Pix.png"
                             alt="Pix"
                             className="w-5 h-5 object-contain"
                           />
@@ -1594,7 +1594,7 @@ export default function PaymentStatusModal({
                           <div className="flex items-center gap-3 min-w-0">
                             <div className="w-12 h-12 rounded-full bg-brand-slate dark:bg-dark-border/50 flex border border-brand-border dark:border-dark-border items-center justify-center shrink-0 group-hover:bg-gray-200 dark:group-hover:bg-dark-border/90 transition-colors">
                               <img
-                                src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png"
+                                src="/images/icons/payments/MercadoPago.png"
                                 alt="Mercado Pago"
                                 className="w-5 h-5 object-contain"
                               />
@@ -1911,7 +1911,7 @@ export default function PaymentStatusModal({
                 >
                   <IconPlaceholder
                     placeholderType="image"
-                    imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                    imageSrc="/images/mascots/Ops.png"
                     imageAlt="Não foi possível registrar o recebimento"
                     title="Não foi possível concluir"
                     subtitle={errorMessage}

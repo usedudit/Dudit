@@ -12,7 +12,7 @@ const APPLE_TOUCH_SIZE = 180
 
 // The maskable safe zone is the inner 80% circle. Rendering the artwork at
 // ~66% of the canvas keeps it fully visible after the launcher applies its mask.
-const MASKABLE_CONTENT_RATIO = 0.66
+const MASKABLE_CONTENT_RATIO = 0.80
 
 async function renderAny(source, size) {
   return sharp(source)

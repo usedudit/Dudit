@@ -901,8 +901,8 @@ export default function CouponsPage({
                                                     placeholderType="image"
                                                     imageSrc={
                                                         planGate
-                                                            ? "https://img.dudit.com.br/static/mascots/PlanoVender.png"
-                                                            : (hasActiveFilters ? "https://img.dudit.com.br/static/mascots/NaoEncontrado.png" : "https://img.dudit.com.br/static/mascots/Cupons.png")
+                                                            ? "/images/mascots/PlanoVender.png"
+                                                            : (hasActiveFilters ? "/images/mascots/NaoEncontrado.png" : "/images/mascots/Cupons.png")
                                                     }
                                                     imageAlt="Nenhum cupom encontrado"
                                                     title={planGate ? "Plano necessário" : (hasActiveFilters ? "Nenhum cupom encontrado" : "Nenhum cupom cadastrado")}

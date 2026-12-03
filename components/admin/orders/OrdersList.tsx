@@ -584,7 +584,7 @@ export default function OrdersList({ initialData, initialStats }: OrdersListProp
                             <FadeIn key="empty" className="w-full h-full flex items-center justify-center min-h-[400px]">
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/SemPedidos.png"
+                                    imageSrc="/images/mascots/SemPedidos.png"
                                     imageAlt="Nenhum pedido"
                                     title={hasActiveFilters ? "Nenhum pedido encontrado" : "Busque pedidos usando os filtros"}
                                     subtitle={hasActiveFilters ? "Tente ajustar seus filtros de busca." : "Clique em Filtros e Busca para pesquisar por número do pedido, cliente, loja ou status."}

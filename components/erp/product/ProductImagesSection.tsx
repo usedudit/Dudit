@@ -84,13 +84,13 @@ function ProductImagesSection({
     // Helper to get image source
     const getImageSource = (image: string | File, index: number) => {
         if (image instanceof File) {
-            return previewUrls[index] || "https://img.dudit.com.br/static/Placeholder.png"
+            return previewUrls[index] || "/images/Placeholder.png"
         }
         if (typeof image === 'string') {
             if (image.startsWith("data:") || image.startsWith("blob:")) return image
-            return getR2ImageUrl(image) || "https://img.dudit.com.br/static/Placeholder.png"
+            return getR2ImageUrl(image) || "/images/Placeholder.png"
         }
-        return "https://img.dudit.com.br/static/Placeholder.png"
+        return "/images/Placeholder.png"
     }
 
     // Classes para a borda pontilhada externa

@@ -932,7 +932,7 @@ export default function DeliveriesPage({
                                                 <FadeIn key="empty-carrier" className="flex flex-col items-center justify-center h-[500px] text-center p-8 w-full">
                                                     <IconPlaceholder
                                                         placeholderType="image"
-                                                        imageSrc="https://img.dudit.com.br/static/mascots/Entregas.png"
+                                                        imageSrc="/images/mascots/Entregas.png"
                                                         imageAlt="Sem envios"
                                                         title={carrierLoading ? "Carregando envios..." : !carrierEnabled ? "Transportadora não configurada" : "Nenhum envio encontrado"}
                                                         subtitle={
@@ -1134,8 +1134,8 @@ export default function DeliveriesPage({
                                                         placeholderType="image"
                                                         imageSrc={
                                                             planGate
-                                                                ? "https://img.dudit.com.br/static/mascots/PlanoVender.png"
-                                                                : "https://img.dudit.com.br/static/mascots/Entregas.png"
+                                                                ? "/images/mascots/PlanoVender.png"
+                                                                : "/images/mascots/Entregas.png"
                                                         }
                                                         imageAlt={planGate ? "Plano necessário" : "Sem entregas"}
                                                         title={isListLoading ? "Carregando entregas..." : planGate ? "Plano necessário" : "Nenhuma entrega encontrada"}
@@ -1338,7 +1338,7 @@ export default function DeliveriesPage({
                                         <div>
                                             <div className="w-full h-[84px] bg-brand-gray dark:bg-dark-border/40 rounded-xl relative overflow-hidden mb-3.5 flex items-center justify-center group">
                                                 <img
-                                                    src="https://img.dudit.com.br/static/MapLarge.png"
+                                                    src="/images/MapLarge.png"
                                                     className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-300"
                                                     alt="Mapa"
                                                 />

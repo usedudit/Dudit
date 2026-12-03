@@ -97,7 +97,7 @@ function resolveIcons(normalized: string, providerIsMP: boolean): { icons: React
         icons.push(
             <img
                 key="mp"
-                src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png"
+                src="/images/icons/payments/MercadoPago.png"
                 alt="Mercado Pago"
                 className="w-3.5 h-3.5 object-contain"
             />
@@ -108,7 +108,7 @@ function resolveIcons(normalized: string, providerIsMP: boolean): { icons: React
     // Then add the specific payment method icon
     if (normalized.includes("assinatura") || normalized.includes("subscription")) {
         icons.push(
-            <img key="method" src="https://img.dudit.com.br/static/icons/payments/Voucher.png" alt="Assinatura" className="w-3.5 h-3.5 object-contain" />
+            <img key="method" src="/images/icons/payments/Voucher.png" alt="Assinatura" className="w-3.5 h-3.5 object-contain" />
         )
         colorClass = "text-brand-dark dark:text-dark-heading"
     } else if (
@@ -129,26 +129,26 @@ function resolveIcons(normalized: string, providerIsMP: boolean): { icons: React
         normalized.includes("credito de troca")
     ) {
         icons.push(
-            <img key="method" src="https://img.dudit.com.br/static/icons/payments/Voucher.png" alt="Crédito / Vale-compra" className="w-3.5 h-3.5 object-contain" />
+            <img key="method" src="/images/icons/payments/Voucher.png" alt="Crédito / Vale-compra" className="w-3.5 h-3.5 object-contain" />
         )
         colorClass = "text-brand-dark dark:text-dark-heading"
     } else if (normalized.includes("pix")) {
-        icons.push(<img key="method" src="https://img.dudit.com.br/static/icons/payments/Pix.png" alt="Pix" className="w-3.5 h-3.5 object-contain" />)
+        icons.push(<img key="method" src="/images/icons/payments/Pix.png" alt="Pix" className="w-3.5 h-3.5 object-contain" />)
         colorClass = "text-teal-700 dark:text-teal-400"
     } else if (normalized.includes("boleto")) {
-        icons.push(<img key="method" src="https://img.dudit.com.br/static/icons/payments/Boleto.png" alt="Boleto" className="w-3.5 h-3.5 object-contain" />)
+        icons.push(<img key="method" src="/images/icons/payments/Boleto.png" alt="Boleto" className="w-3.5 h-3.5 object-contain" />)
         colorClass = "text-brand-dark dark:text-dark-heading"
     } else if (normalized.includes("dinheiro") || normalized.includes("money") || normalized.includes("espécie") || normalized.includes("espece") || normalized.includes("cash") || normalized.includes("carteira")) {
-        icons.push(<img key="method" src="https://img.dudit.com.br/static/icons/payments/Dinheiro.png" alt="Dinheiro" className="w-3.5 h-3.5 object-contain" />)
+        icons.push(<img key="method" src="/images/icons/payments/Dinheiro.png" alt="Dinheiro" className="w-3.5 h-3.5 object-contain" />)
         colorClass = "text-brand-dark dark:text-dark-heading"
     } else if (normalized.includes("cartão") || normalized.includes("cartao") || normalized.includes("credit") || normalized.includes("debit") || normalized.includes("visa") || normalized.includes("master") || normalized.includes("elo") || normalized.includes("card") || normalized.includes("crédito") || normalized.includes("credito") || normalized.includes("débito") || normalized.includes("debito")) {
-        icons.push(<img key="method" src="https://img.dudit.com.br/static/icons/payments/CreditCard.png" alt="Cartão" className="w-3.5 h-3.5 object-contain" />)
+        icons.push(<img key="method" src="/images/icons/payments/CreditCard.png" alt="Cartão" className="w-3.5 h-3.5 object-contain" />)
         colorClass = "text-brand-dark dark:text-dark-heading"
     } else if (normalized.includes("multiplo") || normalized.includes("múltiplo")) {
         icons.push(<MultiplePaymentsIcon key="method" className="w-3.5 h-3.5 text-brand-dark dark:text-dark-heading" />)
         colorClass = "text-brand-dark dark:text-dark-heading"
     } else if (!providerIsMP && (normalized.includes("mercado") || normalized.includes("mp"))) {
-        icons.push(<img key="method" src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-3.5 h-3.5 object-contain" />)
+        icons.push(<img key="method" src="/images/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-3.5 h-3.5 object-contain" />)
         colorClass = "text-brand-dark dark:text-dark-heading"
     } else if (!providerIsMP) {
         icons.push(<MoneyBagIcon key="method" className="w-3.5 h-3.5 text-brand-inactive-text dark:text-dark-body" />)

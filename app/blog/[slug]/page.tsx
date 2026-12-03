@@ -8,6 +8,7 @@ import {
 import { prepareBlogContent } from "@/lib/blog/content"
 import { getBlogCategory } from "@/lib/blog/categories"
 import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld"
+import { absoluteAsset } from "@/lib/assets/static-assets"
 import BlogArticle from "@/components/blog/BlogArticle"
 
 export const revalidate = 300
@@ -116,7 +117,7 @@ export default async function BlogPostPage({ params }: Props) {
                 url: BASE_URL,
                 logo: {
                     "@type": "ImageObject",
-                    url: "https://img.dudit.com.br/static/Icon.png",
+                    url: absoluteAsset("/images/Icon.png"),
                 },
             },
         },

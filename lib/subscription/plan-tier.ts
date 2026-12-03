@@ -21,11 +21,11 @@ export function getPlanImageAttachmentLimit(currentSlug: string): number {
 }
 
 export const PLAN_UPGRADE_ICONS = {
-  crescer: "https://img.dudit.com.br/static/icons/StarVender.png",
-  escalar: "https://img.dudit.com.br/static/icons/StarEscalar.png",
+  crescer: "/images/icons/StarVender.png",
+  escalar: "/images/icons/StarEscalar.png",
 } as const
 
 export const PLAN_UPGRADE_MASCOTS = {
-  crescer: "https://img.dudit.com.br/static/mascots/PlanoVender.png",
-  escalar: "https://img.dudit.com.br/static/mascots/PlanoEscalar.png",
+  crescer: "/images/mascots/PlanoVender.png",
+  escalar: "/images/mascots/PlanoEscalar.png",
 } as const

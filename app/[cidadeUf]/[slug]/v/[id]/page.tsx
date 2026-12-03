@@ -5,6 +5,7 @@ import { MarketplaceFooter } from "@/components/marketplace/MarketplaceFooter"
 import { getStoreUrl } from "@/lib/utils/url-generator"
 import { getCurrentUser } from "@/lib/auth/authorization"
 import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld"
+import { absoluteAsset } from "@/lib/assets/static-assets"
 import { getUserSessionData } from "@/lib/data/user"
 import { normalizeBusinessInfo } from "@/lib/business-info"
 import {
@@ -46,7 +47,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       url: canonicalUrl,
       images: [
         {
-          url: store.logo_url || 'https://img.dudit.com.br/static/Logo.png',
+          url: store.logo_url || absoluteAsset('/images/Logo.png'),
           width: 800,
           height: 600,
           alt: `Capa de ${storeName}`,
@@ -155,7 +156,7 @@ export default async function VendorPage({
     // Prioriza a imagem do próprio plano recorrente; fallback para primeiro item ou logo da loja
     const ownImages = (Array.isArray(item.images) ? item.images : [])
       .filter((img: any): img is string => typeof img === "string" && img.trim().length > 0)
-    const fallbackImage = firstImage || store.logo_url || "https://img.dudit.com.br/static/Placeholder.png"
+    const fallbackImage = firstImage || store.logo_url || absoluteAsset("/images/Placeholder.png")
     const finalImages = ownImages.length > 0 ? ownImages : [fallbackImage]
 
     return {
@@ -203,7 +204,7 @@ export default async function VendorPage({
     '@context': 'https://schema.org',
     '@type': ['Store', 'LocalBusiness', 'Organization'],
     name: store.name,
-    image: store.logo_url || 'https://img.dudit.com.br/static/Logo.png',
+    image: store.logo_url || absoluteAsset('/images/Logo.png'),
     description: store.description || '',
     address: {
       '@type': 'PostalAddress',

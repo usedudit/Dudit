@@ -326,7 +326,7 @@ export const OrderGeneralTab: React.FC<OrderGeneralTabProps> = ({
                                                     src={getR2ImageUrl(item.image, "thumbnail")}
                                                     className="w-full h-full object-cover rounded-full"
                                                     alt={item.name}
-                                                    onError={(e: any) => { e.target.src = "https://img.dudit.com.br/static/Placeholder.png" }} />
+                                                    onError={(e: any) => { e.target.src = "/images/Placeholder.png" }} />
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex justify-between items-start mb-1">
@@ -1162,7 +1162,7 @@ export const OrderGeneralTab: React.FC<OrderGeneralTabProps> = ({
                                             src={getR2ImageUrl(item.image, "thumbnail")}
                                             className="w-full h-full object-cover rounded-full"
                                             alt={item.name}
-                                            onError={(e: any) => { e.target.src = "https://img.dudit.com.br/static/Placeholder.png" }} />
+                                            onError={(e: any) => { e.target.src = "/images/Placeholder.png" }} />
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex justify-between items-start mb-1">

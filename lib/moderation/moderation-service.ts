@@ -1,5 +1,7 @@
 import { redis } from "@/lib/redis"
 import { Ratelimit } from "@upstash/ratelimit"
+import { normalizeForMatch, normalizeText } from "@/lib/moderation/text-normalization"
+import { checkReviewBlocklist } from "@/lib/moderation/review-blocklist"
 
 // ============================================================================
 // CONFIG
@@ -52,30 +54,6 @@ const SAFETY_CATEGORIES: Record<string, string> = {
 // ============================================================================
 // HELPERS
 // ============================================================================
-
-/** Normaliza para comparação: minúsculas, sem acento, sem espaços duplicados. */
-const normalizeText = (s: string) => s.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ")
-
-/**
- * Normaliza para a blocklist: sem acento, com "leet speak" desfeito
- * (v1ado -> viado, $eu -> seu) e só alfanuméricos separados por espaço.
- */
-function normalizeForMatch(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[0]/g, "o")
-    .replace(/[1!|]/g, "i")
-    .replace(/[3]/g, "e")
-    .replace(/[4@]/g, "a")
-    .replace(/[5$]/g, "s")
-    .replace(/[7]/g, "t")
-    .replace(/[8]/g, "b")
-    .replace(/[9]/g, "g")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-}
 
 async function sha256(input: string): Promise<string> {
   const data = new TextEncoder().encode(input)
@@ -301,6 +279,17 @@ export type ModerationResponse = {
   degraded?: boolean
 }
 
+export type TextModerationOptions = {
+  timeoutMs?: number
+  asyncMode?: boolean
+  /**
+   * "review" aplica também a blocklist pt-BR específica de comentários de
+   * avaliação (xingamentos comuns que o Llama Guard deixa passar).
+   * O padrão ("generic") mantém o comportamento anterior.
+   */
+  textType?: "generic" | "review"
+}
+
 /**
  * Modera uma lista de textos.
  *
@@ -318,7 +307,7 @@ export type ModerationResponse = {
 export async function checkTextSafety(
   texts: string[],
   userId?: string,
-  options?: { timeoutMs?: number; asyncMode?: boolean }
+  options?: TextModerationOptions
 ): Promise<ModerationResponse> {
   const cleaned = (texts ?? []).map((t) => (t ?? "").trim()).filter(Boolean)
   if (cleaned.length === 0) return { passed: true }
@@ -338,6 +327,20 @@ export async function checkTextSafety(
     if (local.blocked) {
       flaggedTexts.push({ text: truncate(original), categories: [local.category || "Conteúdo impróprio"] })
       continue
+    }
+
+    // Camada extra só para reviews: xingamentos comuns em pt-BR que a IA
+    // classifica como `safe`. Não roda em produto/loja para não bloquear nomes
+    // legítimos (ex.: "Saco de lixo 100L").
+    if (options?.textType === "review") {
+      const reviewLocal = checkReviewBlocklist(normalized)
+      if (reviewLocal.blocked) {
+        flaggedTexts.push({
+          text: truncate(original),
+          categories: [reviewLocal.category || "Linguagem abusiva"],
+        })
+        continue
+      }
     }
 
     if (seen.has(normalized)) continue

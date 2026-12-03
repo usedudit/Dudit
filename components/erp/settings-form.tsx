@@ -235,7 +235,7 @@ export function SettingsForm({ partner, paymentMethods: initialPaymentMethods }:
               {formData.storeImageUrl && (
                 <div className="mt-2">
                   <img
-                    src={getR2ImageUrl(formData.storeImageUrl) || "https://img.dudit.com.br/static/Placeholder.png"}
+                    src={getR2ImageUrl(formData.storeImageUrl) || "/images/Placeholder.png"}
                     alt="Prévia da foto da loja"
                     className="w-full h-48 object-cover rounded-md"
                   />

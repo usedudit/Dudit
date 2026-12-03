@@ -1573,7 +1573,7 @@ export default function OrdersPage({
                                         >
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/SemPedidos.png"
+                                                imageSrc="/images/mascots/SemPedidos.png"
                                                 imageAlt="Sem pedidos"
                                                 title="Você ainda não tem pedidos"
                                                 subtitle="Seus pedidos aparecerão aqui assim que seus clientes começarem a comprar."
@@ -1590,7 +1590,7 @@ export default function OrdersPage({
                                         >
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                                imageSrc="/images/mascots/NaoEncontrado.png"
                                                 imageAlt="Nenhum pedido encontrado"
                                                 title="Nenhum pedido encontrado"
                                                 subtitle="Tente ajustar seus filtros ou termos de busca."
@@ -1921,7 +1921,7 @@ export default function OrdersPage({
                 hideHeader
             >
                 <div className="flex flex-col items-center justify-center p-6 gap-6 h-full mt-4">
-                    <img src="https://img.dudit.com.br/static/mascots/Aguarde.png" alt="Aguarde" className="w-36 h-36 object-contain" />
+                    <img src="/images/mascots/Aguarde.png" alt="Aguarde" className="w-36 h-36 object-contain" />
                     <p className="text-lg font-semibold text-brand-dark dark:text-dark-heading text-center leading-tight">{actionModal.text}</p>
                 </div>
             </DefaultModal>
@@ -2043,7 +2043,7 @@ export default function OrdersPage({
             >
                 <div className="space-y-4">
                     <ListItem
-                        icon={<img src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-5 h-5 object-contain shrink-0" />}
+                        icon={<img src="/images/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-5 h-5 object-contain shrink-0" />}
                         title={`Sinal - ${formatCurrency(Number((sinalActionModal.order?.checkout_fulfillment as any)?.depositCheckout?.initialChargeAmount || 0))}`}
                         description="Mercado Pago"
                         className="px-4 py-3"

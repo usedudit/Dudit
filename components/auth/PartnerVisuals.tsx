@@ -38,32 +38,32 @@ const slides = [
   {
     title: "Tá perdendo pedido no WhatsApp?",
     subtitle: "Organize seus pedidos sem bagunça. Tudo num só lugar.",
-    image: "https://img.dudit.com.br/static/mascots/Carousel1.png",
+    image: "/images/mascots/Carousel1.png",
   },
   {
     title: "Quer vender sem pagar taxa?",
     subtitle: "Fique com todo o lucro. Sem comissão, sem surpresa.",
-    image: "https://img.dudit.com.br/static/mascots/Carousel2.png",
+    image: "/images/mascots/Carousel2.png",
   },
   {
     title: "É profissional autônomo?",
     subtitle: "Divulgue o que faz, organize seus clientes. Sem complicação.",
-    image: "https://img.dudit.com.br/static/mascots/Carousel3.png",
+    image: "/images/mascots/Carousel3.png",
   },
   {
     title: "Só vende pelo Instagram?",
     subtitle: "Mais uma vitrine pra ser encontrado. Cadastro grátis.",
-    image: "https://img.dudit.com.br/static/mascots/Carousel4.png",
+    image: "/images/mascots/Carousel4.png",
   },
   {
     title: "Seus clientes sempre perguntam se tem horário?",
     subtitle: "Sua vitrine fica aberta 24h, sem precisar responder cada mensagem.",
-    image: "https://img.dudit.com.br/static/mascots/Carousel5.png",
+    image: "/images/mascots/Carousel5.png",
   },
   {
     title: "Tem coisa parada em casa?",
     subtitle: "Anuncia na Dudit de graça",
-    image: "https://img.dudit.com.br/static/mascots/Carousel6.png",
+    image: "/images/mascots/Carousel6.png",
   },
 ]
 

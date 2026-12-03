@@ -1,11 +1,11 @@
 export const DEFAULT_BANNERS = [
-    'https://img.dudit.com.br/static/banners/default/Blue.png',
-    'https://img.dudit.com.br/static/banners/default/Gray.png',
-    'https://img.dudit.com.br/static/banners/default/Orange.png',
-    'https://img.dudit.com.br/static/banners/default/Pink.png',
-    'https://img.dudit.com.br/static/banners/default/Purple.png',
-    'https://img.dudit.com.br/static/banners/default/Red.png',
-    'https://img.dudit.com.br/static/banners/default/Green.png',
+    '/images/banners/default/Blue.png',
+    '/images/banners/default/Gray.png',
+    '/images/banners/default/Orange.png',
+    '/images/banners/default/Pink.png',
+    '/images/banners/default/Purple.png',
+    '/images/banners/default/Red.png',
+    '/images/banners/default/Green.png',
 ]
 
 export const getRandomDefaultBanner = () => {

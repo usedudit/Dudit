@@ -16,7 +16,7 @@ export function PartnerBottomSheet({ partner, onClose }: PartnerCardProps) {
   const statusText = getOpeningStatus(partner.opening_hours)
   const isOpen = statusText.startsWith("Aberto")
 
-  const imageUrl = partner.store_image_url ? getR2ImageUrl(partner.store_image_url) : "https://img.dudit.com.br/static/Placeholder.png"
+  const imageUrl = partner.store_image_url ? getR2ImageUrl(partner.store_image_url) : "/images/Placeholder.png"
 
   return (
     <>

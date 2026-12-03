@@ -43,7 +43,7 @@ const SobreHero = ({ onNavigate }: { onNavigate: (page: string) => void }) => (
                 >
                     <div className="relative z-10 w-full max-w-[460px]">
                         <img
-                            src="https://img.dudit.com.br/static/mascots/OndeVoceEsta.png"
+                            src="/images/mascots/OndeVoceEsta.png"
                             alt="Mascote da Dudit representando vendas locais e entregas para todo o Brasil"
                             className="w-full h-auto object-contain"
                         />
@@ -238,7 +238,7 @@ const SemComplicacao = () => {
                                 </div>
                             </div>
                             <div className="bg-white dark:bg-dark-surface rounded-2xl p-4 flex items-center gap-3 shadow-md">
-                                <div className="w-10 h-10 rounded-full bg-brand-green/20 flex items-center justify-center"><img src="https://img.dudit.com.br/static/Icon.png" alt="Ícone da Dudit" className="w-6 h-6 object-contain" /></div>
+                                <div className="w-10 h-10 rounded-full bg-brand-green/20 flex items-center justify-center"><img src="/images/Icon.png" alt="Ícone da Dudit" className="w-6 h-6 object-contain" /></div>
                                 <div>
                                     <div className="text-xs font-bold text-brand-dark dark:text-dark-heading">Dudit</div>
                                     <div className="text-[10px] text-brand-inactive-text">Vendas no balcão, na cidade e em todo o Brasil</div>

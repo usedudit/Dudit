@@ -348,7 +348,7 @@ function FavoritesEmpty({
             <div className="flex justify-center py-12">
                 <IconPlaceholder
                     placeholderType="image"
-                    imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                    imageSrc="/images/mascots/NaoEncontrado.png"
                     imageAlt="Nenhum favorito encontrado"
                     title="Nenhum resultado"
                     subtitle="Nenhum dos seus favoritos corresponde à busca. Tente um termo diferente."
@@ -363,7 +363,7 @@ function FavoritesEmpty({
             <div className="flex justify-center py-12">
                 <IconPlaceholder
                     placeholderType="image"
-                    imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                    imageSrc="/images/mascots/NaoEncontrado.png"
                     imageAlt={`Sem ${label} favorito`}
                     title={`Sem ${label} favorito`}
                     subtitle={`Você ainda não tem ${label} nos seus favoritos. Explore a Dudit e favorite o que gostar!`}
@@ -381,7 +381,7 @@ function FavoritesEmpty({
         <div className="flex justify-center py-12">
             <IconPlaceholder
                 placeholderType="image"
-                imageSrc="https://img.dudit.com.br/static/mascots/Favoritos.png"
+                imageSrc="/images/mascots/Favoritos.png"
                 imageAlt="Seus favoritos estão vazios"
                 title="Seus favoritos estão vazios"
                 subtitle="Clique no 💚 nos produtos e serviços que gostar para encontrá-los rapidamente aqui depois!"

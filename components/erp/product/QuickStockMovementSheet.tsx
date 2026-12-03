@@ -13,7 +13,7 @@ import { formatQuantityWithUnit } from "@/lib/utils/formatters"
 import { createBatchStockMovementAction, releaseReservedStockAction, getProductStockStatusAction } from "@/app/actions/erp/stock-movements"
 import { useNotification } from "@/hooks/use-notification"
 
-const PLACEHOLDER_IMAGE = "https://img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER_IMAGE = "/images/Placeholder.png"
 
 type Props = {
     isOpen: boolean

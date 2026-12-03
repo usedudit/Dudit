@@ -528,7 +528,7 @@ export default function GoalsPage(props: {
                 <div className="flex flex-col items-center justify-center text-center min-h-[400px] px-4">
                     <IconPlaceholder
                         placeholderType="image"
-                        imageSrc="https://img.dudit.com.br/static/mascots/Metas.png"
+                        imageSrc="/images/mascots/Metas.png"
                         imageAlt="Recurso bloqueado"
                         title="Metas de Vendas"
                         subtitle="Crie metas de vendas para sua equipe e acompanhe o desempenho com rankings e bônus. Disponível nos planos Crescer e Escalar."
@@ -583,7 +583,7 @@ export default function GoalsPage(props: {
                                 <div className="min-h-[420px] flex items-center justify-center">
                                     <IconPlaceholder
                                         placeholderType="image"
-                                        imageSrc={hasActiveFilters ? "https://img.dudit.com.br/static/mascots/NaoEncontrado.png" : "https://img.dudit.com.br/static/mascots/Metas.png"}
+                                        imageSrc={hasActiveFilters ? "/images/mascots/NaoEncontrado.png" : "/images/mascots/Metas.png"}
                                         imageAlt="Sem metas"
                                         title={hasActiveFilters ? "Nenhuma meta encontrada" : "Nenhuma meta criada"}
                                         subtitle={hasActiveFilters ? "Ajuste os filtros ou tente outra busca." : "Crie metas para acompanhar e premiar o desempenho da equipe."}
@@ -644,7 +644,7 @@ export default function GoalsPage(props: {
                                 <div className="min-h-[320px] flex items-center justify-center">
                                     <IconPlaceholder
                                         placeholderType="image"
-                                        imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                        imageSrc="/images/mascots/NaoEncontrado.png"
                                         imageAlt="Sem ranking"
                                         title="Sem dados para o período"
                                         subtitle={

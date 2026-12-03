@@ -704,7 +704,7 @@ export default function CashRegisterPage({
                                         >
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc={isFiltered ? "https://img.dudit.com.br/static/mascots/NaoEncontrado.png" : "https://img.dudit.com.br/static/mascots/PDV.png"}
+                                                imageSrc={isFiltered ? "/images/mascots/NaoEncontrado.png" : "/images/mascots/PDV.png"}
                                                 imageAlt="Sem sessões"
                                                 title={isFiltered ? "Nenhuma sessão encontrada" : "Caixa nunca utilizado"}
                                                 subtitle={isFiltered ? "Tente ajustar seus filtros ou termos de busca." : "Abra seu primeiro caixa para começar a vender no PDV."}

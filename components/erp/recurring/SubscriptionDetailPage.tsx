@@ -75,7 +75,7 @@ import {
   ThreeDotsIcon,
 } from "@/lib/icons"
 
-const PLACEHOLDER_IMAGE = "https://img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER_IMAGE = "/images/Placeholder.png"
 
 type DetailTab = "general" | "items" | "credits" | "notes" | "history"
 type SubscriptionAction = "pause" | "resume" | "cancel" | "resolve_stock" | "sync" | "advance_cycle"
@@ -622,7 +622,7 @@ export const SubscriptionDetailPage: React.FC<SubscriptionDetailPageProps> = ({
         <div className="flex flex-col items-center justify-center gap-4 h-full min-h-[200px] bg-white dark:bg-dark-background">
           <IconPlaceholder
             placeholderType="image"
-            imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+            imageSrc="/images/mascots/NaoEncontrado.png"
             imageAlt="Assinatura não encontrada"
             title="Erro ao carregar assinatura"
             subtitle={loadError}
@@ -1044,7 +1044,7 @@ export const SubscriptionDetailPage: React.FC<SubscriptionDetailPageProps> = ({
                       <div className="w-full flex items-center justify-center min-h-[400px]">
                         <IconPlaceholder
                           placeholderType="image"
-                          imageSrc="https://img.dudit.com.br/static/mascots/Assinaturas.png"
+                          imageSrc="/images/mascots/Assinaturas.png"
                           imageAlt="Nenhum item"
                           title="Nenhum item contratado"
                           subtitle="Esta assinatura ainda não tem itens vinculados."
@@ -1131,7 +1131,7 @@ export const SubscriptionDetailPage: React.FC<SubscriptionDetailPageProps> = ({
                       <div className="w-full flex items-center justify-center min-h-[400px]">
                         <IconPlaceholder
                           placeholderType="image"
-                          imageSrc="https://img.dudit.com.br/static/mascots/ValesCompra.png"
+                          imageSrc="/images/mascots/ValesCompra.png"
                           imageAlt="Nenhum crédito"
                           title="Nenhum crédito disponível"
                           subtitle="Créditos liberados por esta assinatura aparecerão aqui."
@@ -1177,7 +1177,7 @@ export const SubscriptionDetailPage: React.FC<SubscriptionDetailPageProps> = ({
                         <div className="w-full flex items-center justify-center min-h-[400px]">
                           <IconPlaceholder
                             placeholderType="image"
-                            imageSrc="https://img.dudit.com.br/static/mascots/Assinaturas.png"
+                            imageSrc="/images/mascots/Assinaturas.png"
                             imageAlt="Nenhuma execução"
                             title={
                               executions.length === 0

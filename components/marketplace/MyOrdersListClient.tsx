@@ -501,7 +501,7 @@ export function MyOrdersListClient({
                                             const sellerName = storeObj?.name || "Loja Parceira";
                                             const storeImage = storeObj?.logo_url
                                                 ? getR2ImageUrl(storeObj.logo_url)
-                                                : "https://img.dudit.com.br/static/Placeholder.png";
+                                                : "/images/Placeholder.png";
 
                                             const orderItems = order.order_items || [];
                                             const reviewableItems = orderItems.filter((item: any) => item.product_id || item.service_id);
@@ -756,7 +756,7 @@ export function MyOrdersListClient({
                                         {orders && orders.length > 0 ? (
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                                imageSrc="/images/mascots/NaoEncontrado.png"
                                                 imageAlt="Nenhum pedido nesta categoria"
                                                 title="Nenhum pedido encontrado"
                                                 subtitle={
@@ -768,7 +768,7 @@ export function MyOrdersListClient({
                                         ) : (
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/SemPedidos.png"
+                                                imageSrc="/images/mascots/SemPedidos.png"
                                                 imageAlt="Nenhum pacote a caminho ainda?"
                                                 title="Sua lista de pedidos está vazia"
                                                 subtitle="Que tal fazer sua primeira compra e ver o Dino entrar em ação?"

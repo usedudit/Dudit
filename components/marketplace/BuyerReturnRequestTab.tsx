@@ -14,7 +14,7 @@ import {
 } from "@/lib/returns/types"
 import { canReportReturnToDudit, getShippingPayerLabel } from "@/lib/returns/policy"
 
-const PLACEHOLDER_IMAGE = "https://img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER_IMAGE = "/images/Placeholder.png"
 
 function getReasonLabel(reason?: string | null): string {
     const raw = String(reason || "").toLowerCase()

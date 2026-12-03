@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { getPublishedBlogPosts } from "@/lib/blog/queries"
 import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld"
+import { absoluteAsset } from "@/lib/assets/static-assets"
 import BlogIndex from "@/components/blog/BlogIndex"
 
 export const revalidate = 300
@@ -61,7 +62,7 @@ export default async function BlogPage({ searchParams }: Props) {
                     "@type": "Organization",
                     name: "Dudit",
                     url: "https://dudit.com.br",
-                    logo: "https://img.dudit.com.br/static/Logo.png",
+                    logo: absoluteAsset("/images/Logo.png"),
                 },
                 blogPost: posts.slice(0, 20).map((post) => ({
                     "@type": "BlogPosting",

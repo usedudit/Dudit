@@ -44,7 +44,7 @@ function AddressBlock({
       <div className="flex items-center justify-between w-full">
         <div className="flex items-stretch gap-4">
           <img
-            src="https://img.dudit.com.br/static/Map.png"
+            src="/images/Map.png"
             alt="Endereço"
             className="w-12 h-12 object-cover rounded-full shrink-0"
           />
@@ -377,7 +377,7 @@ export function CheckoutFulfillmentPanel({
         <FormSection title={hasServices ? "Produtos" : "Entrega"}>
           <div className="flex items-center gap-4 py-2">
             <img
-              src="https://img.dudit.com.br/static/Map.png"
+              src="/images/Map.png"
               alt="Entrega"
               className="w-12 h-12 object-cover rounded-full shrink-0"
             />
@@ -408,7 +408,7 @@ export function CheckoutFulfillmentPanel({
               <motion.div key="pickup" initial="closed" animate="open" exit="closed" variants={fadeVariants}>
                 <div className="flex items-stretch gap-4">
                   <img
-                    src="https://img.dudit.com.br/static/Map.png"
+                    src="/images/Map.png"
                     alt="Retirada"
                     className="w-12 h-12 object-cover rounded-full shrink-0"
                   />
@@ -531,7 +531,7 @@ export function CheckoutFulfillmentPanel({
               {anyServiceRequiresOnSite && (
                 <div className="flex items-stretch gap-4 py-2">
                   <img
-                    src="https://img.dudit.com.br/static/Map.png"
+                    src="/images/Map.png"
                     alt="Local"
                     className="w-12 h-12 object-cover rounded-full shrink-0"
                   />

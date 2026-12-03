@@ -1904,7 +1904,7 @@ export default function POSPage({ partnerId, activeStoreId, initialData, initial
                                     >
                                         <IconPlaceholder
                                             placeholderType="image"
-                                            imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                            imageSrc="/images/mascots/NaoEncontrado.png"
                                             imageAlt="Ops"
                                             title="Ops! Nenhum produto encontrado"
                                             subtitle="Tente ajustar a busca ou selecione outra categoria para encontrar o que procura."
@@ -2117,7 +2117,7 @@ export default function POSPage({ partnerId, activeStoreId, initialData, initial
                                     emptyState={
                                         <IconPlaceholder
                                             placeholderType="image"
-                                            imageSrc="https://img.dudit.com.br/static/mascots/PDV.png"
+                                            imageSrc="/images/mascots/PDV.png"
                                             title="Caixa aberto e pronto para vender"
                                             subtitle="Adicione itens ao pedido para ver o resumo, aplicar descontos e continuar o atendimento."
                                             containerSize="h-20 w-20"

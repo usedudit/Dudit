@@ -478,7 +478,7 @@ export function XmlImportPageContent({ partnerId, initialImports, planGate }: Xm
                 <div className="flex flex-col items-center justify-center text-center min-h-[400px] px-4">
                     <IconPlaceholder
                         placeholderType="image"
-                        imageSrc="https://img.dudit.com.br/static/mascots/NotasFiscais.png"
+                        imageSrc="/images/mascots/NotasFiscais.png"
                         imageAlt="Recurso bloqueado"
                         title="Importação XML (NF-e)"
                         subtitle="Importe produtos de notas fiscais eletrônicas. Disponível nos planos Crescer e Escalar."
@@ -718,7 +718,7 @@ function ListContent({
                             <FadeIn key="empty" className="flex flex-col items-center justify-center h-[600px] text-center p-8 w-full">
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc={hasActiveFilters ? "https://img.dudit.com.br/static/mascots/NaoEncontrado.png" : "https://img.dudit.com.br/static/mascots/NotasFiscais.png"}
+                                    imageSrc={hasActiveFilters ? "/images/mascots/NaoEncontrado.png" : "/images/mascots/NotasFiscais.png"}
                                     imageAlt="Sem importações"
                                     title={hasActiveFilters ? "Nenhuma importação encontrada" : "Sem importações"}
                                     subtitle={hasActiveFilters ? "Tente ajustar seus filtros ou termos de busca." : "Suas notas importadas aparecerão aqui."}

@@ -534,7 +534,7 @@ export default function ReturnsPage({ partnerId, roleId, storeId, planGate }: Re
                 <div className="flex flex-col items-center justify-center text-center min-h-[400px] px-4">
                     <IconPlaceholder
                         placeholderType="image"
-                        imageSrc="https://img.dudit.com.br/static/mascots/Devolucoes.png"
+                        imageSrc="/images/mascots/Devolucoes.png"
                         imageAlt="Recurso bloqueado"
                         title="Trocas e Devoluções"
                         subtitle="Gerencie trocas e devoluções de forma organizada. Disponível nos planos Crescer e Escalar."
@@ -658,7 +658,7 @@ export default function ReturnsPage({ partnerId, roleId, storeId, planGate }: Re
                                         <FadeIn key="empty" className="flex flex-col items-center justify-center h-[500px] text-center p-8 w-full">
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc={hasActiveFilters ? "https://img.dudit.com.br/static/mascots/NaoEncontrado.png" : "https://img.dudit.com.br/static/mascots/Devolucoes.png"}
+                                                imageSrc={hasActiveFilters ? "/images/mascots/NaoEncontrado.png" : "/images/mascots/Devolucoes.png"}
                                                 imageAlt="Sem devolucoes"
                                                 title={hasActiveFilters ? "Nenhuma solicitação encontrada" : "Nenhuma solicitação cadastrada"}
                                                 subtitle={hasActiveFilters ? "Ajuste a busca para encontrar o que procura." : "Comece criando a primeira solicitação de troca ou devolução."}
@@ -765,7 +765,7 @@ export default function ReturnsPage({ partnerId, roleId, storeId, planGate }: Re
 
                     <div className="h-[200px] rounded-2xl flex items-end justify-center mb-6 relative overflow-hidden bg-[#fff3e0]">
                         <img
-                            src="https://img.dudit.com.br/static/illustrations/Pagamento.png"
+                            src="/images/illustrations/Pagamento.png"
                             alt="Pagamento não encontrado"
                             className="w-64 h-auto object-contain transform translate-y-4"
                         />

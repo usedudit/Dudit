@@ -172,7 +172,7 @@ export function getEnforcementAppealEmailHtml(data: EnforcementAppealEmailData):
             <!-- HEADER -->
             <tr>
               <td align="center" valign="top" class="headerContent">
-                <img src="https://img.dudit.com.br/static/Logo.png" alt="Dudit" style="max-width: 120px; display: block; margin: 0 auto;" />
+                <img src="https://dudit.com.br/images/Logo.png" alt="Dudit" style="max-width: 120px; display: block; margin: 0 auto;" />
               </td>
             </tr>
 
@@ -402,7 +402,7 @@ export const SMTP2GO_ENFORCEMENT_APPEAL_RAW_HTML = `<!DOCTYPE html>
             <!-- HEADER -->
             <tr>
               <td align="center" valign="top" class="headerContent">
-                <img src="https://img.dudit.com.br/static/Logo.png" alt="Dudit" style="max-width: 120px; display: block; margin: 0 auto;" />
+                <img src="https://dudit.com.br/images/Logo.png" alt="Dudit" style="max-width: 120px; display: block; margin: 0 auto;" />
               </td>
             </tr>
 

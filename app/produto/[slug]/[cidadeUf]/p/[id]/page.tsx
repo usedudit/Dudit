@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation"
 import type { Metadata } from 'next'
 import { ProductDetailsPageClient } from "@/components/marketplace/ProductDetailsPage"
 import { safeJsonLdStringify } from "@/lib/utils/safe-json-ld"
+import { absoluteAsset } from "@/lib/assets/static-assets"
 import {
   getMarketplaceProduct,
   getProductVariants,
@@ -57,7 +58,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       siteName: 'Dudit',
       images: [
         {
-          url: product.image_url || 'https://img.dudit.com.br/static/Logo.png',
+          url: product.image_url || absoluteAsset('/images/Logo.png'),
           width: 1200, // Tamanho ideal para redes sociais
           height: 630,
           alt: `Comprar ${product.name} em ${city}`,
@@ -70,7 +71,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       card: 'summary_large_image', // FOTO GRANDE NO TWITTER/X
       title: ogTitle,
       description: description,
-      images: [product.image_url || 'https://img.dudit.com.br/static/Logo.png'],
+      images: [product.image_url || absoluteAsset('/images/Logo.png')],
     },
   }
 }
@@ -159,7 +160,7 @@ export default async function ProductDetailsPage({
     '@type': 'Product',
     name: product.name,
     description: product.description || `Produto ${product.name} na Dudit.`,
-    image: product.image_url || 'https://img.dudit.com.br/static/Logo.png',
+    image: product.image_url || absoluteAsset('/images/Logo.png'),
     sku: product.id,
     brand: {
       '@type': 'Brand',

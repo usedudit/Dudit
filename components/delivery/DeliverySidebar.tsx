@@ -117,7 +117,7 @@ export function DeliverySidebar({
                     <Link href="/" prefetch={false} className="flex items-center gap-3 w-full h-full relative">
                         <div className="flex items-center justify-center shrink-0 w-[44px]">
                             <img
-                                src="https://img.dudit.com.br/static/Icon.png"
+                                src="/images/Icon.png"
                                 alt="Dudit"
                                 className="h-8 w-auto object-contain transition-all duration-300"
                             />
@@ -129,7 +129,7 @@ export function DeliverySidebar({
                             )}
                         >
                             <img
-                                src="https://img.dudit.com.br/static/Logo.png"
+                                src="/images/Logo.png"
                                 alt="Dudit Logo"
                                 className="h-8 w-auto object-contain"
                             />
@@ -240,13 +240,13 @@ export function DeliverySidebar({
                             >
                                 <div className="flex items-center justify-center shrink-0 w-[36px]">
                                     <img
-                                        src="https://img.dudit.com.br/static/Icon.png"
+                                        src="/images/Icon.png"
                                         alt="Dudit"
                                         className="h-7 w-auto object-contain transition-transform group-hover:scale-105"
                                     />
                                 </div>
                                 <img
-                                    src="https://img.dudit.com.br/static/Logo.png"
+                                    src="/images/Logo.png"
                                     alt="Dudit Logo"
                                     className="h-6 w-auto object-contain"
                                 />

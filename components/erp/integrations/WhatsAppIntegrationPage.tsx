@@ -526,7 +526,7 @@ export function WhatsAppIntegrationPage({
                                                     >
                                                         <ListItem
                                                             className="border-none bg-transparent hover:border-none p-0 cursor-default pointer-events-none"
-                                                            icon={<img src="https://img.dudit.com.br/static/icons/WhatsApp.png" alt="WhatsApp" className="object-contain" />}
+                                                            icon={<img src="/images/icons/WhatsApp.png" alt="WhatsApp" className="object-contain" />}
                                                             title={
                                                                 formatBrazilPhone(evoPhoneNumber || evoConnection?.phoneNumber || "") || "WhatsApp Conectado"
                                                             }
@@ -588,7 +588,7 @@ export function WhatsAppIntegrationPage({
                                                             <FormSection title="Integração WhatsApp">
                                                                 <ListItem
                                                                     className="border-none bg-transparent hover:border-none p-0 cursor-default pointer-events-none"
-                                                                    icon={<img src="https://img.dudit.com.br/static/icons/WhatsApp.png" alt="WhatsApp" className="object-contain" />}
+                                                                    icon={<img src="/images/icons/WhatsApp.png" alt="WhatsApp" className="object-contain" />}
                                                                     title="Sem conexão ativa"
                                                                     description={
                                                                         <div className="flex items-center gap-2 mt-1">

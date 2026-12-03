@@ -520,8 +520,8 @@ export default function ReturnsList({ initialData, initialStats }: ReturnsListPr
                                     <IconPlaceholder
                                         placeholderType="image"
                                         imageSrc={hasActiveFilters
-                                            ? "https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
-                                            : "https://img.dudit.com.br/static/mascots/Devolucoes.png"}
+                                            ? "/images/mascots/NaoEncontrado.png"
+                                            : "/images/mascots/Devolucoes.png"}
                                         imageAlt="Sem devoluções"
                                         title={hasActiveFilters ? "Nenhuma solicitação encontrada" : "Busque trocas e devoluções usando os filtros"}
                                         subtitle={hasActiveFilters ? "Ajuste os filtros para encontrar o que procura." : "Clique em Filtros e Busca para pesquisar por número do pedido, cliente, loja ou status."}

@@ -12,7 +12,7 @@ import {
 // Mock getR2ImageUrl
 vi.mock("@/lib/utils/get-r2-image-url", () => ({
   getR2ImageUrl: (input: string, size?: string) => {
-    if (!input) return "https://img.dudit.com.br/static/Placeholder.png"
+    if (!input) return "/images/Placeholder.png"
     if (input.startsWith("http")) return input
     return `https://img.dudit.com.br/${input}${size ? `?size=${size}` : ""}`
   },

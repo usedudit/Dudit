@@ -143,7 +143,7 @@ export function getStoreDeletionEmailHtml(
           <table border="0" cellpadding="0" cellspacing="0" id="templateContainer">
             <tr>
               <td class="headerContent">
-                <img src="https://img.dudit.com.br/static/Logo.png" alt="Dudit" style="max-width: 120px; height: auto;" />
+                <img src="https://dudit.com.br/images/Logo.png" alt="Dudit" style="max-width: 120px; height: auto;" />
               </td>
             </tr>
             <tr>

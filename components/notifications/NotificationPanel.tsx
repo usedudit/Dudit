@@ -110,7 +110,7 @@ export function NotificationPanel({
 				<div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto custom-scrollbar">
 					<IconPlaceholder
 						placeholderType="image"
-						imageSrc="https://img.dudit.com.br/static/mascots/Notificacoes.png"
+						imageSrc="/images/mascots/Notificacoes.png"
 						imageAlt="Nenhuma notificação por aqui"
 						title="Nenhuma notificação por aqui"
 						subtitle="Quando tiver novidades, elas aparecerão aqui"

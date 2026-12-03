@@ -69,7 +69,7 @@ import {
 import { BillingRefundModal } from "@/components/billing/BillingRefundModal"
 
 const HISTORY_PAGE_SIZE = 10
-const PLACEHOLDER_STORE_IMAGE = "https://img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER_STORE_IMAGE = "/images/Placeholder.png"
 
 export const getStatusConfig = (status: string) => {
   switch (status) {
@@ -1040,7 +1040,7 @@ export function MySubscriptionDetailPage({ subscription: sub, onBack, onUpdate, 
                 <div className="text-center py-10 space-y-3">
                   <IconPlaceholder
                     placeholderType="image"
-                    imageSrc="https://img.dudit.com.br/static/mascots/Assinaturas.png"
+                    imageSrc="/images/mascots/Assinaturas.png"
                     imageAlt="Nenhum crédito"
                     title="Nenhum crédito disponível"
                     subtitle="Os créditos são liberados a cada ciclo da assinatura."
@@ -1184,7 +1184,7 @@ export function MySubscriptionDetailPage({ subscription: sub, onBack, onUpdate, 
               ) : executions.length === 0 ? (
                 <IconPlaceholder
                   placeholderType="image"
-                  imageSrc="https://img.dudit.com.br/static/mascots/Transacoes.png"
+                  imageSrc="/images/mascots/Transacoes.png"
                   imageAlt="Sem cobranças"
                   title="Você ainda não tem cobranças"
                   subtitle="As cobranças vão aparecer aqui assim que forem geradas."

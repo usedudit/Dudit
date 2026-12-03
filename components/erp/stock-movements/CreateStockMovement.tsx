@@ -734,7 +734,7 @@ const CreateStockMovement: FC<CreateStockMovementProps> = ({ partnerId, onBack, 
                                                                                     <td className="py-4 pl-6 pr-4 border-b border-brand-border dark:border-dark-border">
                                                                                         <div className="flex items-center gap-3">
                                                                                             <div className="w-10 h-10 rounded-full bg-brand-gray dark:bg-dark-border shrink-0 flex items-center justify-center border border-brand-border dark:border-dark-border">
-                                                                                                <img src={getR2ImageUrl(itemImage, "thumbnail") || "https://img.dudit.com.br/static/Placeholder.png"} className={`w-full h-full rounded-full ${!itemImage ? 'object-contain' : 'object-cover'}`} alt="" />
+                                                                                                <img src={getR2ImageUrl(itemImage, "thumbnail") || "/images/Placeholder.png"} className={`w-full h-full rounded-full ${!itemImage ? 'object-contain' : 'object-cover'}`} alt="" />
                                                                                             </div>
                                                                                             <div className="flex flex-col text-left flex-1 min-w-0">
                                                                                                 <span className="font-bold text-[13px] text-brand-dark dark:text-dark-heading mb-0.5 truncate max-w-[250px]">
@@ -816,7 +816,7 @@ const CreateStockMovement: FC<CreateStockMovementProps> = ({ partnerId, onBack, 
                                                                     return (
                                                                         <div key={`${item.product.id}-${item.variant?.id || 'base'}`} className="flex items-center gap-4 py-4 border-b border-brand-border dark:border-dark-border last:border-0">
                                                                             <div className="w-12 h-12 rounded-full bg-brand-gray dark:bg-dark-border shrink-0 overflow-hidden flex items-center justify-center">
-                                                                                <img src={getR2ImageUrl(itemImage, "thumbnail") || "https://img.dudit.com.br/static/Placeholder.png"} className={`w-full h-full ${!itemImage ? 'object-contain' : 'object-cover'}`} alt="" />
+                                                                                <img src={getR2ImageUrl(itemImage, "thumbnail") || "/images/Placeholder.png"} className={`w-full h-full ${!itemImage ? 'object-contain' : 'object-cover'}`} alt="" />
                                                                             </div>
                                                                             <div className="flex-1 min-w-0">
                                                                                 <div className="flex justify-between items-start mb-0.5">
@@ -1010,7 +1010,7 @@ const CreateStockMovement: FC<CreateStockMovementProps> = ({ partnerId, onBack, 
                                                                 <div key={`${item.product.id}-${item.variant?.id || 'base'}`} className={`py-4 flex items-center justify-between gap-4 ${index > 0 ? 'border-t border-brand-border/40 dark:border-dark-border/40' : ''}`}>
                                                                     <div className="flex items-center gap-3 flex-1 min-w-0">
                                                                         <div className="w-8 h-8 rounded-full bg-brand-gray dark:bg-dark-border/50 overflow-hidden shrink-0 border border-brand-border dark:border-dark-border">
-                                                                            <img src={getR2ImageUrl(itemImage, "thumbnail") || "https://img.dudit.com.br/static/Placeholder.png"} className="w-full h-full object-cover rounded-full" alt="" />
+                                                                            <img src={getR2ImageUrl(itemImage, "thumbnail") || "/images/Placeholder.png"} className="w-full h-full object-cover rounded-full" alt="" />
                                                                         </div>
                                                                         <div className="flex-1 min-w-0">
                                                                             <div className="text-sm font-bold text-brand-dark dark:text-dark-heading truncate">{itemName}</div>

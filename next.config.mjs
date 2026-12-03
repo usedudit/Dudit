@@ -2,6 +2,8 @@ import { withSentryConfig } from '@sentry/nextjs/config';
 import withSerwistInit from "@serwist/next"
 
 import { spawnSync } from "node:child_process"
+import { createHash } from "node:crypto"
+import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -16,6 +18,21 @@ const revision =
   process.env.VERCEL_GIT_COMMIT_SHA ||
   "v1"
 
+/**
+ * Revisão de precache baseada no conteúdo do arquivo.
+ *
+ * Precisa mudar quando o asset muda, senão o service worker continua servindo
+ * a versão antiga do cache. Se o arquivo não existir, cai na revisão do build.
+ */
+function assetRevision(relativePath) {
+  try {
+    const file = fs.readFileSync(path.join(__dirname, "public", relativePath))
+    return createHash("sha256").update(file).digest("hex").slice(0, 12)
+  } catch {
+    return revision
+  }
+}
+
 // A build do Railway (Railpack) não define CI, então a checagem abaixo
 // precisa de um marcador próprio pra pular a geração/envio de source maps.
 const isRailwayBuild = Boolean(process.env.RAILWAY_ENVIRONMENT)
@@ -23,7 +40,13 @@ const isRailwayBuild = Boolean(process.env.RAILWAY_ENVIRONMENT)
 const withSerwist = withSerwistInit({
   swSrc: "app/sw.ts",
   swDest: "public/sw.js",
-  additionalPrecacheEntries: [{ url: "/~offline", revision }],
+  additionalPrecacheEntries: [
+    { url: "/~offline", revision },
+    // Assets usados pela página offline: precisam estar no precache para que
+    // a tela renderize corretamente mesmo no primeiro acesso sem rede.
+    { url: "/images/Logo.png", revision: assetRevision("images/Logo.png") },
+    { url: "/images/mascots/Ops.png", revision: assetRevision("images/mascots/Ops.png") },
+  ],
   disable: Boolean(process.env.NODE_ENV === "development" || process.env.DISABLE_PWA === "true" || process.env.BUILD_FOR_RENDER),
   register: false,
   exclude: [
@@ -168,6 +191,18 @@ const nextConfig = {
           {
             key: 'Cache-Control',
             value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        // Assets de UI versionados pelo nome (public/images). Como os nomes
+        // são estáveis, 7 dias + SWR evita que um logo atualizado fique
+        // preso no cache do navegador por um ano.
+        source: '/images/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=604800, stale-while-revalidate=86400',
           },
         ],
       },

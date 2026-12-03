@@ -86,8 +86,8 @@ import {
 } from "@/components/erp/shared/DeliveryTabContent";
 
 const MERCADO_PAGO_ICON =
-  "https://img.dudit.com.br/static/icons/payments/MercadoPago.png";
-const PIX_ICON_URL = "https://img.dudit.com.br/static/icons/payments/Pix.png";
+  "/images/icons/payments/MercadoPago.png";
+const PIX_ICON_URL = "/images/icons/payments/Pix.png";
 
 const formatProductQuantity = (qty: number, unit?: string | null) => {
   return formatQuantityWithUnit(qty, unit);
@@ -1332,7 +1332,7 @@ export default function OrderDetailView({
                     <span className="text-brand-dark dark:text-dark-heading font-medium text-sm flex items-center gap-1.5 justify-end">
                       {brand && (
                         <img
-                          src={`https://img.dudit.com.br/static/icons/payments/${brand.icon}`}
+                          src={`/images/icons/payments/${brand.icon}`}
                           alt={brand.label}
                           className="w-5 h-4 object-contain"
                         />
@@ -1953,7 +1953,7 @@ export default function OrderDetailView({
                                         alt={item.product_name}
                                         onError={(e: any) => {
                                           e.target.src =
-                                            "https://img.dudit.com.br/static/Placeholder.png";
+                                            "/images/Placeholder.png";
                                         }}
                                       />
                                     </div>
@@ -2635,7 +2635,7 @@ export default function OrderDetailView({
                                       alt={item.product_name}
                                       onError={(e: any) => {
                                         e.target.src =
-                                          "https://img.dudit.com.br/static/Placeholder.png";
+                                          "/images/Placeholder.png";
                                       }}
                                     />
                                   </div>

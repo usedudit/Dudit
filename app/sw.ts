@@ -11,7 +11,7 @@ import {
   CacheableResponsePlugin,
 } from "serwist"
 
-const CACHE_VERSION = "v2"
+const CACHE_VERSION = "v3"
 const MAX_CACHED_IMAGE_BYTES = 2 * 1024 * 1024
 
 // ExpirationPlugin limita quantidade/idade, mas não limita tamanho em bytes.
@@ -164,6 +164,28 @@ const duditRuntimeCaching = [
     }),
   },
 
+  // Imagens locais (`public/images`) - Cache First, 30 dias.
+  // O HTTP cache já é longo, mas isso garante que logos/mascotes continuem
+  // disponíveis offline e evita revalidar em conexões lentas.
+  {
+    matcher: ({ request, url }: { request: Request; url: URL }) =>
+      request.destination === "image" &&
+      url.origin === self.location.origin &&
+      url.pathname.startsWith("/images/"),
+    handler: new CacheFirst({
+      cacheName: `dudit-local-images-${CACHE_VERSION}`,
+      plugins: [
+        new ExpirationPlugin({
+          maxEntries: 60,
+          maxAgeSeconds: 30 * 24 * 60 * 60,
+          purgeOnQuotaError: true,
+        }),
+        new CacheableResponsePlugin({ statuses: [200] }),
+        imageSizeLimitPlugin,
+      ],
+    }),
+  },
+
   // Assets estáticos Next.js - Cache First sob demanda (apenas páginas visitadas)
   {
     matcher: ({ url }: { url: URL }) =>
@@ -253,6 +275,7 @@ self.addEventListener("activate", (event) => {
         const activeCaches = [
           `dudit-fonts-${CACHE_VERSION}`,
           `dudit-cdn-images-${CACHE_VERSION}`,
+          `dudit-local-images-${CACHE_VERSION}`,
           `dudit-next-static-${CACHE_VERSION}`,
           `dudit-public-pages-${CACHE_VERSION}`,
           serwist.precacheStrategy.cacheName,

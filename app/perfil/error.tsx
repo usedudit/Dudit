@@ -41,7 +41,7 @@ export default function ProfileError({
         <div className="min-h-screen bg-white dark:bg-dark-background flex flex-col items-center justify-center px-4">
             <div className="max-w-md w-full text-center space-y-4">
                 <img
-                    src="https://img.dudit.com.br/static/mascots/Ops.png"
+                    src="/images/mascots/Ops.png"
                     alt="Erro"
                     loading="lazy"
                     className="w-48 h-48 mx-auto object-contain"

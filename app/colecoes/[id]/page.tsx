@@ -5,6 +5,7 @@ import { CollectionDetailPage } from "@/components/marketplace/CollectionDetailP
 import { getCollectionUrl } from "@/lib/utils/url-generator"
 import { getCurrentUser } from "@/lib/auth/server-user"
 import { Metadata } from "next"
+import { absoluteAsset } from "@/lib/assets/static-assets"
 
 export const dynamic = "force-dynamic"
 
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       url: canonicalUrl,
       images: [
         {
-          url: collection.cover_url || "https://img.dudit.com.br/static/Logo.png",
+          url: collection.cover_url || absoluteAsset("/images/Logo.png"),
           alt: collection.name,
         },
       ],

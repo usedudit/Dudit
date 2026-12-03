@@ -36,12 +36,12 @@ import { FadeIn } from "@/components/animations/FadeIn"
 import { useStore } from "@/lib/store-context"
 
 const AVAILABLE_BRANDS = [
-    { id: "visa", name: "Visa", image: "https://img.dudit.com.br/static/icons/payments/Visa.png" },
-    { id: "mastercard", name: "Mastercard", image: "https://img.dudit.com.br/static/icons/payments/Mastercard.png" },
-    { id: "elo", name: "Elo", image: "https://img.dudit.com.br/static/icons/payments/Elo.png" },
-    { id: "american_express", name: "Amex", image: "https://img.dudit.com.br/static/icons/payments/Amex.png" },
-    { id: "hipercard", name: "Hipercard", image: "https://img.dudit.com.br/static/icons/payments/Hipercard.png" },
-    { id: "diners", name: "Diners", image: "https://img.dudit.com.br/static/icons/payments/Diners.png" },
+    { id: "visa", name: "Visa", image: "/images/icons/payments/Visa.png" },
+    { id: "mastercard", name: "Mastercard", image: "/images/icons/payments/Mastercard.png" },
+    { id: "elo", name: "Elo", image: "/images/icons/payments/Elo.png" },
+    { id: "american_express", name: "Amex", image: "/images/icons/payments/Amex.png" },
+    { id: "hipercard", name: "Hipercard", image: "/images/icons/payments/Hipercard.png" },
+    { id: "diners", name: "Diners", image: "/images/icons/payments/Diners.png" },
 ]
 
 const PIX_KEY_TYPES = [

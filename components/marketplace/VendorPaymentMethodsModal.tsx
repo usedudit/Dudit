@@ -25,14 +25,14 @@ interface VendorPaymentMethodsModalProps {
 }
 
 const AVAILABLE_BRANDS = [
-    { id: "american_express", label: "American Express", image: "https://img.dudit.com.br/static/icons/payments/Amex.png" },
-    { id: "diners", label: "Diners Club", image: "https://img.dudit.com.br/static/icons/payments/Diners.png" },
-    { id: "discover", label: "Discover", image: "https://img.dudit.com.br/static/icons/payments/Discover.png" },
-    { id: "elo", label: "Elo", image: "https://img.dudit.com.br/static/icons/payments/Elo.png" },
-    { id: "hipercard", label: "Hipercard", image: "https://img.dudit.com.br/static/icons/payments/Hipercard.png" },
-    { id: "jcb", label: "JCB", image: "https://img.dudit.com.br/static/icons/payments/JCB.png" },
-    { id: "mastercard", label: "Mastercard", image: "https://img.dudit.com.br/static/icons/payments/Mastercard.png" },
-    { id: "visa", label: "Visa", image: "https://img.dudit.com.br/static/icons/payments/Visa.png" },
+    { id: "american_express", label: "American Express", image: "/images/icons/payments/Amex.png" },
+    { id: "diners", label: "Diners Club", image: "/images/icons/payments/Diners.png" },
+    { id: "discover", label: "Discover", image: "/images/icons/payments/Discover.png" },
+    { id: "elo", label: "Elo", image: "/images/icons/payments/Elo.png" },
+    { id: "hipercard", label: "Hipercard", image: "/images/icons/payments/Hipercard.png" },
+    { id: "jcb", label: "JCB", image: "/images/icons/payments/JCB.png" },
+    { id: "mastercard", label: "Mastercard", image: "/images/icons/payments/Mastercard.png" },
+    { id: "visa", label: "Visa", image: "/images/icons/payments/Visa.png" },
 ]
 
 const isPaymentActive = (pm: any) => pm.is_active !== false
@@ -105,7 +105,7 @@ export function VendorPaymentMethodsModal({
 
     const mp = mpAcceptedPaymentMethods
     const mpMethods = mp ? [
-        mp.pix && { label: "Pix", icon: "https://img.dudit.com.br/static/icons/payments/Pix.png" },
+        mp.pix && { label: "Pix", icon: "/images/icons/payments/Pix.png" },
         mp.boleto && { label: "Boleto" },
         mp.credit_card && { label: "Cartão de Crédito" },
         mp.debit_card && { label: "Cartão de Débito" },
@@ -172,7 +172,7 @@ export function VendorPaymentMethodsModal({
                             className="!border-none !bg-transparent p-0 cursor-default"
                             icon={
                                 <img
-                                    src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png"
+                                    src="/images/icons/payments/MercadoPago.png"
                                     alt="Mercado Pago"
                                     className="w-6 h-6 object-contain shrink-0"
                                 />
@@ -191,8 +191,8 @@ export function VendorPaymentMethodsModal({
                             <div>
                                 <h4 className="text-[14px] font-semibold text-brand-dark dark:text-dark-heading mb-2">À Vista / Imediato</h4>
                                 <div className="flex flex-wrap gap-2.5">
-                                    {pixMethods.length > 0 && <PaymentPill icon="https://img.dudit.com.br/static/icons/payments/Pix.png" label="Pix" />}
-                                    {cashMethods.length > 0 && <PaymentPill icon="https://img.dudit.com.br/static/icons/payments/Dinheiro.png" label="Dinheiro" />}
+                                    {pixMethods.length > 0 && <PaymentPill icon="/images/icons/payments/Pix.png" label="Pix" />}
+                                    {cashMethods.length > 0 && <PaymentPill icon="/images/icons/payments/Dinheiro.png" label="Dinheiro" />}
                                     {transferMethods.length > 0 && <PaymentPill label="Transferência bancária" />}
                                 </div>
                             </div>

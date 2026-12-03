@@ -35,7 +35,7 @@ export default function BlogCard({ post, featured = false, className = "" }: Blo
                     ) : (
                         <div className="flex h-full w-full items-center justify-center bg-brand-gray/50 dark:bg-dark-border/30">
                             <img
-                                src="https://img.dudit.com.br/static/mascots/Artigos.png"
+                                src="/images/mascots/Artigos.png"
                                 alt="Artigos"
                                 className="w-24 h-24 opacity-60"
                                 loading="lazy"

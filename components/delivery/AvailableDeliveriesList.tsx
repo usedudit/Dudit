@@ -564,7 +564,7 @@ export default function AvailableDeliveriesList() {
                             >
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/Entregas.png"
+                                    imageSrc="/images/mascots/Entregas.png"
                                     imageAlt="Nenhuma oferta disponível"
                                     title="Nenhuma entrega disponível no momento"
                                     subtitle="Novas solicitações de entrega enviadas por lojas no seu raio de atendimento (até 20 km) aparecerão aqui em tempo real. Certifique-se de manter seu status 'Disponível' ativado no topo da página."
@@ -581,7 +581,7 @@ export default function AvailableDeliveriesList() {
                             >
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                    imageSrc="/images/mascots/NaoEncontrado.png"
                                     imageAlt="Nenhuma entrega encontrada"
                                     title="Nenhuma entrega encontrada para a busca"
                                     subtitle="Tente ajustar os termos pesquisados."

@@ -42,7 +42,7 @@ export default function ERPErrorBoundary({
             <div className="flex flex-col items-center">
                 <IconPlaceholder
                     placeholderType="image"
-                    imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                    imageSrc="/images/mascots/Ops.png"
                     imageAlt="Erro"
                     title={`${isAccessDenied ? "Acesso Restrito" : "Algo deu errado"}`}
                     subtitle={`${isAccessDenied

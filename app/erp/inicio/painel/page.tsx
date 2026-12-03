@@ -25,7 +25,7 @@ export default async function PainelPage() {
                 <FadeIn>
                     <IconPlaceholder
                         placeholderType="image"
-                        imageSrc="https://img.dudit.com.br/static/mascots/QRDino.png"
+                        imageSrc="/images/mascots/QRDino.png"
                         imageAlt="Área do Entregador"
                         title="Área do Entregador"
                         subtitle="Acesse a seção de entregas para acompanhar suas rotas e entregas em tempo real."
@@ -59,7 +59,7 @@ async function DashboardContent({ partnerId }: { partnerId: string }) {
         return (
             <IconPlaceholder
                 placeholderType="image"
-                imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                imageSrc="/images/mascots/Ops.png"
                 imageAlt="Erro"
                 title="Ops! Algo deu errado por aqui"
                 subtitle={result.error}

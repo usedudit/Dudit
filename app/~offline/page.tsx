@@ -9,7 +9,7 @@ export default function OfflinePage() {
                 <div className="w-full h-[68px] flex items-center justify-center max-w-[1400px] px-2 mx-auto gap-4">
                     <a href="/" className="cursor-pointer shrink-0 z-[110] pt-1">
                         <img
-                            src="https://img.dudit.com.br/static/Logo.png"
+                            src="/images/Logo.png"
                             alt="Dudit"
                             width={140}
                             height={40}
@@ -22,7 +22,7 @@ export default function OfflinePage() {
                 <div className="max-w-2xl w-full flex flex-col items-center">
                     <IconPlaceholder
                         placeholderType="image"
-                        imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                        imageSrc="/images/mascots/Ops.png"
                         imageAlt="Não encontrado"
                         title="Você está offline"
                         subtitle="Verifique sua conexão com a internet e tente novamente."

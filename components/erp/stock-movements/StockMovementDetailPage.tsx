@@ -299,7 +299,7 @@ const StockMovementDetailPage = ({ onBack, movement, isLoading, partnerId }: Sto
                                                                                 <div className="flex items-start gap-5 flex-1">
                                                                                     <div className="w-12 h-12 rounded-full border border-brand-border dark:border-dark-border overflow-hidden shrink-0 bg-brand-gray dark:bg-dark-border/20">
                                                                                         <img
-                                                                                            src={getR2ImageUrl(item.product.image, "thumbnail") || "https://img.dudit.com.br/static/Placeholder.png"}
+                                                                                            src={getR2ImageUrl(item.product.image, "thumbnail") || "/images/Placeholder.png"}
                                                                                             className="w-full h-full object-cover rounded-full bg-brand-gray dark:bg-dark-border border border-brand-border dark:border-dark-border"
                                                                                             alt={item.product.name}
                                                                                         />
@@ -478,7 +478,7 @@ const StockMovementDetailPage = ({ onBack, movement, isLoading, partnerId }: Sto
                                                                     <div className="flex items-start gap-4 md:gap-5 flex-1">
                                                                         <div className="w-12 h-12 md:w-14 md:h-14 rounded-full border border-brand-border dark:border-dark-border overflow-hidden shrink-0 bg-brand-gray dark:bg-dark-border/20">
                                                                             <img
-                                                                                src={getR2ImageUrl(item.product.image, "thumbnail") || "https://img.dudit.com.br/static/Placeholder.png"}
+                                                                                src={getR2ImageUrl(item.product.image, "thumbnail") || "/images/Placeholder.png"}
                                                                                 className="w-full h-full object-cover rounded-full bg-brand-gray dark:bg-dark-border border border-brand-border dark:border-dark-border"
                                                                                 alt={item.product.name}
                                                                             />

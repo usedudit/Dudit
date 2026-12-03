@@ -187,4 +187,23 @@ describe("checkTextSafety", () => {
     expect(result.reason).toContain("Discurso de ódio")
     expect(fetchSpy).not.toHaveBeenCalled()
   })
+
+  it("aplica a blocklist de review quando textType é 'review' (sem chamar a IA)", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+
+    const result = await mod.checkTextSafety(["vendedor idiota"], undefined, { textType: "review" })
+
+    expect(result.passed).toBe(false)
+    expect(result.reason).toContain("Linguagem abusiva")
+    expect(result.flaggedTexts?.[0].text).toBe("vendedor idiota")
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it("não aplica a blocklist de review em conteúdo genérico (produto/loja)", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(aiResponse("safe"))
+
+    const result = await mod.checkTextSafety(["vendedor idiota"])
+
+    expect(result.passed).toBe(true)
+  })
 })

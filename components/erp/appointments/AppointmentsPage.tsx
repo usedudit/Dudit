@@ -1019,7 +1019,7 @@ const AppointmentsPage = ({
                                                         <div className="flex flex-col items-center justify-center py-20 text-center h-full">
                                                             <IconPlaceholder
                                                                 placeholderType="image"
-                                                                imageSrc="https://img.dudit.com.br/static/mascots/Agendamentos.png"
+                                                                imageSrc="/images/mascots/Agendamentos.png"
                                                                 imageAlt="Sem Agendamentos"
                                                                 title="Sem agendamentos"
                                                                 subtitle="Não há agendamentos para este período."

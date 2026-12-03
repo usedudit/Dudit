@@ -102,7 +102,7 @@ export default function GlobalError({
                         <div style={styles.headerInner}>
                             <a href="/" style={styles.logoLink}>
                                 <img
-                                    src="https://img.dudit.com.br/static/Logo.png"
+                                    src="/images/Logo.png"
                                     alt="Dudit"
                                     width={140}
                                     height={40}
@@ -117,7 +117,7 @@ export default function GlobalError({
                     <main style={styles.main}>
                         <div style={styles.mainInner}>
                             <img
-                                src="https://img.dudit.com.br/static/mascots/Ops.png"
+                                src="/images/mascots/Ops.png"
                                 alt="Erro"
                                 loading="lazy"
                                 style={styles.mascot}

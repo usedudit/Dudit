@@ -6,7 +6,7 @@ import { CheckCircleIcon } from "@/lib/icons"
 import { formatCurrency } from "@/lib/utils"
 import { getR2ImageUrl } from "@/lib/utils/get-r2-image-url"
 
-const PLACEHOLDER = "https://img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER = "/images/Placeholder.png"
 
 export interface OrderBumpVariant {
   id: string

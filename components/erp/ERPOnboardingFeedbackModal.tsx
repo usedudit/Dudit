@@ -222,7 +222,7 @@ export function ERPOnboardingFeedbackModal({
         <div className="flex flex-col items-center justify-center p-2">
           <IconPlaceholder
             placeholderType="image"
-            imageSrc="https://img.dudit.com.br/static/mascots/Feedback.png"
+            imageSrc="/images/mascots/Feedback.png"
             title="Obrigado pelo feedback!"
             subtitle="Sua experiência nos ajuda a aprimorar o dia a dia da gestão do seu negócio."
             itemButton={{

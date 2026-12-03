@@ -400,7 +400,7 @@ export default function DeliveryAssignmentsList() {
                             >
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/Entregas.png"
+                                    imageSrc="/images/mascots/Entregas.png"
                                     imageAlt="Sem entregas"
                                     title="Você ainda não tem entregas"
                                     subtitle="Quando novos pedidos forem atribuídos a você pelos lojistas, eles aparecerão aqui."
@@ -417,7 +417,7 @@ export default function DeliveryAssignmentsList() {
                             >
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                    imageSrc="/images/mascots/NaoEncontrado.png"
                                     imageAlt="Nenhuma entrega encontrada"
                                     title="Nenhuma entrega encontrada"
                                     subtitle="Tente ajustar os termos de busca ou limpar os filtros selecionados."

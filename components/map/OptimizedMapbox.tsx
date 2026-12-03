@@ -25,7 +25,7 @@ interface OptimizedMapboxProps {
   activePartnerId?: string | null
 }
 
-const CUSTOM_POINTER_IMG = "https://img.dudit.com.br/static/Pointer.png"
+const CUSTOM_POINTER_IMG = "/images/Pointer.png"
 
 export function OptimizedMapbox({
   initialLat = -23.5505, // SP def
@@ -163,7 +163,7 @@ export function OptimizedMapbox({
         el.style.width = "48px"
         el.style.height = "60px"
 
-        const fallbackImageUrl = "https://img.dudit.com.br/static/Placeholder.png"
+        const fallbackImageUrl = "/images/Placeholder.png"
         const candidateImageUrl = partner.store_image_url
           ? getR2ImageUrl(partner.store_image_url)
           : fallbackImageUrl

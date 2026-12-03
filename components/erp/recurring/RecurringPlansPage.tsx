@@ -490,7 +490,7 @@ export default function RecurringPlansPage({
                                 <div className="flex flex-col items-center justify-center gap-4 h-full min-h-[200px] bg-white dark:bg-dark-background">
                                     <IconPlaceholder
                                         placeholderType="image"
-                                        imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                        imageSrc="/images/mascots/NaoEncontrado.png"
                                         imageAlt="Plano não encontrado"
                                         title="Plano não encontrado"
                                         subtitle="Este plano não está disponível na sua lista atual."
@@ -611,7 +611,7 @@ export default function RecurringPlansPage({
                                         <FadeIn key="empty" className="w-full h-full flex items-center justify-center min-h-[400px]">
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/Assinaturas.png"
+                                                imageSrc="/images/mascots/Assinaturas.png"
                                                 imageAlt="Sem planos"
                                                 title="Você ainda não tem planos"
                                                 subtitle="Crie planos de recorrência para vender produtos ou agendar serviços de forma programada."
@@ -625,7 +625,7 @@ export default function RecurringPlansPage({
                                         <FadeIn key="empty-results" className="w-full h-full flex items-center justify-center min-h-[400px]">
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                                imageSrc="/images/mascots/NaoEncontrado.png"
                                                 imageAlt="Nenhum plano encontrado"
                                                 title="Nenhum plano encontrado"
                                                 subtitle="Ajuste a busca ou os filtros para encontrar o que procura."

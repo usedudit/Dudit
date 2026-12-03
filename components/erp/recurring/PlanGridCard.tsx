@@ -8,7 +8,7 @@ import type { RecurringPlan } from "@/lib/types/recurring"
 import { getRecurringFrequencyLabel, getRecurringBillingModeLabel } from "@/lib/types/recurring"
 import { formatDate } from "@/lib/utils"
 
-const PLACEHOLDER_IMAGE = "https://img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER_IMAGE = "/images/Placeholder.png"
 
 interface PlanGridCardProps {
   plan: RecurringPlan

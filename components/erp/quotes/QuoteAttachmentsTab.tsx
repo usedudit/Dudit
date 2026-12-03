@@ -410,7 +410,7 @@ export default function QuoteAttachmentsTab({
             <div className="flex flex-col items-center justify-center text-center min-h-[400px] px-4">
                 <IconPlaceholder
                     placeholderType="image"
-                    imageSrc="https://img.dudit.com.br/static/mascots/PlanoVender.png"
+                    imageSrc="/images/mascots/PlanoVender.png"
                     imageAlt="Recurso bloqueado"
                     title="Anexos"
                     subtitle="Adição de anexos disponível nos planos Crescer e Escalar."

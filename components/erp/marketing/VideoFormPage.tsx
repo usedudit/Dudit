@@ -483,7 +483,7 @@ export default function VideoFormPage({ video, onSave, onBack, onEdit, onDelete,
                                                                     </span>
                                                                     <div className="flex items-center gap-3">
                                                                         <img
-                                                                            src={linkedItem.imageUrl || "https://img.dudit.com.br/static/Placeholder.png"}
+                                                                            src={linkedItem.imageUrl || "/images/Placeholder.png"}
                                                                             alt={linkedItem.name || "Produto"}
                                                                             className="w-12 h-12 rounded-full border border-brand-border dark:border-dark-border object-cover shrink-0"
                                                                         />
@@ -506,7 +506,7 @@ export default function VideoFormPage({ video, onSave, onBack, onEdit, onDelete,
                                                                     </span>
                                                                     <div className="flex items-center gap-3">
                                                                         <img
-                                                                            src={linkedItem.imageUrl || "https://img.dudit.com.br/static/Placeholder.png"}
+                                                                            src={linkedItem.imageUrl || "/images/Placeholder.png"}
                                                                             alt={linkedItem.name || "Serviço"}
                                                                             className="w-12 h-12 rounded-full border border-brand-border dark:border-dark-border object-cover shrink-0"
                                                                         />

@@ -42,7 +42,7 @@ interface PlanDetailsPageClientProps {
     orderFlow?: "whatsapp" | "dudit"
 }
 
-const PLACEHOLDER = "https://img.dudit.com.br/static/Placeholder.png"
+const PLACEHOLDER = "/images/Placeholder.png"
 
 const slideVariants = {
     enter: (dir: number) => ({ x: dir > 0 ? "100%" : "-100%", opacity: 0 }),
@@ -142,7 +142,7 @@ export function PlanDetailsPageClient({
             city: address?.city || store?.city || p.city || "Brasil",
             state: address?.state || store?.state || p.state || "BR",
             store_image_url: store?.logo_url || p.store_image_url || null,
-            store_avatar: store?.logo_url || p.store_image_url || p.store_avatar || "https://img.dudit.com.br/static/Placeholder.png",
+            store_avatar: store?.logo_url || p.store_image_url || p.store_avatar || "/images/Placeholder.png",
             banner_url: store?.banner_url || p.banner_url || null,
             rating: store?.rating ?? p.rating ?? 0,
             vendas_totais: store?.vendas_totais ?? p.vendas_totais ?? 0,
@@ -468,18 +468,18 @@ export function PlanDetailsPageClient({
         const sales = partner.vendas_totais || 0
         const rating = partner.rating || 5.0
         if (sales >= 2000 && rating >= 4.7) {
-            return { name: "Diamante", badge: <img src="https://img.dudit.com.br/static/selos/Diamante.png" alt="Diamante" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Vendedor Diamante com excelente histórico de atendimento.", level: 5 }
+            return { name: "Diamante", badge: <img src="/images/selos/Diamante.png" alt="Diamante" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Vendedor Diamante com excelente histórico de atendimento.", level: 5 }
         }
         if (sales >= 500 && rating >= 4.5) {
-            return { name: "Platina", badge: <img src="https://img.dudit.com.br/static/selos/Platina.png" alt="Platina" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Vendedor Destaque Platina na Dudit.", level: 4 }
+            return { name: "Platina", badge: <img src="/images/selos/Platina.png" alt="Platina" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Vendedor Destaque Platina na Dudit.", level: 4 }
         }
         if (sales >= 100 && rating >= 4.3) {
-            return { name: "Ouro", badge: <img src="https://img.dudit.com.br/static/selos/Ouro.png" alt="Ouro" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Vendedor com reputação Ouro e ótimo serviço.", level: 3 }
+            return { name: "Ouro", badge: <img src="/images/selos/Ouro.png" alt="Ouro" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Vendedor com reputação Ouro e ótimo serviço.", level: 3 }
         }
         if (sales >= 20 && rating >= 4.0) {
-            return { name: "Prata", badge: <img src="https://img.dudit.com.br/static/selos/Prata.png" alt="Prata" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Vendedor Prata consistente na plataforma.", level: 2 }
+            return { name: "Prata", badge: <img src="/images/selos/Prata.png" alt="Prata" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Vendedor Prata consistente na plataforma.", level: 2 }
         }
-        return { name: "Bronze", badge: <img src="https://img.dudit.com.br/static/selos/Bronze.png" alt="Bronze" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Vendedor Bronze iniciando suas vendas na Dudit.", level: 1 }
+        return { name: "Bronze", badge: <img src="/images/selos/Bronze.png" alt="Bronze" className="h-5 w-5" />, color: "text-brand-green bg-green-50/50 border-green-200", description: "Vendedor Bronze iniciando suas vendas na Dudit.", level: 1 }
     }, [partner])
 
     const displayRating = useMemo(() => {
@@ -592,7 +592,7 @@ export function PlanDetailsPageClient({
                                 <div className="flex items-center justify-between w-full py-4">
                                     <div className="flex items-stretch gap-3">
                                         <img
-                                            src="https://img.dudit.com.br/static/Map.png"
+                                            src="/images/Map.png"
                                             alt="Endereço de entrega"
                                             className="w-10 h-10 object-cover rounded-full shrink-0"
                                         />
@@ -1011,7 +1011,7 @@ export function PlanDetailsPageClient({
                     {/* Header with Dual Squares */}
                     <div className="h-[200px] rounded-2xl flex items-end justify-center mb-8 relative overflow-hidden bg-[#eaf7f0]">
                         <img
-                            src="https://img.dudit.com.br/static/illustrations/Pagamento.png"
+                            src="/images/illustrations/Pagamento.png"
                             alt="Pagamento"
                             className="w-64 h-auto object-contain transform translate-y-7"
                         />
@@ -1049,7 +1049,7 @@ export function PlanDetailsPageClient({
                     {/* Header with Dual Squares */}
                     <div className="h-[200px] rounded-2xl flex items-end justify-center mb-8 relative overflow-hidden bg-[#eaf7f0]">
                         <img
-                            src="https://img.dudit.com.br/static/illustrations/Responsabilidade.png"
+                            src="/images/illustrations/Responsabilidade.png"
                             alt="Responsabilidade"
                             className="w-64 h-auto object-contain transform translate-y-7"
                         />

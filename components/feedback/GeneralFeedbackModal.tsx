@@ -138,7 +138,7 @@ export function GeneralFeedbackModal({
         <div className="flex flex-col items-center justify-center p-2">
           <IconPlaceholder
             placeholderType="image"
-            imageSrc="https://img.dudit.com.br/static/mascots/Feedback.png"
+            imageSrc="/images/mascots/Feedback.png"
             title="Obrigado pelo seu feedback!"
             subtitle="Sua opinião vai diretamente para o nosso time de produto e nos ajuda a melhorar a Dudit a cada dia."
             itemButton={{

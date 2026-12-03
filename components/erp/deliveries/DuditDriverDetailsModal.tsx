@@ -35,7 +35,7 @@ export default function DuditDriverDetailsModal({
                     <div>
                         <p className="font-bold text-sm text-brand-dark dark:text-dark-heading">{driver.fullName || "Entregador Parceiro"}</p>
                         <div className="flex items-center gap-1 mt-0.5">
-                            <img src="https://img.dudit.com.br/static/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0" />
+                            <img src="/images/Icon.png" alt="Dudit" className="w-3.5 h-3.5 object-contain shrink-0" />
                             <span className="text-xs text-brand-dark dark:text-dark-heading font-medium">Rede Dudit</span>
                         </div>
                     </div>

@@ -1,6 +1,7 @@
+import { ASSETS } from "@/lib/assets/static-assets"
 import { getR2ImageUrl } from "@/lib/utils/get-r2-image-url"
 
-export const PLACEHOLDER = "https://img.dudit.com.br/static/Placeholder.png"
+export const PLACEHOLDER = ASSETS.placeholder
 
 export type VariantLike = {
   variant_options?: { image?: string | null } | null

@@ -18,7 +18,10 @@
     "migrate:r2-private": "npx tsx scripts/migrate-r2-private-objects.ts",
     "reconcile:r2": "npx tsx scripts/reconcile-r2-objects.ts",
     "trigger:dev": "npx trigger.dev@latest dev",
-    "trigger:deploy": "npx trigger.deploy@latest deploy"
+    "trigger:deploy": "npx trigger.deploy@latest deploy",
+    "assets:sync": "npx tsx scripts/sync-static-assets.ts",
+    "assets:optimize": "npx tsx scripts/optimize-static-assets.ts --apply",
+    "assets:verify": "npx tsx scripts/verify-static-assets.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.605.0",

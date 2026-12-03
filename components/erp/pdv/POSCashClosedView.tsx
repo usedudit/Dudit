@@ -55,7 +55,7 @@ export default function POSCashClosedView({
             <div className="flex flex-col items-center gap-3">
                 <IconPlaceholder
                     placeholderType="image"
-                    imageSrc="https://img.dudit.com.br/static/mascots/PDV.png"
+                    imageSrc="/images/mascots/PDV.png"
                     title="Caixa fechado"
                     subtitle="O caixa está fechado. Abra-o para começar a registrar vendas no PDV."
                     containerSize="h-20 w-20"

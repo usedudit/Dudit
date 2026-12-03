@@ -133,7 +133,7 @@ export default function BlogIndex({ posts, initialQuery = "" }: BlogIndexProps) 
                         {/* Dino mascot */}
                         <div className="hidden lg:flex lg:flex-1 items-center justify-center">
                             <img
-                                src="https://img.dudit.com.br/static/mascots/Artigos.png"
+                                src="/images/mascots/Artigos.png"
                                 alt="Dino do Blog"
                                 className="w-[320px] xl:w-[380px] max-w-full h-auto object-contain select-none"
                                 loading="eager"
@@ -262,7 +262,7 @@ export default function BlogIndex({ posts, initialQuery = "" }: BlogIndexProps) 
                             {/* Dino */}
                             <div className="w-[160px] md:w-[220px] shrink-0 flex items-center justify-center relative z-10">
                                 <img
-                                    src="https://img.dudit.com.br/static/mascots/Carousel2.png"
+                                    src="/images/mascots/Carousel2.png"
                                     alt="Venda na Dudit"
                                     className="w-full h-auto object-contain select-none"
                                 />

@@ -458,7 +458,7 @@ export const TeamSubPage = ({ partnerId, onBack, teamPlanBlocked = false }: { pa
                                                 <div className="flex flex-col items-center justify-center text-center min-h-[300px]">
                                                     <IconPlaceholder
                                                         placeholderType="image"
-                                                        imageSrc="https://img.dudit.com.br/static/mascots/Equipe.png"
+                                                        imageSrc="/images/mascots/Equipe.png"
                                                         imageAlt="Sem membros"
                                                         title="Nenhum membro encontrado"
                                                         subtitle="Você ainda não convidou ninguém para sua equipe."
@@ -682,7 +682,7 @@ export const TeamSubPage = ({ partnerId, onBack, teamPlanBlocked = false }: { pa
                                                 <div className="flex flex-col items-center justify-center text-center min-h-[300px]">
                                                     <IconPlaceholder
                                                         placeholderType="image"
-                                                        imageSrc="https://img.dudit.com.br/static/mascots/Convites.png"
+                                                        imageSrc="/images/mascots/Convites.png"
                                                         imageAlt="Sem convites"
                                                         title="Nenhum convite encontrado"
                                                         subtitle="Você ainda não enviou nenhum convite para membros da equipe."

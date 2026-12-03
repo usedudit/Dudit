@@ -228,7 +228,7 @@ const SegmentsHero = ({ onNavigate }: { onNavigate: (page: string) => void }) =>
         >
           <div className="relative z-10 w-full max-w-[500px]">
             <img
-              src="https://img.dudit.com.br/static/mascots/Segmentos.png"
+              src="/images/mascots/Segmentos.png"
               alt="Mascote Segmentos Dudit"
               className="w-full h-auto"
             />

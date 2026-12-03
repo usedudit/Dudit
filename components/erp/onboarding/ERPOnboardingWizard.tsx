@@ -386,7 +386,7 @@ export function ERPOnboardingWizard({
               <div className="flex justify-between items-center mb-4 px-2 shrink-0">
                 <Link href="/erp/inicio" onClick={(e) => { e.preventDefault(); onClose() }}>
                   <img
-                    src="https://img.dudit.com.br/static/Logo.png"
+                    src="/images/Logo.png"
                     alt="Dudit"
                     width={140}
                     height={40}

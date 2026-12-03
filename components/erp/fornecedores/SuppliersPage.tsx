@@ -399,7 +399,7 @@ export default function SuppliersPage({
                 <div className="flex flex-col items-center justify-center text-center min-h-[400px] px-4">
                     <IconPlaceholder
                         placeholderType="image"
-                        imageSrc="https://img.dudit.com.br/static/mascots/Fornecedores.png"
+                        imageSrc="/images/mascots/Fornecedores.png"
                         imageAlt="Recurso bloqueado"
                         title="Fornecedores"
                         subtitle="Gerencie seus fornecedores e relacione produtos. Disponível nos planos Crescer e Escalar."
@@ -504,7 +504,7 @@ export default function SuppliersPage({
                                         <FadeIn key="empty-no-data" className="w-full h-full flex items-center justify-center min-h-[500px]">
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/MovimentacaoEstoque.png"
+                                                imageSrc="/images/mascots/MovimentacaoEstoque.png"
                                                 imageAlt="Sem fornecedores"
                                                 title="Você ainda não tem fornecedores"
                                                 subtitle="Cadastre seus fornecedores ou importe XMLs de NF-e."
@@ -518,7 +518,7 @@ export default function SuppliersPage({
                                         <FadeIn key="empty-results" className="w-full h-full flex items-center justify-center min-h-[500px]">
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                                imageSrc="/images/mascots/NaoEncontrado.png"
                                                 imageAlt="Nenhum fornecedor encontrado"
                                                 title="Nenhum fornecedor encontrado"
                                                 subtitle="Tente ajustar seus filtros ou termos de busca."

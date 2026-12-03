@@ -655,7 +655,7 @@ export default function CustomersPage({
                                         <FadeIn key="empty-no-data" className="w-full h-full flex items-center justify-center min-h-[500px]">
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/Clientes.png"
+                                                imageSrc="/images/mascots/Clientes.png"
                                                 imageAlt="Sem clientes"
                                                 title="Você ainda não tem clientes"
                                                 subtitle="Cadastre seus clientes para gerenciar vendas e contatos."
@@ -669,7 +669,7 @@ export default function CustomersPage({
                                         <FadeIn key="empty-results" className="w-full h-full flex items-center justify-center min-h-[500px]">
                                             <IconPlaceholder
                                                 placeholderType="image"
-                                                imageSrc="https://img.dudit.com.br/static/mascots/NaoEncontrado.png"
+                                                imageSrc="/images/mascots/NaoEncontrado.png"
                                                 imageAlt="Nenhum cliente encontrado"
                                                 title="Nenhum cliente encontrado"
                                                 subtitle="Tente ajustar seus filtros ou termos de busca."

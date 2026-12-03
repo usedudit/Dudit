@@ -239,7 +239,7 @@ export function AdminHeader({
                                 <div className="flex items-center gap-1.5 h-full">
                                     <div className="flex items-center space-x-2">
                                         <img
-                                            src="https://img.dudit.com.br/static/Icon.png"
+                                            src="/images/Icon.png"
                                             alt="Painel admin"
                                             className="w-8 h-8 rounded-full object-contain shrink-0"
                                         />

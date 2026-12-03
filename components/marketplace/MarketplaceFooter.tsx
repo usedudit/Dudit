@@ -37,7 +37,7 @@ const Footer: React.FC<FooterProps> = ({ setView, showOnMobile = false }) => {
                     <div className="md:w-1/3">
                         <Link href="/" prefetch={false} className="inline-block mb-6">
                             <img
-                                src="https://img.dudit.com.br/cdn-cgi/image/width=140,format=auto,quality=80/static/Logo.png"
+                                src="/images/Logo.png"
                                 alt="Dudit"
                                 width={120}
                                 height={40}

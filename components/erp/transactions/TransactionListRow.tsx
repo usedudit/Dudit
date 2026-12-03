@@ -35,7 +35,7 @@ interface TransactionListItemProps {
 }
 
 const BoletoIcon = ({ className }: { className?: string }) => (
-    <img src="https://img.dudit.com.br/static/icons/payments/Boleto.png" alt="Boleto" className={className} />
+    <img src="/images/icons/payments/Boleto.png" alt="Boleto" className={className} />
 )
 
 const TransactionListItem = React.memo(

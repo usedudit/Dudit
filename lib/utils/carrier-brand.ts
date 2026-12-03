@@ -1,10 +1,10 @@
-export const SUPERFRETE_BRAND_ICON = "https://img.dudit.com.br/static/icons/brands/Superfrete.png"
+export const SUPERFRETE_BRAND_ICON = "/images/icons/brands/Superfrete.png"
 
 const CARRIER_BRAND_ICONS: Array<{ match: RegExp; url: string }> = [
-    { match: /correios|\bPAC\b|\bSEDEX\b|Mini Envios/i, url: "https://img.dudit.com.br/static/icons/brands/Correios.png" },
-    { match: /jadlog/i, url: "https://img.dudit.com.br/static/icons/brands/Jadlog.png" },
-    { match: /loggi/i, url: "https://img.dudit.com.br/static/icons/brands/Loggi.png" },
-    { match: /j&t/i, url: "https://img.dudit.com.br/static/icons/brands/J%26T.png" },
+    { match: /correios|\bPAC\b|\bSEDEX\b|Mini Envios/i, url: "/images/icons/brands/Correios.png" },
+    { match: /jadlog/i, url: "/images/icons/brands/Jadlog.png" },
+    { match: /loggi/i, url: "/images/icons/brands/Loggi.png" },
+    { match: /j&t/i, url: "/images/icons/brands/J%26T.png" },
 ]
 
 export function getCarrierBrandIcon(...names: Array<string | null | undefined>): string {

@@ -354,7 +354,7 @@ export default function PurchasesList({ initialData, initialStats, initialTotalC
                             <FadeIn key="empty" className="w-full h-full flex items-center justify-center min-h-[400px]">
                                 <IconPlaceholder
                                     placeholderType="image"
-                                    imageSrc="https://img.dudit.com.br/static/mascots/SemPedidos.png"
+                                    imageSrc="/images/mascots/SemPedidos.png"
                                     imageAlt="Nenhuma compra"
                                     title="Nenhuma compra encontrada"
                                     subtitle={hasActiveFilters ? "Tente ajustar seus filtros de busca." : "Nenhuma compra registrada nesta categoria."}

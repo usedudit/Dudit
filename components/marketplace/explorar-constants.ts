@@ -40,13 +40,13 @@ export const CATEGORY_GRADIENTS: Record<string, string> = {
 }
 
 export const FALLBACK_CATEGORIES = [
-    { name: "Alimentação", slug: "alimentacao", icon_url: "https://img.dudit.com.br/static/categories/products/Alimentacao.png" },
-    { name: "Casa", slug: "casa", icon_url: "https://img.dudit.com.br/static/categories/products/Casa-e-utilidades.png" },
-    { name: "Tecnologia", slug: "tecnologia", icon_url: "https://img.dudit.com.br/static/categories/products/Tecnologia-e-eletronicos.png" },
-    { name: "Moda e Beleza", slug: "moda-e-beleza", icon_url: "https://img.dudit.com.br/static/categories/products/Moda-e-beleza.png" },
-    { name: "Saúde", slug: "saude", icon_url: "https://img.dudit.com.br/static/categories/products/Saude-e-bem-estar.png" },
-    { name: "Automotivo", slug: "automotivo", icon_url: "https://img.dudit.com.br/static/categories/products/Auto-e-moto.png" },
-    { name: "Pets", slug: "pets", icon_url: "https://img.dudit.com.br/static/categories/products/Pets.png" },
+    { name: "Alimentação", slug: "alimentacao", icon_url: "/images/categories/products/Alimentacao.png" },
+    { name: "Casa", slug: "casa", icon_url: "/images/categories/products/Casa-e-utilidades.png" },
+    { name: "Tecnologia", slug: "tecnologia", icon_url: "/images/categories/products/Tecnologia-e-eletronicos.png" },
+    { name: "Moda e Beleza", slug: "moda-e-beleza", icon_url: "/images/categories/products/Moda-e-beleza.png" },
+    { name: "Saúde", slug: "saude", icon_url: "/images/categories/products/Saude-e-bem-estar.png" },
+    { name: "Automotivo", slug: "automotivo", icon_url: "/images/categories/products/Auto-e-moto.png" },
+    { name: "Pets", slug: "pets", icon_url: "/images/categories/products/Pets.png" },
     { name: "Serviços", slug: "servicos", icon_url: "" },
     { name: "Outros", slug: "outros", icon_url: "" },
 ]

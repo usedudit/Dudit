@@ -3514,7 +3514,7 @@ const PaymentModal = ({
                                             {hasPendingExistingDeposit ? (
                                                 <div className="w-full max-w-md mx-auto flex flex-col items-center">
                                                     <div className="w-16 h-16 bg-brand-gray dark:bg-dark-border/30 border border-brand-border dark:border-dark-border rounded-full flex justify-center items-center mb-6">
-                                                        <img src="https://img.dudit.com.br/static/icons/payments/Pix.png" alt="Pix" className="w-8 h-8 object-contain" />
+                                                        <img src="/images/icons/payments/Pix.png" alt="Pix" className="w-8 h-8 object-contain" />
                                                     </div>
 
                                                     <h1 className="text-2xl font-bold text-brand-dark dark:text-dark-heading text-center mb-2">
@@ -3611,7 +3611,7 @@ const PaymentModal = ({
                                                 <div className="grid grid-cols-1 gap-4">
                                                     {allowDepositCharge && mpConnected && existingPaidAmount <= 0.009 && depositChargeAmount > 0.009 && (
                                                         <ListItem
-                                                            icon={<img src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-5 h-5 object-contain shrink-0" />}
+                                                            icon={<img src="/images/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-5 h-5 object-contain shrink-0" />}
                                                             title={`Sinal - ${formatCurrency(depositChargeAmount)}`}
                                                             description="Mercado Pago"
                                                             onClick={() => {
@@ -3759,7 +3759,7 @@ const PaymentModal = ({
                                                                 className="flex flex-col items-center justify-center gap-2 md:gap-3 h-28 md:h-32 rounded-2xl border border-brand-border dark:border-dark-border transition-colors group bg-white dark:bg-dark-surface hover:bg-gray-50 dark:hover:bg-dark-border/20"
                                                             >
                                                                 <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-[#00b1ea]/10 flex items-center justify-center transition-colors group-hover:bg-white dark:group-hover:bg-dark-surface overflow-hidden">
-                                                                    <img src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png" alt="MP" className="w-6 h-6 md:w-7 md:h-7 object-contain" />
+                                                                    <img src="/images/icons/payments/MercadoPago.png" alt="MP" className="w-6 h-6 md:w-7 md:h-7 object-contain" />
                                                                 </div>
                                                                 <span className="font-bold text-xs md:text-sm text-brand-dark dark:text-dark-heading">Mercado Pago</span>
                                                             </button>
@@ -4410,7 +4410,7 @@ const PaymentModal = ({
                                                         <div className="flex flex-col items-center justify-center py-16 gap-4 text-center">
                                                             <IconPlaceholder
                                                                 placeholderType="image"
-                                                                imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                                                                imageSrc="/images/mascots/Ops.png"
                                                                 imageAlt="Não foi possível concluir a venda"
                                                                 title="Não foi possível concluir a venda"
                                                                 subtitle={mpBrickError}
@@ -4432,7 +4432,7 @@ const PaymentModal = ({
                                                 <div className="flex flex-col items-center px-2 pt-4">
                                                     <div className="text-center mb-6">
                                                         <div className="w-16 h-16 rounded-full bg-[#00b1ea]/10 flex items-center justify-center mx-auto mb-4">
-                                                            <img src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png" alt="MP" className="w-8 h-8 object-contain" />
+                                                            <img src="/images/icons/payments/MercadoPago.png" alt="MP" className="w-8 h-8 object-contain" />
                                                         </div>
                                                         <h3 className="text-lg font-bold text-brand-dark dark:text-dark-heading mb-1">Boleto gerado via Mercado Pago</h3>
                                                         <p className="text-sm text-brand-inactive-text">Compartilhe o boleto com o cliente</p>
@@ -4490,7 +4490,7 @@ const PaymentModal = ({
                                             {mpStep === 'mp_redirect' && (
                                                 <div className="flex flex-col items-center justify-center py-16 gap-4 text-center">
                                                     <div className="w-20 h-20 rounded-full bg-[#00b1ea]/10 flex items-center justify-center mb-2">
-                                                        <img src="https://img.dudit.com.br/static/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-10 h-10 object-contain" />
+                                                        <img src="/images/icons/payments/MercadoPago.png" alt="Mercado Pago" className="w-10 h-10 object-contain" />
                                                     </div>
                                                     <h3 className="text-lg font-bold text-brand-dark dark:text-dark-heading">Nova aba aberta</h3>
                                                     <p className="text-sm text-brand-inactive-text max-w-sm">
@@ -4517,7 +4517,7 @@ const PaymentModal = ({
                                                 <div className="flex flex-col items-center justify-center py-16 gap-4 text-center">
                                                     <IconPlaceholder
                                                         placeholderType="image"
-                                                        imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                                                        imageSrc="/images/mascots/Ops.png"
                                                         imageAlt="Não foi possível concluir a venda"
                                                         title="Não foi possível concluir a venda"
                                                         subtitle={mpBrickError || "Ocorreu um erro ao processar o pagamento."}
@@ -4563,7 +4563,7 @@ const PaymentModal = ({
                                 >
                                     <IconPlaceholder
                                         placeholderType="image"
-                                        imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+                                        imageSrc="/images/mascots/Ops.png"
                                         imageAlt="Não foi possível concluir a venda"
                                         title="Não foi possível concluir a venda"
                                         subtitle={errorMessage}

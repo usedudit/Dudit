@@ -14,7 +14,7 @@ export function CheckoutErrorScreen({ message, onRetry }: CheckoutErrorScreenPro
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-12">
         <IconPlaceholder
           placeholderType="image"
-          imageSrc="https://img.dudit.com.br/static/mascots/Ops.png"
+          imageSrc="/images/mascots/Ops.png"
           imageAlt="Erro"
           title="Ops! Algo deu errado por aqui"
           subtitle="Algo inesperado aconteceu. Tente novamente em alguns instantes."

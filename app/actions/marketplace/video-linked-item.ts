@@ -110,7 +110,7 @@ async function _getLinkedItemData(type: string, id: string, storeId?: string): P
     const pricing = computeItemDisplayPrice(unitPrice, individualPromo, promotions, { serviceId: service.id })
 
     const rawImages = service.images
-    let imageUrl = "https://img.dudit.com.br/static/Placeholder.png"
+    let imageUrl = "/images/Placeholder.png"
     if (rawImages && Array.isArray(rawImages) && rawImages.length > 0) {
       imageUrl = getR2ImageUrl(rawImages[0])
     }
@@ -146,7 +146,7 @@ async function _getLinkedItemData(type: string, id: string, storeId?: string): P
 
     if (!collection) return null
 
-    let imageUrl = "https://img.dudit.com.br/static/Placeholder.png"
+    let imageUrl = "/images/Placeholder.png"
     if (collection.cover_url) {
       imageUrl = collection.cover_url.startsWith("http")
         ? collection.cover_url
