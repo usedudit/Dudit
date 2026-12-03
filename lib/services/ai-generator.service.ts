@@ -16,9 +16,16 @@ export const AI_GENERATION_LIMITS = {
 
 // Configuração de limites diários por plano (geração por imagem)
 export const AI_IMAGE_GENERATION_LIMITS = {
-  free: 0,
+  free: 3,
   crescer: 10,
   escalar: 25,
+} as const
+
+// Configuração de limites diários por plano (importação de cardápio com IA)
+export const AI_MENU_IMPORT_LIMITS = {
+  free: 1,
+  crescer: 5,
+  escalar: 15,
 } as const
 
 export interface GenerateInput {
@@ -48,6 +55,41 @@ export interface GeneratedDetails {
     id: string | null
     confidence: number
   }
+}
+
+export interface ExtractedMenuAddonOption {
+  id: string
+  name: string
+  price: number
+  is_available: boolean
+}
+
+export interface ExtractedMenuAddonGroup {
+  id: string
+  name: string
+  required: boolean
+  min_quantity: number
+  max_quantity: number
+  options: ExtractedMenuAddonOption[]
+}
+
+export interface ExtractedMenuProduct {
+  name: string
+  description: string
+  price: number
+  section: string
+  category_id: string | null
+  addon_groups: ExtractedMenuAddonGroup[]
+}
+
+export interface MenuExtractionResult {
+  success: boolean
+  data?: {
+    products: ExtractedMenuProduct[]
+    shared_addon_groups: ExtractedMenuAddonGroup[]
+  }
+  error?: string
+  message?: string
 }
 
 export interface GenerationResult {
@@ -414,7 +456,7 @@ export class AiGeneratorService {
     try {
       const plan = await getPartnerPlan(partnerId)
       const planSlug = (plan?.slug || "free").toLowerCase() as keyof typeof AI_IMAGE_GENERATION_LIMITS
-      const limit = AI_IMAGE_GENERATION_LIMITS[planSlug] ?? 0
+      const limit: number = AI_IMAGE_GENERATION_LIMITS[planSlug] ?? 0
 
       if (limit === 0) {
         return {
@@ -640,6 +682,233 @@ export class AiGeneratorService {
         success: true,
         data: fallbackData,
         message: "Análise de imagem indisponível. Campos preenchidos de forma básica com base no título."
+      }
+    }
+  }
+
+  /**
+   * Extrai múltiplos produtos e grupos de complementos/adicionais a partir de
+   * 1 a 3 fotos de um cardápio ou tabela de preços.
+   */
+  static async extractMenuFromImages(
+    partnerId: string,
+    userId: string,
+    images: ImageInput[]
+  ): Promise<MenuExtractionResult> {
+    const startTime = Date.now()
+
+    if (!images || images.length === 0) {
+      return { success: false, error: "invalid_input", message: "Envie pelo menos uma foto do cardápio." }
+    }
+
+    const boundedImages = images.slice(0, 3)
+    const todayStr = await getPartnerDateStr(partnerId)
+    const rateLimitKey = `ai:rate_limit_menu:${partnerId}:${todayStr}`
+
+    try {
+      const plan = await getPartnerPlan(partnerId)
+      const planSlug = (plan?.slug || "free").toLowerCase() as keyof typeof AI_MENU_IMPORT_LIMITS
+      const limit = AI_MENU_IMPORT_LIMITS[planSlug] ?? AI_MENU_IMPORT_LIMITS.free
+
+      const currentUsage = (await redis.get<number>(rateLimitKey)) || 0
+      if (currentUsage >= limit) {
+        return {
+          success: false,
+          error: "limit_exceeded",
+          message: `Você atingiu o limite diário de ${limit} importação(ões) de cardápio com IA do seu plano.`,
+        }
+      }
+
+      const admin = getAdminClient()
+      const { data: dbCategories } = await admin
+        .from("marketplace_product_categories")
+        .select("id, name, parent_id")
+
+      const categoryList: Array<{ id: string; path: string }> = []
+      const categoryIdSet = new Set<string>()
+      if (dbCategories && dbCategories.length > 0) {
+        const catMap = new Map(dbCategories.map((c: any) => [c.id, c]))
+        for (const c of dbCategories) {
+          categoryIdSet.add(c.id)
+          let path = c.name
+          let current = c
+          while (current.parent_id && catMap.has(current.parent_id)) {
+            current = catMap.get(current.parent_id)
+            path = `${current.name} > ${path}`
+          }
+          categoryList.push({ id: c.id, path })
+        }
+      }
+
+      const categoriesContext = categoryList
+        .map((c) => `[ID: "${c.id}"] ${c.path}`)
+        .join("\n")
+
+      const prompt = `
+        Você é um especialista em extrair cardápios e tabelas de preços brasileiros para cadastro em marketplace/delivery.
+        Analise as imagens do cardápio enviadas e extraia TODOS os produtos legíveis e TODOS os complementos/adicionais (como bordas, molhos, extras pagos, acompanhamentos, tamanhos/sabores opcionais).
+
+        Lista Oficial de Categorias Disponíveis (use o ID mais compatível para cada produto, ou "" se não houver):
+        ${categoriesContext || "Nenhuma categoria disponível."}
+
+        REGRAS OBRIGATÓRIAS:
+        1. Extraia cada item do cardápio como um produto separado em "products" (máximo 60 itens).
+        2. "price" deve ser um número decimal em reais (ex: 29.9). Se o preço não estiver legível, retorne 0.
+        3. "description" deve trazer os ingredientes/detalhes visíveis no cardápio (máximo 300 caracteres, "" se não houver).
+        4. "section" é a seção/categoria escrita no cardápio (ex: "Hambúrgueres", "Bebidas", "Pizzas", "Porções", "Doces").
+        5. COMPLEMENTOS / ADICIONAIS:
+           - Se um produto específico tiver opções/complementos próprios no cardápio, coloque em "addon_groups" daquele produto.
+           - Se houver um bloco geral de adicionais/complementos no cardápio (ex: "Adicionais: Bacon R$ 5, Ovo R$ 3" ou "Escolha sua calda"), coloque em "shared_addon_groups" E TAMBÉM vincule aos produtos da seção correspondente quando ficar claro a quais itens se aplica.
+           - Cada grupo tem: "name" (máx 50 chars), "required" (boolean), "min_quantity" (int >= 0), "max_quantity" (int >= 1), e "options": [{ "name": string (máx 50 chars), "price": number (>= 0) }].
+        6. Não invente itens ou preços que não existam na imagem.
+
+        Responda EXCLUSIVAMENTE com um JSON válido neste formato:
+        {
+          "products": [
+            {
+              "name": "X-Bacon Artesanal",
+              "description": "Pão brioche, blend 180g, queijo cheddar e bacon crocante",
+              "price": 32.9,
+              "section": "Hambúrgueres",
+              "category_id": "",
+              "addon_groups": [
+                {
+                  "name": "Adicionais",
+                  "required": false,
+                  "min_quantity": 0,
+                  "max_quantity": 5,
+                  "options": [
+                    { "name": "Bacon extra", "price": 5.0 }
+                  ]
+                }
+              ]
+            }
+          ],
+          "shared_addon_groups": [
+            {
+              "name": "Adicionais",
+              "required": false,
+              "min_quantity": 0,
+              "max_quantity": 5,
+              "options": [
+                { "name": "Bacon extra", "price": 5.0 }
+              ]
+            }
+          ]
+        }
+      `
+
+      const groqProvider = getGroqProvider()
+      const imageBase64Arr = boundedImages.map((img) => img.base64)
+      const imageMimeTypeArr = boundedImages.map((img) => img.mimeType)
+
+      const apiResult = await groqProvider.generateWithImage(
+        prompt,
+        imageBase64Arr.length === 1 ? imageBase64Arr[0] : imageBase64Arr,
+        imageMimeTypeArr.length === 1 ? imageMimeTypeArr[0] : imageMimeTypeArr,
+        undefined,
+        { timeout: Math.max(getAiTimeoutMs(), 45000) }
+      )
+
+      const cleanedText = cleanJsonResponse(apiResult.text)
+      const parsed = JSON.parse(cleanedText)
+
+      const sanitizeAddonGroups = (rawGroups: any, prefix: string): ExtractedMenuAddonGroup[] => {
+        if (!Array.isArray(rawGroups)) return []
+        const result: ExtractedMenuAddonGroup[] = []
+        rawGroups.slice(0, 10).forEach((grp: any, gIdx: number) => {
+          const grpName = String(grp?.name || "").trim().slice(0, 50)
+          if (!grpName) return
+          const rawOptions = Array.isArray(grp?.options) ? grp.options : []
+          const options: ExtractedMenuAddonOption[] = []
+          rawOptions.slice(0, 20).forEach((opt: any, oIdx: number) => {
+            const optName = String(opt?.name || "").trim().slice(0, 50)
+            if (!optName) return
+            const rawPrice = Number(String(opt?.price ?? 0).replace(",", "."))
+            const price = Number.isFinite(rawPrice) && rawPrice >= 0 ? Math.round(rawPrice * 100) / 100 : 0
+            options.push({
+              id: `opt_${prefix}_${gIdx}_${oIdx}_${Date.now()}`,
+              name: optName,
+              price,
+              is_available: true,
+            })
+          })
+          if (options.length === 0) return
+          const required = Boolean(grp?.required)
+          const rawMin = Math.max(0, Math.floor(Number(grp?.min_quantity ?? (required ? 1 : 0)) || 0))
+          const min_quantity = required && rawMin === 0 ? 1 : rawMin
+          const rawMax = Math.max(min_quantity || 1, Math.floor(Number(grp?.max_quantity ?? options.length) || 1))
+          result.push({
+            id: `addon_grp_${prefix}_${gIdx}_${Date.now()}`,
+            name: grpName,
+            required,
+            min_quantity,
+            max_quantity: Math.min(rawMax, options.length),
+            options,
+          })
+        })
+        return result
+      }
+
+      const rawProducts = Array.isArray(parsed?.products) ? parsed.products : []
+      const products: ExtractedMenuProduct[] = []
+      rawProducts.slice(0, 60).forEach((item: any, idx: number) => {
+        const name = String(item?.name || "").trim().slice(0, 120)
+        if (!name) return
+        const rawPrice = Number(String(item?.price ?? 0).replace(",", "."))
+        const price = Number.isFinite(rawPrice) && rawPrice >= 0 ? Math.round(rawPrice * 100) / 100 : 0
+        const description = String(item?.description || "").trim().slice(0, 600)
+        const section = String(item?.section || "").trim().slice(0, 60)
+        const rawCatId = String(item?.category_id || "").trim()
+        const category_id = rawCatId && categoryIdSet.has(rawCatId) ? rawCatId : null
+        const addon_groups = sanitizeAddonGroups(item?.addon_groups, `p${idx}`)
+
+        products.push({
+          name,
+          description,
+          price,
+          section,
+          category_id,
+          addon_groups,
+        })
+      })
+
+      const shared_addon_groups = sanitizeAddonGroups(parsed?.shared_addon_groups, "shared")
+
+      if (products.length === 0) {
+        return {
+          success: false,
+          error: "empty_menu",
+          message: "Não conseguimos identificar produtos legíveis nesta imagem. Tente enviar uma foto mais nítida do cardápio.",
+        }
+      }
+
+      await redis.incr(rateLimitKey)
+      await redis.expire(rateLimitKey, 48 * 3600)
+
+      SecureLogger.info("AI_MENU_EXTRACTION_SUCCESS", {
+        partner_id: partnerId,
+        user_id: userId,
+        products_count: products.length,
+        shared_addons_count: shared_addon_groups.length,
+        duration_ms: Date.now() - startTime,
+      })
+
+      return {
+        success: true,
+        data: { products, shared_addon_groups },
+      }
+    } catch (error: any) {
+      SecureLogger.error("AI_MENU_EXTRACTION_FAILED", {
+        partner_id: partnerId,
+        user_id: userId,
+        duration_ms: Date.now() - startTime,
+        error_message: error?.message || "Erro na extração de cardápio",
+      })
+      return {
+        success: false,
+        error: "extraction_failed",
+        message: "Não foi possível ler o cardápio agora. Verifique se a foto está nítida e tente novamente.",
       }
     }
   }

@@ -1143,16 +1143,34 @@ export function ProductDetailsPageClient({
                 ? `55${digits}`
                 : digits
         if (!formattedPhone) return null
-        const priceLabel = showPrice && pricing?.bestPrice ? ` por ${formatMoney(pricing.bestPrice)}` : ""
+        const variantPart = selectedVariant?.variant_name ? ` (${selectedVariant.variant_name})` : ""
+        const qtyPart = quantity > 1 ? ` · Qtd: ${quantity}` : ""
+        const addonsPart = selectedAddonsList.length > 0
+            ? ` · Adicionais: ${selectedAddonsList.map((a) => a.optionName).join(", ")}`
+            : ""
+        const addonsUnitSum = selectedAddonsList.reduce((sum, item) => sum + (Number(item.price) || 0), 0)
+        const estimatedTotal = showPrice && pricing?.bestPrice
+            ? (Number(pricing.bestPrice) + addonsUnitSum) * Math.max(1, quantity)
+            : null
+        const priceLabel = estimatedTotal ? ` — Total estimado: ${formatMoney(estimatedTotal)}` : ""
         const reason = ordersLimitReached
             ? " Quero finalizar a compra por aqui, como a loja está atendendo."
-            : " Quero finalizar a compra."
+            : " Quero fazer esse pedido."
         return `https://wa.me/${formattedPhone}?text=${encodeURIComponent(
-            `Olá! Vi o produto "${product.name}"${priceLabel} na Dudit.${reason}`,
+            `Olá! Vi o produto "${product.name}"${variantPart}${qtyPart}${addonsPart}${priceLabel} na Dudit.${reason}`,
         )}`
-    }, [whatsappPhone, partner.phone, showPrice, pricing?.bestPrice, ordersLimitReached, product.name])
+    }, [whatsappPhone, partner.phone, showPrice, pricing?.bestPrice, ordersLimitReached, product.name, selectedVariant?.variant_name, quantity, selectedAddonsList])
 
     const openCheckoutWhatsApp = useCallback(() => {
+        if (partner.isShowcaseActive === false) {
+            notifyError("Erro", "Esta vitrine está temporariamente inativa e não está aceitando novos pedidos.")
+            return
+        }
+        if (isClosedAndBlocking) {
+            notifyError("Erro", "Esta loja está fechada no momento e não está aceitando novos pedidos.")
+            return
+        }
+        if (productAddons.length > 0 && !validateAddons()) return
         if (!checkoutWhatsAppUrl) {
             notifyError("WhatsApp indisponível", "A loja não cadastrou um número de WhatsApp para atendimento.")
             return
@@ -1161,9 +1179,12 @@ export function ProductDetailsPageClient({
             product_id: product.id,
             partner_id: partner.id,
             store_id: product.store_id,
+            guest: !userId,
         })
         window.open(checkoutWhatsAppUrl, "_blank")
-    }, [checkoutWhatsAppUrl, notifyError, product.id, product.store_id, partner.id])
+    }, [checkoutWhatsAppUrl, notifyError, product.id, product.store_id, partner.id, partner.isShowcaseActive, isClosedAndBlocking, productAddons.length, validateAddons, userId])
+
+    const isGuestWhatsAppFallback = !userId && canCheckoutViaDudit && Boolean(checkoutWhatsAppUrl)
 
     const handleAddToCart = useCallback(async () => {
         if (partner.isShowcaseActive === false) {
@@ -1927,6 +1948,25 @@ export function ProductDetailsPageClient({
                                     className="mb-8"
                                 />
                             )
+                        ) : isGuestWhatsAppFallback ? (
+                            <>
+                                <Button
+                                    disabled={isOutOfStock || loading || partner.isShowcaseActive === false || isClosedAndBlocking}
+                                    onClick={openCheckoutWhatsApp}
+                                    className="w-full mb-3 h-[46px]"
+                                    leftIcon={<WhatsappIcon />}
+                                >
+                                    {partner.isShowcaseActive === false ? "Vitrine Inativa" : isClosedAndBlocking ? "Loja Fechada" : isOutOfStock ? "Esgotado" : "Pedir pelo WhatsApp"}
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    className="w-full border-brand-green text-brand-green hover:bg-green-50 h-[46px] mb-8"
+                                    disabled={isOutOfStock || loading || partner.isShowcaseActive === false || isClosedAndBlocking}
+                                    onClick={handleBuyNow}
+                                >
+                                    Entrar para comprar na Dudit
+                                </Button>
+                            </>
                         ) : (
                             <>
                                 <Button disabled={isOutOfStock || loading || partner.isShowcaseActive === false || isClosedAndBlocking} onClick={handleBuyNow} className="w-full mb-4 h-[46px]">
@@ -3073,6 +3113,25 @@ export function ProductDetailsPageClient({
                                         Atendimento pelo WhatsApp — a loja ainda não cadastrou um número.
                                     </p>
                                 )
+                            ) : isGuestWhatsAppFallback ? (
+                                <>
+                                    <Button
+                                        variant="outline"
+                                        className="h-12 px-3 text-xs shrink-0"
+                                        disabled={isOutOfStock || loading || partner.isShowcaseActive === false || isClosedAndBlocking}
+                                        onClick={handleBuyNow}
+                                    >
+                                        Entrar
+                                    </Button>
+                                    <Button
+                                        className="flex-1 h-12"
+                                        disabled={isOutOfStock || loading || partner.isShowcaseActive === false || isClosedAndBlocking}
+                                        onClick={openCheckoutWhatsApp}
+                                        leftIcon={<WhatsappIcon />}
+                                    >
+                                        {partner.isShowcaseActive === false ? "Vitrine Inativa" : isClosedAndBlocking ? "Loja Fechada" : isOutOfStock ? "Esgotado" : "Pedir no WhatsApp"}
+                                    </Button>
+                                </>
                             ) : (
                                 <>
                                     <Button variant="outline" className="w-12 h-12"

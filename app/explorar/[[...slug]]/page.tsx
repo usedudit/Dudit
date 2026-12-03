@@ -16,6 +16,7 @@ import type { SponsoredAd } from "@/lib/ads/types"
 import ThreeDotsLoader from "@/components/reusable/ThreeDotsLoader"
 import { cookies } from "next/headers"
 import { FALLBACK_CATEGORIES, ESTADO_MAP, CATEGORY_SLUG_MAP } from "@/components/marketplace/explorar-constants"
+import { matchesShippingFilter } from "@/components/marketplace/explorar-filters"
 import { FormSection } from "@/components/reusable/FormSection"
 import { ListItem } from "@/components/reusable/ListItem"
 import { notFound } from "next/navigation"
@@ -760,6 +761,29 @@ export default async function ExplorarPage({
         })),
     }
 
+    // Fallback nacional para páginas locais vazias (sem busca por texto):
+    // evita tela vazia em cidades ainda sem lojas cadastradas, exibindo
+    // produtos com envio nacional para todo o Brasil.
+    let nationalFallbackItems: any[] = []
+    if (
+        !query &&
+        searchSlug &&
+        searchSlug !== "brasil" &&
+        productsWithDistance.length === 0 &&
+        serverFetchType !== "servicos" &&
+        serverFetchType !== "vitrines" &&
+        section !== "for-you"
+    ) {
+        try {
+            const nationalFetched = await getCachedExploreProducts("", "produtos", "brasil", section)
+            nationalFallbackItems = (nationalFetched.items || [])
+                .filter((item: any) => matchesShippingFilter(item))
+                .slice(0, 12)
+        } catch (err) {
+            console.error("[ExplorarPage] Error fetching national fallback products:", err)
+        }
+    }
+
     return (
         <div className="min-h-screen bg-white dark:bg-dark-background pt-[40px] lg:pt-[110px] font-sans flex flex-col">
             <script
@@ -777,6 +801,7 @@ export default async function ExplorarPage({
                     initialResults={productsWithDistance}
                     initialMoreDistantSellers={proximityRingsWithDistance ? [] : moreDistantSellersWithDistance}
                     initialMoreDistantItems={proximityRingsWithDistance ? [] : moreDistantItemsWithDistance}
+                    initialNationalFallbackItems={nationalFallbackItems}
                     initialSearchIntent={fetched.searchIntent}
                     initialProximityRings={proximityRingsWithDistance ? { ...proximityRingsWithDistance, nearby: [] } : null}
                     initialCategories={initialCategories}

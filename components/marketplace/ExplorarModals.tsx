@@ -1,12 +1,12 @@
 "use client"
 
 import React, { memo, useState, useEffect, useMemo, useRef, useCallback } from "react"
-import { DefaultModal, ListItem, Input, RadioButton, Button, IconPlaceholder } from "@/components/reusable"
+import { DefaultModal, ListItem, Input, RadioButton, Button, IconPlaceholder, InfoCard } from "@/components/reusable"
 import { MapPin, Check, ChevronDown, Globe } from "lucide-react"
 import { SearchIcon, XIcon } from "@/lib/icons"
 import { getCitiesData } from "@/lib/data/cities-loader"
 import { resolveCityAccentBatch } from "@/app/actions/marketplace/search"
-import { ESTADO_MAP } from "./explorar-constants"
+import { ESTADO_MAP, COMMON_CITY_ACCENTS } from "./explorar-constants"
 import { trackExplicitDemandAction } from "@/app/actions/admin/analytics"
 import { trackEvent } from "@/lib/analytics"
 
@@ -43,35 +43,37 @@ export const ExplorarCityModal = memo(function ExplorarCityModal({
 }: ExplorarCityModalProps) {
     const [showStateDropdown, setShowStateDropdown] = useState(false)
     const [selectedStateFilter, setSelectedStateFilter] = useState<string>(() => getStateFromCitySlug(selectedCitySlug))
-    const [citySearchText, setCitySearchText] = useState("")
-    const [citiesData, setCitiesData] = useState<string[]>([])
+    const [visitorSearchQuery, setVisitorSearchQuery] = useState("")
+    const [citiesList, setCitiesList] = useState<string[]>([])
+    const [isIpLoading, setIsIpLoading] = useState(false)
+    const [isLocationLoading, setIsLocationLoading] = useState(false)
+    const [locationError, setLocationError] = useState<string | null>(null)
     const stateDropdownRef = useRef<HTMLDivElement>(null)
     const cityAccentFetchDoneRef = useRef(false)
 
+    // Load cities data when modal opens
     useEffect(() => {
         if (isOpen) {
             setSelectedStateFilter(getStateFromCitySlug(selectedCitySlug))
+            getCitiesData().then((cities) => {
+                setCitiesList(cities)
+                if (!cityAccentFetchDoneRef.current) {
+                    cityAccentFetchDoneRef.current = true
+                    resolveCityAccentBatch(cities.slice(0, 200)).then((resolved) => {
+                        if (Object.keys(resolved).length > 0) {
+                            onAccentsResolved?.(resolved)
+                        }
+                    }).catch(() => { })
+                }
+            }).catch(() => { })
         } else {
             setShowStateDropdown(false)
-            setCitySearchText("")
+            setVisitorSearchQuery("")
+            setLocationError(null)
         }
-    }, [isOpen, selectedCitySlug])
+    }, [isOpen, selectedCitySlug, onAccentsResolved])
 
-    useEffect(() => {
-        if (!isOpen) return
-        getCitiesData().then((cities) => {
-            setCitiesData(cities)
-            if (!cityAccentFetchDoneRef.current) {
-                cityAccentFetchDoneRef.current = true
-                resolveCityAccentBatch(cities.slice(0, 200)).then((resolved) => {
-                    if (Object.keys(resolved).length > 0) {
-                        onAccentsResolved?.(resolved)
-                    }
-                }).catch(() => { })
-            }
-        }).catch(() => { })
-    }, [isOpen, onAccentsResolved])
-
+    // Close dropdown on outside click
     useEffect(() => {
         if (!showStateDropdown) return
         const handleClickOutside = (e: MouseEvent) => {
@@ -83,15 +85,16 @@ export const ExplorarCityModal = memo(function ExplorarCityModal({
         return () => document.removeEventListener("mousedown", handleClickOutside)
     }, [showStateDropdown])
 
-    const filteredCitiesSuggestions = useMemo(() => {
-        if (!citySearchText) return []
-        const q = citySearchText
+    // Filter cities based on search query and selected state
+    const filteredCities = useMemo(() => {
+        if (!visitorSearchQuery) return []
+        const q = visitorSearchQuery
             .toLowerCase()
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "")
             .replace(/[-\s]+/g, " ")
             .trim()
-        return citiesData
+        return citiesList
             .filter((slug: string) => {
                 if (selectedStateFilter !== "brasil") {
                     const cityState = slug.split("-").pop()?.toLowerCase()
@@ -104,8 +107,55 @@ export const ExplorarCityModal = memo(function ExplorarCityModal({
                     .replace(/[-\s]+/g, " ")
                 return norm.includes(q)
             })
-            .slice(0, 5)
-    }, [citySearchText, citiesData, selectedStateFilter])
+            .slice(0, 10)
+    }, [visitorSearchQuery, citiesList, selectedStateFilter])
+
+    // Handle city selection
+    const handleSelectCitySlug = useCallback((slug: string) => {
+        onSelectCity(slug)
+        onClose()
+    }, [onSelectCity, onClose])
+
+    // Handle "Usar minha localização" - mirrors MarketplaceHeader's requestLocation
+    const requestLocation = useCallback(async () => {
+        setIsLocationLoading(true)
+        setLocationError(null)
+        try {
+            // This will trigger the geolocation flow in the parent
+            onRequestLocation()
+        } catch (err) {
+            setLocationError("Não foi possível obter sua localização. Tente novamente ou selecione sua cidade manualmente.")
+        } finally {
+            setIsLocationLoading(false)
+            onClose()
+        }
+    }, [onRequestLocation])
+
+    // Format city slug for display - mirrors MarketplaceHeader's formatCitySlugForDisplay
+    const formatCitySlugForDisplay = (slug: string): string => {
+        if (!slug) return ""
+        if (slug === "brasil") return "Brasil"
+        if (slug.startsWith("estado-")) {
+            const uf = slug.replace("estado-", "").toLowerCase()
+            return ESTADO_MAP[uf] || uf.toUpperCase()
+        }
+        const parts = slug.split("-")
+        const state = parts.pop()?.toUpperCase() || ""
+        const cityKey = parts.join("-")
+
+        let city = COMMON_CITY_ACCENTS[cityKey]
+        if (!city) {
+            city = parts
+                .map((p) => {
+                    if (p === "sao") return "São"
+                    if (p === "joao") return "João"
+                    if (p === "rio") return "Rio"
+                    return p.charAt(0).toUpperCase() + p.slice(1)
+                })
+                .join(" ")
+        }
+        return state ? `${city} - ${state}` : city
+    }
 
     if (!isOpen) return null
 
@@ -116,29 +166,27 @@ export const ExplorarCityModal = memo(function ExplorarCityModal({
             maxWidth="md"
             hideHeader={true}
         >
-            <div className="flex flex-col relative text-[#09211b]">
+            <div className="flex flex-col relative">
+                {/* Close X Button - Desktop Only */}
                 <button
                     onClick={onClose}
-                    className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white transition-colors"
+                    className="absolute top-3 right-3 z-10 w-10 h-10 rounded-full bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/20 flex items-center justify-center text-brand-dark dark:text-dark-heading transition-colors hidden md:flex"
                     title="Fechar"
                 >
-                    <XIcon size={16} />
+                    <XIcon size={18} />
                 </button>
 
-                {/* Header with gradient and mascot */}
-                <div
-                    className="h-[200px] rounded-2xl flex items-end justify-center mb-6 relative overflow-hidden"
-                    style={{ background: "linear-gradient(180deg, #0d5e49 0%, var(--brand-dark) 100%)" }}
-                >
+                {/* Header with Dual Squares */}
+                <div className="h-[200px] rounded-2xl flex items-end justify-center mb-8 relative overflow-hidden bg-[#eaf7f0]">
                     <img
                         src="/images/mascots/OndeVoceEsta.png"
                         alt="Onde você está?"
-                        className="w-48 h-auto object-contain transform translate-y-4"
+                        className="w-64 h-auto object-contain transform translate-y-7"
                     />
                 </div>
 
-                <h4 className="text-xl font-bold text-brand-dark mb-4 text-center dark:text-dark-heading">Onde você está?</h4>
-                <p className="text-gray-500 text-sm text-center mb-6 leading-relaxed dark:text-dark-body">
+                <h4 className="text-xl font-bold text-brand-dark dark:text-dark-heading mb-4 text-center">Onde você está?</h4>
+                <p className="text-brand-inactive-text text-[15px] text-center mb-6 leading-relaxed dark:text-dark-body">
                     Informe sua cidade para ver os produtos, vitrines e serviços pertinho de você.
                 </p>
 
@@ -168,9 +216,8 @@ export const ExplorarCityModal = memo(function ExplorarCityModal({
                                     onClick={() => {
                                         setSelectedStateFilter("brasil")
                                         setShowStateDropdown(false)
-                                        setCitySearchText("")
-                                        onSelectCity("brasil")
-                                        onClose()
+                                        setVisitorSearchQuery("")
+                                        handleSelectCitySlug("brasil")
                                     }}
                                     className="w-full text-left px-4 py-3 flex items-center gap-3 text-sm font-medium text-brand-dark dark:text-dark-heading hover:bg-brand-gray/10 dark:hover:bg-dark-border/20"
                                 >
@@ -184,9 +231,8 @@ export const ExplorarCityModal = memo(function ExplorarCityModal({
                                         onClick={() => {
                                             setSelectedStateFilter(uf)
                                             setShowStateDropdown(false)
-                                            setCitySearchText("")
-                                            onSelectCity(`estado-${uf}`)
-                                            onClose()
+                                            setVisitorSearchQuery("")
+                                            handleSelectCitySlug(`estado-${uf}`)
                                         }}
                                         className="w-full text-left px-4 py-3 flex items-center justify-between text-sm font-medium text-brand-dark dark:text-dark-heading hover:bg-brand-gray/10 dark:hover:bg-dark-border/20"
                                     >
@@ -202,69 +248,85 @@ export const ExplorarCityModal = memo(function ExplorarCityModal({
                     </div>
 
                     {/* City search - filters by selected state */}
-                    <div className="relative">
+                    <div className="relative pt-2">
                         <Input
-                            placeholder={selectedStateFilter === "brasil" ? "Buscar por cidade... (ex: São Paulo, Bauru)" : `Buscar cidade em ${ESTADO_MAP[selectedStateFilter] || selectedStateFilter.toUpperCase()}...`}
-                            value={citySearchText}
-                            onChange={(e) => setCitySearchText(e.target.value)}
+                            placeholder={selectedStateFilter === "brasil" ? "Buscar cidade... (ex: São Paulo, Bauru)" : `Buscar cidade em ${ESTADO_MAP[selectedStateFilter] || selectedStateFilter.toUpperCase()}...`}
+                            value={visitorSearchQuery}
+                            onChange={(e) => setVisitorSearchQuery(e.target.value)}
                             className="h-[42px] w-full"
                             variant="full-rounded"
                             prefix={<SearchIcon size={18} className="text-brand-inactive-text shrink-0" />}
                         />
-                        {filteredCitiesSuggestions.length > 0 && (
+                        {filteredCities.length > 0 && (
                             <div className="flex flex-col gap-1 border-t pt-2">
-                                {filteredCitiesSuggestions.map((slug) => (
+                                {filteredCities.map((slug) => (
                                     <button
                                         key={slug}
-                                        onClick={() => {
-                                            onSelectCity(slug)
-                                            onClose()
-                                        }}
+                                        onClick={() => handleSelectCitySlug(slug)}
                                         className="w-full text-left px-4 py-3 flex items-center justify-between text-sm font-medium text-brand-dark dark:text-dark-heading"
                                     >
-                                        <span>{formatCitySlug(slug)}</span>
+                                        <span>{formatCitySlugForDisplay(slug)}</span>
                                         {selectedCitySlug === slug && <Check className="w-4 h-4 text-brand-green" />}
                                     </button>
                                 ))}
                             </div>
                         )}
-                        {citySearchText.trim().length >= 2 && filteredCitiesSuggestions.length === 0 && citiesData.length > 0 && (
+                        {visitorSearchQuery.trim().length >= 2 && filteredCities.length === 0 && citiesList.length > 0 && (
                             <p className="text-center text-xs text-brand-inactive-text py-3">
                                 Nenhuma cidade encontrada{selectedStateFilter !== "brasil" ? ` em ${ESTADO_MAP[selectedStateFilter]}` : ""}
                             </p>
                         )}
                     </div>
-
-                    <Button
-                        onClick={() => {
-                            onRequestLocation()
-                            onClose()
-                        }}
-                        variant="outline"
-                        className="w-full"
-                    >
-                        <MapPin className="w-4 h-4" />
-                        <span>Usar minha localização</span>
-                    </Button>
-
-                    {!isLoggedIn && (
-                        <div className="text-center mt-8 pt-5 border-t border-brand-border dark:border-dark-border">
-                            <p className="text-xs text-brand-inactive-text dark:text-dark-body">
-                                Já tem uma conta cadastrada com endereço salvo?
-                            </p>
-                            <Button
-                                onClick={() => {
-                                    onClose()
-                                    onLoginClick()
-                                }}
-                                variant="link"
-                                className="text-sm mt-1 inline-block"
-                            >
-                                Entrar na minha conta
-                            </Button>
-                        </div>
-                    )}
                 </div>
+
+                <Button
+                    onClick={requestLocation}
+                    disabled={isIpLoading || isLocationLoading}
+                    variant="outline"
+                    className="w-full mt-4"
+                >
+                    <MapPin className="w-4 h-4" />
+                    <span>{isLocationLoading ? "Localizando..." : "Usar minha localização"}</span>
+                </Button>
+
+                {locationError && (
+                    <InfoCard className="mt-2" message={locationError} color="red"></InfoCard>
+                )}
+
+                {/* Account / saved addresses footer */}
+                {isLoggedIn ? (
+                    <div className="text-center mt-6 pt-4 border-t border-brand-border dark:border-dark-border">
+                        <p className="text-xs text-brand-inactive-text dark:text-dark-body">
+                            Para cálculo de frete e entrega, use seus endereços salvos ou informe um CEP no produto.
+                        </p>
+                        <Button
+                            onClick={() => {
+                                onClose()
+                                onLoginClick() // This should navigate to /perfil?tab=enderecos
+                            }}
+                            variant="link"
+                            className="text-sm mt-1 inline-block"
+                        >
+                            Gerenciar meus endereços
+                        </Button>
+                    </div>
+                ) : (
+                    <div className="text-center mt-8 pt-5 border-t border-brand-border dark:border-dark-border">
+                        <p className="text-xs text-brand-inactive-text dark:text-dark-body">
+                            Já tem uma conta cadastrada com endereço salvo?
+                        </p>
+                        <Button
+                            onClick={() => {
+                                onClose()
+                                onLoginClick()
+                            }}
+                            variant="link"
+                            className="text-sm mt-1 inline-block"
+                        >
+                            Entrar na minha conta
+                        </Button>
+                    </div>
+                )}
             </div>
         </DefaultModal>
     )

@@ -96,6 +96,7 @@ interface ExplorarPageClientProps {
     initialResults?: any[]
     initialMoreDistantSellers?: any[]
     initialMoreDistantItems?: any[]
+    initialNationalFallbackItems?: any[]
     initialSearchIntent?: ParsedSearchIntent | null
     initialProximityRings?: ProximityRingsResult<any> | null
     initialCategories?: {
@@ -122,6 +123,7 @@ export function ExplorarPageClient({
     initialResults = [],
     initialMoreDistantSellers = [],
     initialMoreDistantItems = [],
+    initialNationalFallbackItems = [],
     initialSearchIntent = null,
     initialProximityRings = null,
     initialCategories,
@@ -1327,6 +1329,24 @@ export function ExplorarPageClient({
         document.title = `${pageTitle} | Dudit`
     }, [pageTitle])
 
+    const normalizedNationalFallback = useMemo(() => {
+        if (!initialNationalFallbackItems || initialNationalFallbackItems.length === 0) return []
+        const normalized = normalizeMarketplaceItems(initialNationalFallbackItems)
+        const shippingOnly = normalized.filter((item) => matchesShippingFilter(item))
+        if (selectedCategories.length > 0) {
+            const byCategory = shippingOnly.filter((item) => matchesSelectedCategory(item))
+            if (byCategory.length > 0) return byCategory.slice(0, 12)
+        }
+        return shippingOnly.slice(0, 12)
+    }, [initialNationalFallbackItems, normalizeMarketplaceItems, selectedCategories, matchesSelectedCategory])
+
+    const showNationalFallback =
+        !query &&
+        Boolean(selectedCitySlug && selectedCitySlug !== "brasil") &&
+        currentType !== "servicos" &&
+        currentType !== "vitrines" &&
+        normalizedNationalFallback.length > 0
+
     const seeAllLocationHref = selectedCitySlug ? `/explorar/${selectedCitySlug}` : "/explorar/brasil"
     const seeAllLocationLabel = !selectedCitySlug || selectedCitySlug === "brasil"
         ? "Ver tudo no Brasil"
@@ -2031,33 +2051,64 @@ export function ExplorarPageClient({
                                     />
                                 </div>
                             ) : !hasAnyRawResults && !isCategoryMode ? (
-                                <div className="flex justify-center">
-                                    <IconPlaceholder
-                                        placeholderType="image"
-                                        imageSrc="/images/mascots/NaoEncontrado.png"
-                                        imageAlt="Não temos nada assim ainda!"
-                                        title="Não temos nada assim ainda!"
-                                        subtitle={emptySubtitle}
-                                        buttons={[
-                                            {
-                                                text: "Eu vendo",
-                                                action: () => {
-                                                    router.push(userProfile ? "/erp/inicio" : "/auth/login?mode=partner")
+                                <div className="space-y-10">
+                                    <div className="flex justify-center">
+                                        <IconPlaceholder
+                                            placeholderType="image"
+                                            imageSrc="/images/mascots/NaoEncontrado.png"
+                                            imageAlt="Não temos nada assim ainda!"
+                                            title="Não temos nada assim ainda!"
+                                            subtitle={emptySubtitle}
+                                            buttons={[
+                                                {
+                                                    text: "Eu vendo",
+                                                    action: () => {
+                                                        router.push(userProfile ? "/erp/inicio" : "/auth/login?mode=partner")
+                                                    },
+                                                    variant: "default"
                                                 },
-                                                variant: "default"
-                                            },
-                                            {
-                                                text: seeAllLocationLabel,
-                                                action: seeAllLocationHref,
-                                                variant: "outline"
-                                            },
-                                            {
-                                                text: "Estou procurando isso",
-                                                action: handleOpenDemandModal,
-                                                variant: "outline"
-                                            }
-                                        ]}
-                                    />
+                                                {
+                                                    text: seeAllLocationLabel,
+                                                    action: seeAllLocationHref,
+                                                    variant: "outline"
+                                                },
+                                                {
+                                                    text: "Estou procurando isso",
+                                                    action: handleOpenDemandModal,
+                                                    variant: "outline"
+                                                }
+                                            ]}
+                                        />
+                                    </div>
+
+                                    {showNationalFallback && (
+                                        <section className="pt-8 border-t border-gray-100 dark:border-dark-border">
+                                            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+                                                <div>
+                                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-green/10 text-brand-green mb-2">
+                                                        Envio Nacional
+                                                    </span>
+                                                    <h2 className="text-lg sm:text-xl font-bold text-brand-dark dark:text-dark-heading">
+                                                        Disponíveis com envio para todo o Brasil
+                                                    </h2>
+                                                    <p className="text-sm text-brand-inactive-text dark:text-dark-body mt-0.5">
+                                                        Enquanto novas lojas chegam na sua cidade, você já pode comprar destes vendedores com entrega no seu endereço.
+                                                    </p>
+                                                </div>
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => handleSelectCity("brasil")}
+                                                    className="shrink-0"
+                                                >
+                                                    Ver tudo no Brasil
+                                                </Button>
+                                            </div>
+                                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                                                {normalizedNationalFallback.map((item) => renderDistantItem(item))}
+                                            </div>
+                                        </section>
+                                    )}
                                 </div>
                             ) : isLandingPage ? (
                                 <div className="space-y-12">
@@ -2299,7 +2350,7 @@ export function ExplorarPageClient({
                 formatCitySlug={formatCitySlug}
                 onSelectCity={handleSelectCity}
                 onRequestLocation={requestLocation}
-                onLoginClick={() => router.push("/auth/login")}
+                onLoginClick={() => router.push(userProfile ? "/perfil?tab=enderecos" : "/auth/login")}
                 isLoggedIn={Boolean(userProfile)}
                 onAccentsResolved={handleCityAccentsResolved}
             />

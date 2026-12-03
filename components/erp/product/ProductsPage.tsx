@@ -46,6 +46,7 @@ import DropdownItem from "@/components/reusable/DropdownItem"
 import AlertModal from "../../reusable/AlertModal"
 import AddProductPage from "./AddProductPage"
 import { ImportXmlModal } from "@/components/erp/import-xml-modal"
+import { ImportMenuModal } from "./ImportMenuModal"
 
 import { BulkEditActionsModal, BulkActionPayload } from "@/components/reusable/BulkEditActionsModal"
 import Pagination from "@/components/reusable/Pagination"
@@ -354,7 +355,7 @@ export default function ProductsPage({
         bulkDelete: false,
         bulkInactive: false
     })
-    const [modals, setModals] = useState({ filter: false, import: false })
+    const [modals, setModals] = useState({ filter: false, import: false, importMenu: false })
     const [showReplenishment, setShowReplenishment] = useState(false)
     const { exportData, isExporting, columnSelectionModal, closeColumnSelectionModal, handleColumnConfirm, selectionModal, closeSelectionModal, handleExportSelected, handleExportAll } = useErpExport(planSlug)
     const [bulkEditModal, setBulkEditModal] = useState({ isOpen: false })
@@ -1166,6 +1167,9 @@ export default function ProductsPage({
                                             <DropdownItem onClick={() => router.push("/erp/produtos/importar")}>
                                                 <UploadSheetIcon size={18} /> Importar Planilha
                                             </DropdownItem>
+                                            <DropdownItem onClick={() => setModals((p) => ({ ...p, importMenu: true }))}>
+                                                <StarIcon size={18} /> Importar Cardápio (IA)
+                                            </DropdownItem>
                                             <DropdownItem onClick={handleExport} disabled={isExporting}>
                                                 <ExportFileIcon size={18} /> {isExporting ? "Exportando..." : "Exportar"}
                                             </DropdownItem>
@@ -1463,6 +1467,15 @@ export default function ProductsPage({
                 partnerId={partnerId}
                 storeId={selectedStore?.id || ""}
                 onImportSuccess={() => { }}
+            />
+            <ImportMenuModal
+                isOpen={modals.importMenu}
+                onClose={() => setModals((p) => ({ ...p, importMenu: false }))}
+                partnerId={partnerId}
+                storeId={selectedStore?.id || ""}
+                onImportSuccess={() => {
+                    router.refresh()
+                }}
             />
             {sharingProduct && (
                 <ShareModal

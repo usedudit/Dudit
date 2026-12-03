@@ -1171,9 +1171,16 @@ export function ServiceDetailsPageClient({
         const cleanPhone = partner.phone ? String(partner.phone).replace(/\D/g, "") : ""
         const formattedPhone = cleanPhone.startsWith("55") ? cleanPhone : cleanPhone.length >= 10 ? `55${cleanPhone}` : cleanPhone
         if (!formattedPhone) return null
-        const whatsappMsg = encodeURIComponent(`Olá! Vi o serviço "${service.name}" na Dudit e gostaria de agendar um horário.`)
+        const details: string[] = []
+        if (selectedDate) details.push(`dia ${selectedDate}`)
+        if (selectedTime) details.push(`às ${selectedTime}`)
+        if (selectedStaff?.name) details.push(`com ${selectedStaff.name}`)
+        const detailSuffix = details.length > 0 ? ` (${details.join(" ")})` : ""
+        const whatsappMsg = encodeURIComponent(`Olá! Vi o serviço "${service.name}" na Dudit e gostaria de agendar um horário${detailSuffix}.`)
         return `https://wa.me/${formattedPhone}?text=${whatsappMsg}`
-    }, [partner.phone, service.name])
+    }, [partner.phone, service.name, selectedDate, selectedTime, selectedStaff?.name])
+
+    const isGuestWhatsAppBooking = !userId && bookingOpen && Boolean(appointmentsWhatsAppUrl)
 
     // ─── Booking Panel ────────────────────────────────────────────────────────
 
@@ -1623,6 +1630,25 @@ export function ServiceDetailsPageClient({
                                 color="orange"
                             />
                         )}
+                    </div>
+                ) : isGuestWhatsAppBooking && appointmentsWhatsAppUrl ? (
+                    <div className="hidden lg:block space-y-2 mb-4">
+                        <a
+                            href={appointmentsWhatsAppUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full h-[46px] flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold rounded-lg transition-colors text-sm"
+                        >
+                            <WhatsappIcon size={20} className="fill-white" />
+                            Agendar pelo WhatsApp
+                        </a>
+                        <Button
+                            variant="outline"
+                            onClick={handleBookNowCheckout}
+                            className="w-full h-[46px]"
+                        >
+                            Entrar para agendar na Dudit
+                        </Button>
                     </div>
                 ) : (
                     <div className="hidden lg:block space-y-2 mb-4">
@@ -2569,6 +2595,25 @@ export function ServiceDetailsPageClient({
                                     </span>
                                 )}
                             </div>
+                        ) : isGuestWhatsAppBooking && appointmentsWhatsAppUrl ? (
+                            <>
+                                <Button
+                                    variant="outline"
+                                    className="rounded-full px-3 text-xs shrink-0"
+                                    onClick={handleBookNowCheckout}
+                                >
+                                    Entrar
+                                </Button>
+                                <a
+                                    href={appointmentsWhatsAppUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex-1 h-11 flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold rounded-full transition-colors text-xs sm:text-sm"
+                                >
+                                    <WhatsappIcon size={18} className="fill-white" />
+                                    Agendar no WhatsApp
+                                </a>
+                            </>
                         ) : (
                             <>
                                 <div className="flex-1 flex flex-col justify-center min-w-0">
