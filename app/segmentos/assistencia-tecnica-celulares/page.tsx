@@ -13,7 +13,7 @@ import {
 const softwareSchema = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: "Dudit para Assistência Técnica de Celulares e TI",
+    name: "Sistema para Assistência Técnica de Celulares — Dudit",
     operatingSystem: "Web, Android, iOS",
     applicationCategory: "BusinessApplication",
     offers: {
@@ -22,7 +22,7 @@ const softwareSchema = {
         highPrice: "49.90",
         priceCurrency: "BRL",
     },
-    description: "Ficha de entrada com fotos, ordens de serviço (OS), orçamentos pelo WhatsApp e controle de peças para assistências técnicas.",
+    description: "Sistema para assistência técnica de celulares e informática: ficha de entrada com fotos, ordens de serviço (OS), orçamento no WhatsApp e controle de peças.",
 }
 
 const breadcrumbLd = {
@@ -78,11 +78,11 @@ export default function AssistenciaTecnicaSegmentPage() {
             badge={{ text: "Assistências Técnicas e Celulares", icon: <WrenchIcon /> }}
             title={
                 <>
-                    Ordem de serviço com fotos{" "}
-                    <span className="text-brand-green">para sua assistência técnica</span>
+                    Sistema para assistência técnica{" "}
+                    <span className="text-brand-green">de celulares e informática</span>
                 </>
             }
-            description="Registre aparelhos com fotos na entrada, envie orçamentos pelo WhatsApp e controle peças com 0% de comissão."
+            description="Registre aparelhos com fotos na entrada, envie orçamentos pelo WhatsApp e controle estoque de peças e garantias no celular."
             heroMockup={
                 <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border rounded-xl p-6 sm:p-8 shadow-xl relative w-full max-w-[380px]">
                     <div className="bg-white dark:bg-dark-surface rounded-2xl p-6 border border-gray-100 dark:border-dark-border shadow-sm space-y-4">
@@ -133,11 +133,10 @@ export default function AssistenciaTecnicaSegmentPage() {
             features={{
                 subtitle: "RECURSOS PARA SUA BANCADA",
                 title: "Da entrada do aparelho à entrega com garantia",
-                lead: "Orçamentos e controle de peças entram no plano Grátis. A ordem de serviço com fotos entra a partir do plano Crescer.",
+                lead: "Da entrada do aparelho na bancada até a entrega com comprovante e garantia.",
                 items: [
                     {
                         label: "ENTRADA SEGURA COM FOTOS",
-                        planNote: "A partir do plano Crescer",
                         title: "Evite discussões sobre riscos ou peças faltando",
                         description:
                             "Tire fotos do aparelho na entrada da bancada. Registre marcas de uso, tela e carcaça com data e hora.",
@@ -162,7 +161,6 @@ export default function AssistenciaTecnicaSegmentPage() {
                     },
                     {
                         label: "APROVAÇÃO RÁPIDA",
-                        planNote: "Disponível no plano Grátis",
                         title: "Envie o orçamento pelo WhatsApp",
                         description:
                             "A Dudit gera um link com o diagnóstico, fotos e valores para o cliente aprovar direto pelo celular.",
@@ -177,7 +175,6 @@ export default function AssistenciaTecnicaSegmentPage() {
                     },
                     {
                         label: "ESTOQUE DE PEÇAS",
-                        planNote: "Disponível no plano Grátis",
                         title: "Baixa automática de telas e baterias",
                         description:
                             "Ao fechar a ordem de serviço, o estoque desconta as peças usadas e calcula o lucro daquele conserto.",

@@ -18,43 +18,37 @@ import { trackEvent, getAcquisitionContext } from '@/lib/analytics';
 const segments = [
   {
     title: "Lojas de Roupas e Comércio",
-    description: "Catálogo na bio, grade de cor e tamanho, etiquetas com código de barras e integração com Tiny e Bling.",
-    planNote: "Vitrine no Grátis · Grade e Tiny/Bling a partir do Crescer · Correios no Escalar",
+    description: "Catálogo na bio, controle de cores e tamanhos, etiquetas com código de barras e caixa no celular.",
     type: "fashion",
     href: "/segmentos/lojas-de-roupas-e-calcados"
   },
   {
     title: "Salões de Beleza e Barbearias",
     description: "Agenda online 24h para o cliente marcar horário, venda de produtos no caixa e controle de equipe.",
-    planNote: "Agenda no Grátis · Equipe a partir do Crescer · Comissões e lembretes no Escalar",
     type: "beauty",
     href: "/segmentos/saloes-e-barbearias"
   },
   {
     title: "Oficinas Mecânicas e Auto Centers",
     description: "Orçamentos com aprovação no WhatsApp, ordem de serviço (OS) com fotos e controle de peças no estoque.",
-    planNote: "Orçamentos e peças no Grátis · Ordem de serviço a partir do Crescer",
     type: "technical",
     href: "/segmentos/oficinas-e-tecnicos"
   },
   {
     title: "Assistência Técnica e Celulares",
     description: "Ficha de entrada com fotos do aparelho, orçamento pelo WhatsApp, baixa de peças e histórico de garantia.",
-    planNote: "Orçamentos e peças no Grátis · Ordem de serviço com fotos a partir do Crescer",
     type: "assistance",
     href: "/segmentos/assistencia-tecnica-celulares"
   },
   {
     title: "Confeitarias, Docerias e Marmitas",
     description: "Cardápio digital na bio com sabores, tamanhos e adicionais, e pedidos organizados no WhatsApp.",
-    planNote: "Cardápio no Grátis · Adicionais, pagamento online e entregas locais a partir do Crescer",
     type: "confectionery",
     href: "/segmentos/confeitarias-e-alimentacao"
   },
   {
     title: "Autônomos e Prestadores de Serviços",
     description: "Vitrine de serviços, orçamentos em PDF enviados pelo WhatsApp e agenda de atendimentos no celular.",
-    planNote: "Vitrine, orçamentos e agenda no Grátis · Pagamento online e OS a partir do Crescer",
     type: "freelance",
     href: "/segmentos/autonomos-e-prestadores-de-servicos"
   }
@@ -257,7 +251,7 @@ const SegmentsGrid = () => (
         title="Feita para diferentes tipos de negócios"
       />
       <p className="text-brand-inactive-text max-w-2xl mb-16 text-lg -mt-8">
-        Comece pela vitrine no plano Grátis. Quando precisar de grade de estoque, ordem de serviço ou entregas locais, ative o plano pago.
+        Escolha seu ramo de negócio e veja como a Dudit ajuda a vender mais e organizar sua rotina no celular.
       </p>
 
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -277,9 +271,6 @@ const SegmentsGrid = () => (
               <SegmentMockup type={segment.type} />
             </div>
             <div className="flex flex-col flex-1">
-              <span className="text-[11px] font-semibold text-brand-green mb-1.5">
-                {segment.planNote}
-              </span>
               <Link
                 href={segment.href}
                 onClick={() => trackEvent("cta_clicked", { source: "segmentos_card", target: "segment", segment: segment.type, ...getAcquisitionContext() })}
@@ -302,7 +293,7 @@ export default function SegmentsPage() {
   const router = useRouter();
 
   const onNavigate = (page: string) => {
-    if (page === 'home') router.push('/institucional/inicio');
+    if (page === 'home') router.push('/institucional/vender');
     else if (page === 'segments') router.push('/institucional/segmentos');
     else if (page === 'pricing') router.push('/institucional/planos');
     else if (page === 'terms') router.push('/institucional/termos');

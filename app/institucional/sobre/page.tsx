@@ -85,7 +85,7 @@ const PorQueExiste = ({ onNavigate }: { onNavigate: (page: string) => void }) =>
                                 <div className="w-8 h-8 rounded-full bg-green-100 dark:bg-green-900/40 flex items-center justify-center text-green-700 dark:text-green-300 font-bold text-xs shrink-0 mt-0.5">1</div>
                                 <div>
                                     <div className="text-sm text-brand-dark dark:text-dark-heading font-bold mb-1">Para quem vende</div>
-                                    <div className="text-xs text-brand-inactive-text leading-relaxed">Vitrine online com 0% de comissão, entrega local no plano Crescer, envio pelos Correios no Escalar, além de caixa, estoque, agenda e ordem de serviço.</div>
+                                    <div className="text-xs text-brand-inactive-text leading-relaxed">Vitrine online com 0% de comissão, entregas na cidade ou para todo o Brasil, além de caixa, estoque, agenda e ordem de serviço.</div>
                                 </div>
                             </div>
                             <div className="flex items-start gap-3.5 bg-white dark:bg-dark-surface p-4 rounded-xl border border-gray-100 dark:border-dark-border shadow-xs">
@@ -217,7 +217,7 @@ const SemComplicacao = () => {
                             A Dudit não precisa substituir tudo que você já usa.
                         </h2>
                         <p className="text-brand-inactive-text text-base md:text-lg mb-8 max-w-md leading-relaxed">
-                            Continue usando o Instagram para postar fotos e o WhatsApp para atender. Quem já usa Tiny ou Bling também pode integrar sem trocar de sistema.
+                            Continue usando o Instagram para postar fotos e o WhatsApp para atender. Você começa pela vitrine e organiza o resto no seu ritmo.
                         </p>
                     </div>
 

@@ -2256,7 +2256,7 @@ export function ProductDetailsPageClient({
                                 {/* Profile Header */}
                                 <div className="px-4 pt-0 relative flex flex-col">
                                     {/* Avatar Container overlapping the banner */}
-                                    <div className="w-14 h-14 rounded-full border-2 border-white overflow-hidden bg-white -mt-7 z-10 self-start shadow-xs">
+                                    <div className="w-14 h-14 rounded-full border-2 border-white dark:border-dark-border overflow-hidden bg-white -mt-7 z-10 self-start shadow-xs">
                                         <UserProfileImage
                                             fullName={partner.store_name}
                                             imageUrl={sellerAvatarImage}

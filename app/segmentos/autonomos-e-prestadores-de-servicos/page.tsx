@@ -13,7 +13,7 @@ import {
 const softwareSchema = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: "Dudit para Autônomos e Prestadores de Serviços",
+    name: "Sistema para Autônomos e Prestadores de Serviços — Dudit",
     operatingSystem: "Web, Android, iOS",
     applicationCategory: "BusinessApplication",
     offers: {
@@ -22,7 +22,7 @@ const softwareSchema = {
         highPrice: "49.90",
         priceCurrency: "BRL",
     },
-    description: "Vitrine de serviços, orçamentos em PDF, agenda online e controle de clientes para autônomos e prestadores de serviços.",
+    description: "Sistema para autônomos e prestadores de serviços: vitrine online, orçamentos em PDF pelo WhatsApp, agenda e controle de clientes no celular.",
 }
 
 const breadcrumbLd = {
@@ -49,7 +49,7 @@ const faqs = [
     },
     {
         question: "Como recebo pelo serviço prestado?",
-        answer: "Você pode combinar o pagamento direto com o cliente (Pix, dinheiro ou cartão) ou usar o checkout online com Mercado Pago, disponível no plano Crescer.",
+        answer: "Você pode combinar o pagamento direto com o cliente (Pix, dinheiro ou cartão) ou usar o pagamento online integrado.",
     },
     {
         question: "Preciso pagar para começar?",
@@ -82,11 +82,11 @@ export default function AutonomosEPrestadoresSegmentPage() {
             badge={{ text: "Autônomos e Prestadores de Serviços", icon: <BriefcaseIcon /> }}
             title={
                 <>
-                    Orçamentos e agenda online{" "}
-                    <span className="text-brand-green">com 0% de comissão.</span>
+                    Sistema para autônomos e serviços{" "}
+                    <span className="text-brand-green">organizado no celular</span>
                 </>
             }
-            description="Monte sua vitrine de serviços, envie orçamentos em PDF pelo WhatsApp e organize seus horários no celular."
+            description="Monte sua vitrine de serviços, envie orçamentos em PDF pelo WhatsApp e organize sua agenda e seus clientes em um só lugar."
             heroMockup={
                 <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border rounded-xl p-6 sm:p-8 shadow-xl relative w-full max-w-[380px]">
                     <div className="bg-white dark:bg-dark-surface rounded-2xl p-6 border border-gray-100 dark:border-dark-border shadow-sm space-y-4">
@@ -134,11 +134,10 @@ export default function AutonomosEPrestadoresSegmentPage() {
             features={{
                 subtitle: "RECURSOS PARA QUEM PRESTA SERVIÇOS",
                 title: "Da proposta ao atendimento no mesmo lugar",
-                lead: "Vitrine, orçamentos em PDF e agenda entram no plano Grátis. Pagamento online e ordem de serviço (OS) entram a partir do Crescer.",
+                lead: "Mostre seu trabalho, envie propostas claras pelo WhatsApp e acompanhe cada atendimento no celular.",
                 items: [
                     {
                         label: "VITRINE DE SERVIÇOS",
-                        planNote: "Disponível no plano Grátis",
                         title: "Seu trabalho apresentado do jeito certo",
                         description:
                             "Cadastre serviços, fotos e preços. Coloque o link na bio do Instagram e no WhatsApp.",
@@ -168,7 +167,6 @@ export default function AutonomosEPrestadoresSegmentPage() {
                     },
                     {
                         label: "ORÇAMENTOS",
-                        planNote: "Disponível no plano Grátis",
                         title: "Proposta profissional em PDF",
                         description:
                             "Monte o orçamento com itens, fotos e condições, gere o PDF e envie pelo WhatsApp para aprovação.",
@@ -194,7 +192,6 @@ export default function AutonomosEPrestadoresSegmentPage() {
                     },
                     {
                         label: "AGENDA E CLIENTES",
-                        planNote: "Agenda no Grátis · OS no Crescer",
                         title: "Horários e histórico organizados",
                         description:
                             "Os agendamentos entram direto na sua agenda e o histórico do cliente fica salvo no celular.",

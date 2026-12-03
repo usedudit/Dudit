@@ -237,7 +237,7 @@ const PricingCards = () => {
                ))}
             </div>
             <p className="text-xs text-brand-inactive-text text-center mt-8 max-w-2xl mx-auto leading-relaxed">
-               0% de comissão da Dudit em todos os planos. Caso você ative o checkout online via Mercado Pago, aplicam-se apenas as taxas do próprio meio de pagamento.
+               0% de comissão da Dudit em todos os planos. Cancele quando quiser sem multas ou contratos.
             </p>
          </div>
       </section>

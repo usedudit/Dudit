@@ -170,11 +170,6 @@ export default function SegmentLanding({
                                     </div>
                                     <div className="pt-5">
                                         <span className="text-xs font-bold text-brand-green block mb-1">{feature.label}</span>
-                                        {feature.planNote && (
-                                            <span className="text-[11px] font-semibold text-brand-inactive-text block mb-1">
-                                                {feature.planNote}
-                                            </span>
-                                        )}
                                         <h3 className="text-lg font-bold text-brand-dark dark:text-dark-heading mb-1">{feature.title}</h3>
                                         <p className="text-brand-inactive-text text-sm leading-relaxed">{feature.description}</p>
                                     </div>
@@ -200,7 +195,7 @@ export default function SegmentLanding({
                                     className={`py-8 px-8 ${idx < benefits.items.length - 1 ? 'md:border-r md:border-dashed md:border-brand-border dark:border-dark-border' : ''} ${idx < benefits.items.length - 1 ? 'border-b md:border-b-0 border-brand-border dark:border-dark-border' : ''}`}
                                 >
                                     <div className="flex items-center gap-3 mb-4">
-                                        <div className="w-10 h-10 bg-brand-dark rounded-full flex items-center justify-center shrink-0">
+                                        <div className="w-10 h-10 bg-brand-dark dark:bg-dark-border/50 rounded-full flex items-center justify-center shrink-0">
                                             {item.icon}
                                         </div>
                                         <h3 className="text-lg font-bold text-brand-dark dark:text-dark-heading">{item.title}</h3>

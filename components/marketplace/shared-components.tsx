@@ -987,12 +987,18 @@ export const HorizontalCarousel = ({
     const scrollContainerRef = useRef<HTMLDivElement>(null)
     const [showLeftArrow, setShowLeftArrow] = useState(false)
     const [showRightArrow, setShowRightArrow] = useState(false)
+    const [showLeftShadow, setShowLeftShadow] = useState(false)
+    const [showRightShadow, setShowRightShadow] = useState(false)
 
     const checkScroll = () => {
         const el = scrollContainerRef.current
         if (el) {
-            setShowLeftArrow(el.scrollLeft > 2)
-            setShowRightArrow(el.scrollLeft + el.clientWidth < el.scrollWidth - 5)
+            const hasLeftScroll = el.scrollLeft > 2
+            const hasRightScroll = el.scrollLeft + el.clientWidth < el.scrollWidth - 5
+            setShowLeftArrow(hasLeftScroll)
+            setShowRightArrow(hasRightScroll)
+            setShowLeftShadow(hasLeftScroll)
+            setShowRightShadow(hasRightScroll)
         }
     }
 
@@ -1092,35 +1098,59 @@ export const HorizontalCarousel = ({
                 }
             />
 
-            <div
-                ref={scrollContainerRef}
-                className="flex gap-4 overflow-x-auto scrollbar-none snap-x snap-mandatory scroll-smooth pb-3 px-1"
-                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
-            >
-                {banner && (
-                    <div className="snap-start shrink-0 w-[170px] h-auto">
-                        <a
-                            href={banner.link || '#'}
-                            className={`flex flex-col items-center justify-center text-center p-4 rounded-[16px] w-full h-full min-h-[250px] bg-gradient-to-br ${banner.gradient} text-white hover:scale-[1.02] transition-all duration-300 shadow-md`}
-                        >
-                            {banner.imageUrl ? (
-                                <img src={banner.imageUrl} alt={banner.title} className="w-full h-full object-cover rounded-[16px]" />
-                            ) : (
-                                <div className="flex flex-col items-center gap-3">
-                                    <span className="font-extrabold text-xl leading-tight whitespace-pre-line">{banner.title}</span>
-                                    {banner.subtitle && (
-                                        <span className="text-xs font-medium opacity-90">{banner.subtitle}</span>
-                                    )}
-                                </div>
-                            )}
-                        </a>
-                    </div>
+            <div className="relative">
+                <div
+                    ref={scrollContainerRef}
+                    className="flex gap-4 overflow-x-auto scrollbar-none snap-x snap-mandatory scroll-smooth pb-3 px-1"
+                    style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
+                >
+                    {banner && (
+                        <div className="snap-start shrink-0 w-[170px] h-auto">
+                            <a
+                                href={banner.link || '#'}
+                                className={`flex flex-col items-center justify-center text-center p-4 rounded-[16px] w-full h-full min-h-[250px] bg-gradient-to-br ${banner.gradient} text-white hover:scale-[1.02] transition-all duration-300 shadow-md`}
+                            >
+                                {banner.imageUrl ? (
+                                    <img src={banner.imageUrl} alt={banner.title} className="w-full h-full object-cover rounded-[16px]" />
+                                ) : (
+                                    <div className="flex flex-col items-center gap-3">
+                                        <span className="font-extrabold text-xl leading-tight whitespace-pre-line">{banner.title}</span>
+                                        {banner.subtitle && (
+                                            <span className="text-xs font-medium opacity-90">{banner.subtitle}</span>
+                                        )}
+                                    </div>
+                                )}
+                            </a>
+                        </div>
+                    )}
+                    {items.map((item, idx) => (
+                        <div key={idx} className={`snap-start shrink-0 ${itemWidthClass}`}>
+                            {renderItem(item)}
+                        </div>
+                    ))}
+                </div>
+
+                {/* Corner shadows - similar to ERP lists */}
+                {showLeftShadow && (
+                    <div
+                        className="absolute left-0 top-0 bottom-0 w-8 pointer-events-none"
+                        style={{
+                            boxShadow: 'inset 4px 0 10px -4px rgba(0,0,0,0.05)',
+                            zIndex: 10,
+                        }}
+                        aria-hidden="true"
+                    />
                 )}
-                {items.map((item, idx) => (
-                    <div key={idx} className={`snap-start shrink-0 ${itemWidthClass}`}>
-                        {renderItem(item)}
-                    </div>
-                ))}
+                {showRightShadow && (
+                    <div
+                        className="absolute right-0 top-0 bottom-0 w-8 pointer-events-none"
+                        style={{
+                            boxShadow: 'inset -4px 0 10px -4px rgba(0,0,0,0.05)',
+                            zIndex: 10,
+                        }}
+                        aria-hidden="true"
+                    />
+                )}
             </div>
         </div>
     )

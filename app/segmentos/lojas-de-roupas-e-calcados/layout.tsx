@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
     title: {
-        absolute: "Vitrine e Grade para Lojas de Roupas e Calçados | Dudit",
+        absolute: "Sistema para Loja de Roupas e Calçados | Dudit",
     },
-    description: "Catálogo na bio, grade de cor e tamanho, etiquetas com código de barras e integração com Tiny e Bling. Venda na cidade e no Brasil com 0% de comissão.",
+    description: "Sistema para loja de roupas e calçados com vitrine online, grade de cor e tamanho, etiquetas com código de barras, caixa no celular e 0% de comissão.",
     openGraph: {
-        title: "Vitrine e Grade para Lojas de Roupas e Calçados | Dudit",
-        description: "Catálogo na bio, grade de cor e tamanho, etiquetas com código de barras e integração com Tiny e Bling.",
+        title: "Sistema para Loja de Roupas e Calçados | Dudit",
+        description: "Sistema para loja de roupas e calçados: catálogo na bio, grade de cor e tamanho, etiquetas e caixa no celular.",
         url: "https://dudit.com.br/segmentos/lojas-de-roupas-e-calcados",
         siteName: "Dudit",
         locale: "pt_BR",
@@ -15,8 +15,8 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: "summary_large_image",
-        title: "Vitrine e Grade para Lojas de Roupas e Calçados | Dudit",
-        description: "Catálogo na bio, grade de cor e tamanho e venda com 0% de comissão.",
+        title: "Sistema para Loja de Roupas e Calçados | Dudit",
+        description: "Sistema para loja de roupas com vitrine na bio, grade de tamanhos e caixa no celular.",
     },
     alternates: { canonical: "https://dudit.com.br/segmentos/lojas-de-roupas-e-calcados" },
 };

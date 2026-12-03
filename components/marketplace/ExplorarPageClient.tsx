@@ -13,7 +13,7 @@ import { useRouter, useSearchParams, usePathname, useParams } from "next/navigat
 import { CommunityVideosCarousel } from "./CommunityVideosCarousel"
 import { Check } from "lucide-react"
 import { applySellerDiversity, calcCategoryBrowseScore, rankMarketplaceItems } from "@/lib/marketplace/ranking"
-import { recordUserInterest } from "@/lib/marketplace/user-interests"
+import { getUserInterestSummary, recordUserInterest } from "@/lib/marketplace/user-interests"
 import { applyVendorUrgencyBadges } from "@/lib/marketplace/badges"
 import { searchMarketplace, type MarketplaceListCursor } from "@/app/actions/marketplace/search"
 import { useInfiniteList } from "@/hooks/use-infinite-list"
@@ -216,6 +216,7 @@ export function ExplorarPageClient({
     const [selectedSection, setSelectedSection] = useState<string | null>(() => {
         return initialSection || searchParams.get("section") || null
     })
+    const [recommendedTitle, setRecommendedTitle] = useState<string | null>(null)
     const [moreDistantSellers, setMoreDistantSellers] = useState<any[]>(initialMoreDistantSellers)
     const [moreDistantItems, setMoreDistantItems] = useState<any[]>(initialMoreDistantItems)
     const [searchIntent, setSearchIntent] = useState<ParsedSearchIntent | null>(initialSearchIntent)
@@ -645,6 +646,8 @@ export function ExplorarPageClient({
     >({
         queryKey: ["explore", query, fetchType, selectedCitySlug, selectedSection],
         initialPage: (() => {
+            if (selectedSection === "for-you") return undefined
+
             const match = ((fetchType === type && selectedCitySlug === cidade) ||
                 (isLandingPage && type === 'tudo' && selectedCitySlug === cidade)) &&
                 selectedSection === (searchParams.get("section") || null)
@@ -670,6 +673,35 @@ export function ExplorarPageClient({
             }
         })(),
         fetchFn: async ({ cursor }) => {
+            if (selectedSection === "for-you") {
+                const onlyType =
+                    fetchType === "servicos"
+                        ? "servicos"
+                        : fetchType === "produtos"
+                            ? "produtos"
+                            : undefined
+                const res = await fetch("/api/marketplace/recommendations", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        citySlug: selectedCitySlug || undefined,
+                        summary: getUserInterestSummary(),
+                        onlyType,
+                        limit: 60,
+                        allowFallback: true,
+                    }),
+                })
+                const data = res.ok ? await res.json().catch(() => ({ sections: [] })) : { sections: [] }
+                const sectionsList = Array.isArray(data?.sections) ? data.sections : []
+                const items = sectionsList.flatMap((sec: any) => Array.isArray(sec?.items) ? sec.items : [])
+                setRecommendedTitle(sectionsList[0]?.title || null)
+                setMoreDistantSellers([])
+                setMoreDistantItems([])
+                setSearchIntent(null)
+                setProximityRings(null)
+                return { items, nextCursor: null, hasMore: false }
+            }
+
             // Dev-mode strict-mode guard: skip second synchronous call
             if (fetchFnMountedRef.current) {
                 return { items: [], nextCursor: null, hasMore: false }
@@ -1268,6 +1300,9 @@ export function ExplorarPageClient({
             return `Resultados para "${query}"${hasLocalResults ? citySuffix : ""}`
         }
         if (selectedSection) {
+            if (selectedSection === "for-you") {
+                return recommendedTitle || (currentType === "servicos" ? "Serviços recomendados para você" : "Recomendados para você")
+            }
             if (selectedSection === "promos") return `Itens em promoção${citySuffix}`
             if (selectedSection === "best-rated") return `Melhor avaliados${citySuffix}`
             if (selectedSection === "best-sellers") return `Mais vendidos${citySuffix}`
@@ -1283,7 +1318,7 @@ export function ExplorarPageClient({
         if (currentType === "em-alta") return `Em alta${citySuffix}`
         if (currentType === "novos-anunciados") return `Novos anunciados${citySuffix}`
         return `Produtos e serviços${citySuffix}`
-    }, [query, currentType, selectedCategories, selectedCitySlug, selectedSection, resolveCategoryName, rawItems.length, type, cidade])
+    }, [query, currentType, selectedCategories, selectedCitySlug, selectedSection, recommendedTitle, resolveCategoryName, rawItems.length, type, cidade])
 
     useEffect(() => {
         document.title = `${pageTitle} | Dudit`
@@ -1849,8 +1884,8 @@ export function ExplorarPageClient({
                 <div className={`container mx-auto max-w-[1400px] flex-grow pb-28 lg:pb-12 px-4 lg:mt-8 ${
                     isEmptyListing ? 'mt-12' : ''
                 }`}>
-                    {/* CATEGORIAS EM CÍRCULOS (type-aware) - Hide when completely empty */}
-                    {!query && categoryCircles.length > 0 && !isLandingPage && !isCategoryMode && !isEmptyListing && (
+                    {/* CATEGORIAS EM CÍRCULOS (type-aware) - Hide when completely empty or in recommendations */}
+                    {!query && categoryCircles.length > 0 && !isLandingPage && !isCategoryMode && !isEmptyListing && selectedSection !== "for-you" && (
                         <div className="mb-6 lg:mb-8">
                             <h2 className="text-md lg:text-xl font-medium text-brand-dark dark:text-dark-heading mb-6">Categorias</h2>
                             <div className="flex gap-4 overflow-x-auto scrollbar-none snap-x snap-mandatory pb-2" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>

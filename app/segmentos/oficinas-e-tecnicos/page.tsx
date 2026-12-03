@@ -13,7 +13,7 @@ import {
 const softwareSchema = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: "Dudit para Oficinas Mecânicas e Auto Centers",
+    name: "Sistema para Oficina Mecânica e Auto Center — Dudit",
     operatingSystem: "Web, Android, iOS",
     applicationCategory: "BusinessApplication",
     offers: {
@@ -22,7 +22,7 @@ const softwareSchema = {
         highPrice: "49.90",
         priceCurrency: "BRL",
     },
-    description: "Ordens de serviço (OS), orçamentos com aprovação no WhatsApp, estoque de peças e comissões para oficinas mecânicas.",
+    description: "Sistema para oficina mecânica no celular: orçamentos pelo WhatsApp, ordens de serviço (OS) com fotos, estoque de peças e controle de caixa.",
 }
 
 const breadcrumbLd = {
@@ -74,11 +74,11 @@ export default function OficinasETecnicosSegmentPage() {
             badge={{ text: "Oficinas Mecânicas e Auto Centers", icon: <WrenchIcon /> }}
             title={
                 <>
-                    Ordem de serviço e orçamentos{" "}
-                    <span className="text-brand-green">sem papelada na oficina</span>
+                    Sistema para oficina mecânica{" "}
+                    <span className="text-brand-green">sem papelada no dia a dia</span>
                 </>
             }
-            description="Envie orçamentos para aprovação no WhatsApp, emita ordem de serviço (OS) no celular e controle peças com 0% de comissão."
+            description="Faça orçamentos pelo WhatsApp, abra ordens de serviço no celular e controle peças e caixa da sua oficina em um só lugar."
             heroMockup={
                 <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border rounded-xl p-6 sm:p-8 shadow-xl relative w-full max-w-[380px]">
                     <div className="bg-white dark:bg-dark-surface rounded-2xl p-6 border border-gray-100 dark:border-dark-border shadow-sm space-y-4">
@@ -117,11 +117,10 @@ export default function OficinasETecnicosSegmentPage() {
             features={{
                 subtitle: "RECURSOS PARA SUA OFICINA",
                 title: "Tudo que sua oficina precisa no dia a dia",
-                lead: "Orçamentos e controle de peças entram no plano Grátis. A ordem de serviço (OS) entra no Crescer, e comissões e fluxo de caixa no Escalar.",
+                lead: "Da chegada do carro até a entrega pronta, tudo organizado direto no celular.",
                 items: [
                     {
                         label: "ORÇAMENTOS",
-                        planNote: "Disponível no plano Grátis",
                         title: "Orçamentos com aprovação online",
                         description:
                             "Envie propostas pelo WhatsApp com fotos e valores. O cliente aprova pelo link sem instalar nada.",
@@ -149,7 +148,6 @@ export default function OficinasETecnicosSegmentPage() {
                     },
                     {
                         label: "ORDEM DE SERVIÇO",
-                        planNote: "A partir do plano Crescer",
                         title: "Ordens de serviço com status",
                         description:
                             "Acompanhe cada OS (aguardando peças, em andamento, concluída) com histórico do veículo e fotos.",
@@ -178,7 +176,6 @@ export default function OficinasETecnicosSegmentPage() {
                     },
                     {
                         label: "EQUIPE E CAIXA",
-                        planNote: "Comissões e fluxo no plano Escalar",
                         title: "Comissão de mecânicos e técnicos",
                         description:
                             "Calcule a comissão de cada profissional por serviço realizado, com fechamento integrado ao fluxo de caixa.",

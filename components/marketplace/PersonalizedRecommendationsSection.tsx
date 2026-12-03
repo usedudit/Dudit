@@ -10,15 +10,20 @@ import {
   type UserInterestSummary,
 } from "@/lib/marketplace/user-interests"
 
-const RECS_CACHE_KEY = "dudit_recs_cache_v1"
+const RECS_CACHE_KEY = "dudit_recs_cache_v2"
 const RECS_CACHE_TTL_MS = 2 * 60 * 1000 // 2 minutes
 
 interface RecommendationSection {
   id: string
   title: string
-  subtitle: string
+  subtitle?: string
   items: any[]
   seeMoreLink?: string
+}
+
+export interface PersonalizedLoadedPayload {
+  hasProductsSection: boolean
+  itemKeys: string[]
 }
 
 interface PersonalizedRecommendationsSectionProps {
@@ -26,7 +31,23 @@ interface PersonalizedRecommendationsSectionProps {
   userCoords?: { lat: number; lng: number } | null
   locationContext?: LocationContext | null
   isLoggedIn?: boolean
-  onLoaded?: (hasProductsSection: boolean) => void
+  onLoaded?: (payload: PersonalizedLoadedPayload) => void
+}
+
+function buildLoadedPayload(sections: RecommendationSection[]): PersonalizedLoadedPayload {
+  const keys = new Set<string>()
+  let hasProductsSection = false
+  for (const sec of sections) {
+    if (sec.id === "rec-products" && sec.items?.length > 0) {
+      hasProductsSection = true
+    }
+    for (const item of sec.items || []) {
+      if (item?.id != null) {
+        keys.add(`${item.itemType || "produto"}-${item.id}`)
+      }
+    }
+  }
+  return { hasProductsSection, itemKeys: Array.from(keys) }
 }
 
 function buildCacheFingerprint(
@@ -38,7 +59,7 @@ function buildCacheFingerprint(
   const servCats = summary.topServiceCategories.map((c) => c.id).join(",")
   const topKw = summary.topKeywords[0]?.term || ""
   const partners = summary.topPartnerIds.slice(0, 3).join(",")
-  return `${citySlug || "brasil"}|${isLoggedIn ? 1 : 0}|${prodCats}|${servCats}|${topKw}|${partners}|${summary.hasPlanInterest ? 1 : 0}`
+  return `${citySlug || "brasil"}|${isLoggedIn ? 1 : 0}|${prodCats}|${servCats}|${topKw}|${partners}`
 }
 
 function readCachedRecommendations(cacheKey: string): RecommendationSection[] | null {
@@ -99,7 +120,7 @@ export function PersonalizedRecommendationsSection({
     const summary = getUserInterestSummary()
     if (!summary.hasSignals && !isLoggedIn) {
       setRawSections([])
-      onLoadedRef.current?.(false)
+      onLoadedRef.current?.({ hasProductsSection: false, itemKeys: [] })
       return
     }
 
@@ -107,7 +128,7 @@ export function PersonalizedRecommendationsSection({
     const cached = readCachedRecommendations(cacheKey)
     if (cached) {
       setRawSections(cached)
-      onLoadedRef.current?.(cached.some((s) => s.id === "rec-products" && s.items?.length > 0))
+      onLoadedRef.current?.(buildLoadedPayload(cached))
       return
     }
 
@@ -129,9 +150,7 @@ export function PersonalizedRecommendationsSection({
           : []
         writeCachedRecommendations(cacheKey, nextSections)
         setRawSections(nextSections)
-        onLoadedRef.current?.(
-          nextSections.some((s) => s.id === "rec-products" && s.items?.length > 0),
-        )
+        onLoadedRef.current?.(buildLoadedPayload(nextSections))
       })
       .catch((err) => {
         if (err?.name === "AbortError") return
@@ -158,7 +177,6 @@ export function PersonalizedRecommendationsSection({
           <HorizontalCarousel
             key={section.id}
             title={section.title}
-            subtitle={section.subtitle}
             items={section.items}
             seeAllHref={section.seeMoreLink || undefined}
             renderItem={(item: any) => (

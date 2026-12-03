@@ -10,7 +10,7 @@ export default async function Image() {
         title: "Vitrine online grátis",
         highlight: "com 0% de comissão",
         subtitle: "Link na bio, pedidos no WhatsApp e gestão do dia a dia em um só lugar.",
-        pills: ["Planos a partir de R$ 0", "Pedidos no WhatsApp", "Tiny e Bling"],
+        pills: ["Planos a partir de R$ 0", "Pedidos no WhatsApp", "Caixa, estoque e agenda"],
         urlPath: "dudit.com.br/institucional/vender",
     });
 }

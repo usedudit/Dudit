@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
     title: {
-        absolute: "Ordem de Serviço Digital para Oficinas Mecânicas | Dudit",
+        absolute: "Sistema para Oficina Mecânica e Auto Center | Dudit",
     },
-    description: "Emita ordens de serviço no celular, envie orçamentos para aprovação no WhatsApp e controle o estoque de peças com 0% de comissão.",
+    description: "Sistema para oficina mecânica simples de usar no celular. Faça orçamentos pelo WhatsApp, abra ordens de serviço com fotos e controle peças e caixa.",
     openGraph: {
-        title: "Ordem de Serviço Digital para Oficinas Mecânicas | Dudit",
-        description: "Ordens de serviço, orçamentos pelo WhatsApp e controle de peças para oficinas e auto centers.",
+        title: "Sistema para Oficina Mecânica e Auto Center | Dudit",
+        description: "Sistema para oficina mecânica no celular: orçamentos pelo WhatsApp, ordens de serviço com fotos e controle de peças.",
         url: "https://dudit.com.br/segmentos/oficinas-e-tecnicos",
         siteName: "Dudit",
         locale: "pt_BR",
@@ -15,8 +15,8 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: "summary_large_image",
-        title: "Ordem de Serviço Digital para Oficinas Mecânicas | Dudit",
-        description: "Ordem de serviço, orçamentos e controle de peças no celular.",
+        title: "Sistema para Oficina Mecânica e Auto Center | Dudit",
+        description: "Sistema para oficina mecânica no celular com OS, orçamentos e controle de peças.",
     },
     alternates: { canonical: "https://dudit.com.br/segmentos/oficinas-e-tecnicos" },
 };

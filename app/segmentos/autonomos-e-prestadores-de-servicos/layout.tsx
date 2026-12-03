@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
     title: {
-        absolute: "Orçamentos e Agenda para Autônomos e Serviços | Dudit",
+        absolute: "Sistema para Autônomos e Prestadores de Serviços | Dudit",
     },
-    description: "Monte sua vitrine de serviços, envie orçamentos em PDF pelo WhatsApp e organize sua agenda no celular com 0% de comissão.",
+    description: "Sistema para autônomos e prestadores de serviços. Crie sua vitrine online, envie orçamentos em PDF pelo WhatsApp e organize sua agenda no celular.",
     openGraph: {
-        title: "Orçamentos e Agenda para Autônomos e Serviços | Dudit",
-        description: "Vitrine de serviços, orçamentos em PDF e agenda online para autônomos e prestadores de serviço.",
+        title: "Sistema para Autônomos e Prestadores de Serviços | Dudit",
+        description: "Sistema para autônomos e prestadores de serviços: vitrine online, orçamentos em PDF e agenda no celular.",
         url: "https://dudit.com.br/segmentos/autonomos-e-prestadores-de-servicos",
         siteName: "Dudit",
         locale: "pt_BR",
@@ -15,8 +15,8 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: "summary_large_image",
-        title: "Orçamentos e Agenda para Autônomos e Serviços | Dudit",
-        description: "Orçamentos em PDF, agenda online e vitrine de serviços sem comissão.",
+        title: "Sistema para Autônomos e Prestadores de Serviços | Dudit",
+        description: "Sistema para autônomos com vitrine de serviços, orçamentos em PDF e agenda online.",
     },
     alternates: { canonical: "https://dudit.com.br/segmentos/autonomos-e-prestadores-de-servicos" },
 };

@@ -476,7 +476,7 @@ export default async function ExplorarPage({
         nearby: "📍 Perto de você",
         recent: "🆕 Recém anunciados",
         gems: "💎 Achados da Dudit",
-        "for-you": "👀 Para você",
+        "for-you": "Recomendados para você",
         "best-sellers": "⭐ Mais vendidos",
         "top-rated": "🏆 Melhor avaliados",
         promos: "🎯 Promoções especiais",
@@ -502,24 +502,32 @@ export default async function ExplorarPage({
 
     // Tudo que não depende um do outro sobe em paralelo: busca, nome da cidade,
     // coordenadas, escopo do cookie e vídeos da comunidade.
-    const explorePromise = getCachedExploreProducts(query, serverFetchType, searchSlug, section)
-        .then((fetched) => ({
-            items: fetched.items || [],
-            moreDistantSellers: fetched.moreDistantSellers || [],
-            moreDistantItems: fetched.moreDistantItems || [],
-            searchIntent: fetched.searchIntent ?? null,
-            proximityRings: fetched.proximityRings ?? null,
-        }))
-        .catch((err) => {
-            console.error("[ExplorarPage] Error fetching explore products:", err)
-            return {
-                items: [] as any[],
-                moreDistantSellers: [] as any[],
-                moreDistantItems: [] as any[],
-                searchIntent: null,
-                proximityRings: null,
-            }
+    const explorePromise = section === "for-you"
+        ? Promise.resolve({
+            items: [] as any[],
+            moreDistantSellers: [] as any[],
+            moreDistantItems: [] as any[],
+            searchIntent: null,
+            proximityRings: null,
         })
+        : getCachedExploreProducts(query, serverFetchType, searchSlug, section)
+            .then((fetched) => ({
+                items: fetched.items || [],
+                moreDistantSellers: fetched.moreDistantSellers || [],
+                moreDistantItems: fetched.moreDistantItems || [],
+                searchIntent: fetched.searchIntent ?? null,
+                proximityRings: fetched.proximityRings ?? null,
+            }))
+            .catch((err) => {
+                console.error("[ExplorarPage] Error fetching explore products:", err)
+                return {
+                    items: [] as any[],
+                    moreDistantSellers: [] as any[],
+                    moreDistantItems: [] as any[],
+                    searchIntent: null,
+                    proximityRings: null,
+                }
+            })
 
     const cityPromise: Promise<{ city: string; state: string } | null> = isSpecificCityRoute
         ? resolveCityAndStateFromSlug(cidade).catch(() => null)

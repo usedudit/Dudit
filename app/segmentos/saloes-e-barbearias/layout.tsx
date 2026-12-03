@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
     title: {
-        absolute: "Agenda Online para Salões e Barbearias | Dudit",
+        absolute: "Sistema para Salão de Beleza e Barbearia | Dudit",
     },
-    description: "Agenda online 24h no link da bio, controle de horários da equipe, comissões e venda de produtos no caixa com 0% de comissão.",
+    description: "Sistema de agendamento para salão de beleza e barbearia. Agenda online 24h na bio, controle de equipe, comissões e venda de produtos no caixa.",
     openGraph: {
-        title: "Agenda Online para Salões e Barbearias | Dudit",
-        description: "Agenda online 24h, controle de equipe e venda de produtos no caixa para salões e barbearias.",
+        title: "Sistema para Salão de Beleza e Barbearia | Dudit",
+        description: "Sistema de agendamento online 24h, controle de equipe, comissões e caixa para salões e barbearias.",
         url: "https://dudit.com.br/segmentos/saloes-e-barbearias",
         siteName: "Dudit",
         locale: "pt_BR",
@@ -15,8 +15,8 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: "summary_large_image",
-        title: "Agenda Online para Salões e Barbearias | Dudit",
-        description: "Cliente marca horário online 24h direto pelo link da bio.",
+        title: "Sistema para Salão de Beleza e Barbearia | Dudit",
+        description: "Sistema de agendamento online 24h para salões de beleza e barbearias.",
     },
     alternates: { canonical: "https://dudit.com.br/segmentos/saloes-e-barbearias" },
 };

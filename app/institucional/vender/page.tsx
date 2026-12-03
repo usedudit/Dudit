@@ -5,15 +5,15 @@ import Link from 'next/link';
 import { Button } from '@/components/reusable/Button';
 import { motion } from 'framer-motion';
 import {
-    ArrowRight,
-    TrendingUp,
-    ShoppingBag,
+    ArrowRightIcon,
+    TrendingUpIcon,
+    ShoppingBagIcon,
     Store,
-    CheckCircle2,
-    Calendar,
-    Search,
-    ChevronDown,
-} from 'lucide-react';
+    CheckCircleIcon,
+    CalendarIcon,
+    SearchIcon,
+    ChevronDownIcon,
+} from '@/lib/icons';
 import { GridLines, SectionHeader, Navbar, Footer, FaqSection } from '@/components/InstitucionalShared';
 import { VENDER_FAQ } from '@/lib/constants/institutional-faq';
 import { trackEvent, getAcquisitionContext } from '@/lib/analytics';
@@ -62,7 +62,7 @@ const Hero = () => {
                             className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-inactive-text hover:text-brand-green transition-colors cursor-pointer"
                         >
                             Quer comprar? <span className="underline">Explorar</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
+                            <ArrowRightIcon className="w-3.5 h-3.5" />
                         </Link>
                     </motion.div>
 
@@ -96,16 +96,16 @@ const Hero = () => {
                                 </div>
                                 <div className="flex items-center gap-3 p-3 bg-purple-50 dark:bg-purple-950/40 rounded-lg border border-purple-100 dark:border-purple-900/50">
                                     <div className="w-8 h-8 bg-purple-100 dark:bg-purple-900/40 rounded-lg flex items-center justify-center">
-                                        <CheckCircle2 className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                                        <CheckCircleIcon className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                                     </div>
                                     <div>
                                         <div className="text-sm font-bold text-brand-dark dark:text-dark-heading">Sistema de gestão</div>
-                                        <div className="text-xs text-brand-inactive-text">Caixa, estoque, agenda, ordem de serviço, Tiny e Bling</div>
+                                        <div className="text-xs text-brand-inactive-text">Caixa, estoque, agenda, orçamentos e ordem de serviço</div>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-3 p-3 bg-blue-50 dark:bg-blue-950/40 rounded-lg border border-blue-100 dark:border-blue-900/50">
                                     <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/40 rounded-lg flex items-center justify-center">
-                                        <ShoppingBag className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                                        <ShoppingBagIcon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                                     </div>
                                     <div>
                                         <div className="text-sm font-bold text-brand-dark dark:text-dark-heading">Mais visibilidade</div>
@@ -133,7 +133,7 @@ const Hero = () => {
                         >
                             <div className="flex items-center gap-2 mb-2">
                                 <div className="w-8 h-8 bg-brand-green/20 rounded-full flex items-center justify-center">
-                                    <TrendingUp className="w-4 h-4 text-brand-dark dark:text-dark-heading" />
+                                    <TrendingUpIcon className="w-4 h-4 text-brand-dark dark:text-dark-heading" />
                                 </div>
                                 <div>
                                     <div className="text-xs font-bold text-brand-dark dark:text-dark-heading">Exemplo de venda</div>
@@ -163,9 +163,9 @@ const BentoFeaturesComoAjuda = () => {
             type: "store"
         },
         {
-            title: "Caixa, estoque e integrações",
+            title: "Caixa, estoque e financeiro",
             subtitle: "CONTROLE NO CADERNO OU SISTEMA",
-            description: "Já usa Tiny ou Bling? Sincronize no plano Crescer sem trocar de sistema. Se ainda usa caderno, caixa, estoque e financeiro estão aqui.",
+            description: "Organize vendas do balcão, estoque e financeiro no celular. Se já usa outro sistema, pode usar a Dudit só como vitrine sem trocar de sistema.",
             type: "erp"
         },
         {
@@ -232,8 +232,8 @@ const BentoFeaturesComoAjuda = () => {
                                                 <span className="text-brand-green font-bold">Ativo</span>
                                             </div>
                                             <div className="flex justify-between bg-gray-50 dark:bg-dark-border/30 p-1.5 rounded">
-                                                <span className="font-medium text-brand-dark dark:text-dark-heading">Tiny / Bling</span>
-                                                <span className="text-blue-600 dark:text-blue-400 font-bold">Integrado</span>
+                                                <span className="font-medium text-brand-dark dark:text-dark-heading">Financeiro</span>
+                                                <span className="text-blue-600 dark:text-blue-400 font-bold">Organizado</span>
                                             </div>
                                         </div>
                                     </div>
@@ -243,7 +243,7 @@ const BentoFeaturesComoAjuda = () => {
                                     <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[220px] rounded-lg border border-brand-border dark:border-dark-border text-xs">
                                         <div className="flex justify-between items-center mb-3 border-b border-gray-50 dark:border-dark-border pb-2">
                                             <span className="text-[10px] font-bold text-brand-inactive-text uppercase">Agenda Hoje</span>
-                                            <Calendar size={12} className="text-brand-inactive-text" />
+                                            <CalendarIcon size={12} className="text-brand-inactive-text" />
                                         </div>
                                         <div className="space-y-1.5">
                                             <div className="flex justify-between items-center bg-blue-50 dark:bg-blue-950/40 p-1.5 rounded text-[10px]">
@@ -261,7 +261,7 @@ const BentoFeaturesComoAjuda = () => {
                                 {card.type === 'buy' && (
                                     <div className="bg-white dark:bg-dark-surface p-4 w-full max-w-[220px] rounded-lg border border-brand-border dark:border-dark-border text-xs">
                                         <div className="flex items-center gap-2 mb-3 pb-2 border-b border-gray-50 dark:border-dark-border">
-                                            <Search className="w-3.5 h-3.5 text-brand-green" />
+                                            <SearchIcon className="w-3.5 h-3.5 text-brand-green" />
                                             <span className="text-[10px] font-bold text-brand-dark dark:text-dark-heading">Buscar na Dudit</span>
                                         </div>
                                         <div className="space-y-2">
@@ -300,12 +300,12 @@ const ComoFunciona = () => {
         {
             num: "02",
             title: "Adicione produtos ou serviços",
-            desc: "Coloque fotos, preços e variações, ou puxe seu catálogo direto do Tiny ou do Bling.",
+            desc: "Cadastre seus produtos com fotos, preços e tamanhos, ou seus serviços com duração e horários.",
         },
         {
             num: "03",
             title: "Compartilhe e receba pedidos",
-            desc: "Use o link no Instagram e no WhatsApp. Atenda na sua cidade ou ative frete pelos Correios no plano Escalar.",
+            desc: "Use o link no Instagram e no WhatsApp. Atenda por retirada, entregue na sua cidade ou envie para todo o Brasil.",
         },
     ];
 
@@ -394,7 +394,7 @@ const ParaQuemVende = () => {
                                 <img
                                     src="https://img.dudit.com.br/static/mascots/MaisUmaVitrine.png"
                                     alt="Seu negócio também pode ser encontrado na Dudit"
-                                    className="w-full h-auto object-cover aspect-[4/5]"
+                                    className="w-full h-auto object-cover aspect-[3/5]"
                                     onError={(e) => {
                                         const target = e.target as HTMLImageElement;
                                         target.style.display = 'none';
@@ -449,7 +449,7 @@ const ParaQuemVende = () => {
                                             <span className={`text-lg font-bold flex-1 transition-colors ${isOpen ? 'text-brand-dark dark:text-dark-heading' : 'text-brand-dark dark:text-dark-heading group-hover:text-brand-green'}`}>
                                                 {item.title}
                                             </span>
-                                            <ChevronDown
+                                            <ChevronDownIcon
                                                 className={`w-5 h-5 text-brand-inactive-text transition-transform duration-300 shrink-0 ${isOpen ? 'rotate-180' : ''}`}
                                             />
                                         </button>
@@ -474,22 +474,104 @@ const ParaQuemVende = () => {
     );
 };
 
-const GlobalScale = () => {
-    const planCards = [
-        {
-            title: "Grátis — R$ 0/mês",
-            desc: "Até 15 itens e 25 pedidos/mês. Vitrine, pedidos no WhatsApp, caixa presencial, agenda, orçamentos em PDF e estoque.",
-        },
-        {
-            title: "Crescer — R$ 29,90/mês",
-            desc: "Até 100 itens e 150 pedidos/mês. Mercado Pago, integração Tiny e Bling, entrega local configurada, OS e visão de lucro.",
-        },
-        {
-            title: "Escalar — R$ 49,90/mês",
-            desc: "Itens e pedidos ilimitados. Frete nacional pelos Correios e transportadoras, fluxo de caixa e DRE (resumo do resultado do mês).",
-        },
-    ];
+const MockProductCard = ({
+    platform,
+    tag,
+    price,
+    oldPrice,
+    profit,
+    delta,
+    highlight = false,
+    className = "",
+}: {
+    platform: "marketplace" | "dudit";
+    tag: string;
+    price: string;
+    oldPrice?: string;
+    profit: string;
+    delta?: string;
+    highlight?: boolean;
+    className?: string;
+}) => {
+    const isDudit = platform === "dudit";
 
+    return (
+        <div
+            className={`relative z-10 flex flex-col rounded-[24px] bg-white p-2.5 dark:bg-dark-surface ${highlight
+                ? "shadow-2xl ring-2 ring-white dark:ring-white/30"
+                : "shadow-xl ring-1 ring-black/5 dark:ring-white/10"
+                } ${className}`}
+        >
+            <div className="relative aspect-square overflow-hidden rounded-[18px] bg-[#edf2ea]">
+                <img
+                    src="/images/landing/tenis-air.jpg"
+                    alt="Tênis Air Zoom Ultra"
+                    className="h-full w-full scale-[1.12] object-cover"
+                    loading="lazy"
+                />
+                <span
+                    className={`absolute left-2 top-2 rounded-full px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider ${isDudit
+                        ? "bg-brand-green text-brand-dark"
+                        : "bg-white/90 text-brand-dark backdrop-blur"
+                        }`}
+                >
+                    {isDudit ? "Dudit" : "Marketplace"}
+                </span>
+                <span
+                    className={`absolute bottom-2 left-2 rounded-full px-1.5 py-0.5 text-[8px] font-bold ${isDudit
+                        ? "bg-white/90 text-brand-dark backdrop-blur"
+                        : "bg-brand-red text-white"
+                        }`}
+                >
+                    {tag}
+                </span>
+            </div>
+
+            <div className="flex flex-1 flex-col px-1 pb-0.5 pt-2.5">
+                <span className="text-[8px] font-semibold uppercase tracking-widest text-brand-inactive-text">
+                    Tênis unissex
+                </span>
+                <h3 className="mt-0.5 text-[13px] font-bold leading-tight text-brand-dark dark:text-dark-heading">
+                    Air Zoom Ultra
+                </h3>
+                <div className="mt-1.5 flex items-baseline gap-1.5">
+                    <span className="text-[19px] font-black leading-none text-brand-dark dark:text-dark-heading">
+                        R$ {price}
+                    </span>
+                    {oldPrice && (
+                        <span className="text-[9px] text-brand-inactive-text line-through">R$ {oldPrice}</span>
+                    )}
+                </div>
+
+                <div
+                    className={`mt-2.5 flex items-center justify-between gap-1 rounded-lg px-2 py-1.5 ${isDudit ? "bg-brand-green/10" : "bg-brand-red/10"
+                        }`}
+                >
+                    <span className="text-[8px] font-bold uppercase tracking-wider text-brand-inactive-text">
+                        Lucro
+                    </span>
+                    <div className="flex items-center gap-1">
+                        <span
+                            className={`text-[11px] font-black ${isDudit
+                                ? "text-brand-dark dark:text-dark-heading"
+                                : "text-brand-red-dark dark:text-brand-red"
+                                }`}
+                        >
+                            R$ {profit}
+                        </span>
+                        {delta && (
+                            <span className="rounded-full bg-brand-green px-1 py-0.5 text-[8px] font-black text-brand-dark">
+                                +R$ {delta}
+                            </span>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const GlobalScale = () => {
     return (
         <section className="py-24 bg-white dark:bg-dark-surface relative border-t border-brand-border dark:border-dark-border">
             <GridLines />
@@ -506,7 +588,7 @@ const GlobalScale = () => {
                             <span className="text-brand-green text-xs uppercase tracking-widest font-bold mb-4 block">SUA VENDA, SUA MARGEM.</span>
                             <h2 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">Você vende. <br />Você recebe. <br />0% de comissão.</h2>
                             <p className="text-gray-300 text-lg mb-6 max-w-md leading-relaxed">
-                                Muitos marketplaces cobram um percentual sobre cada pedido e apertam sua margem. Na Dudit você usa o plano gratuito ou paga uma mensalidade fixa quando o negócio crescer.
+                                Muitos marketplaces cobram um percentual sobre cada pedido e apertam sua margem. O cliente paga mais caro, você recebe menos e ainda tem taxa fixa no meio do caminho. Na Dudit, o preço que você define é o valor que fica com você: 0% por venda.
                             </p>
 
                             <div className="mb-6">
@@ -516,7 +598,7 @@ const GlobalScale = () => {
                                     className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-green hover:underline"
                                 >
                                     Simule na Calculadora de Taxas
-                                    <ArrowRight className="w-4 h-4" />
+                                    <ArrowRightIcon className="w-4 h-4" />
                                 </Link>
                             </div>
 
@@ -530,41 +612,54 @@ const GlobalScale = () => {
                                     <div className="text-gray-300 text-xs">para começar no plano grátis</div>
                                 </div>
                             </div>
-                            <p className="text-gray-400 text-[11px] mt-6 max-w-md">
-                                Em pagamentos online pelo Mercado Pago, valem apenas as taxas do meio de pagamento.
-                            </p>
                         </div>
                     </div>
 
-                    <div className="flex-1 bg-brand-green relative overflow-hidden flex items-center justify-center p-10 lg:p-12">
+                    <div className="flex-1 bg-brand-green relative overflow-hidden flex items-center justify-center p-6 sm:p-10 lg:p-12">
                         <div className="absolute inset-0 pointer-events-none">
                             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] border border-white/20 rounded-full opacity-30"></div>
                             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] border border-white/20 rounded-full opacity-30"></div>
                         </div>
 
-                        <div className="relative z-10 w-full max-w-md space-y-4">
-                            {planCards.map((plan) => (
+                        <div className="relative z-10 w-full max-w-xl mx-auto">
+                            <div className="mb-6 text-center">
+                                <h3 className="text-xl font-black leading-tight tracking-tight text-brand-dark sm:text-[22px]">
+                                    Mesma peça. <span className="text-brand-dark/55">Margens diferentes.</span>
+                                </h3>
+                                <span className="mx-auto mt-2 block h-0.5 w-10 rounded-full bg-brand-dark/25" />
+                            </div>
+
+                            <div className="relative grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-3">
                                 <div
-                                    key={plan.title}
-                                    className="bg-white dark:bg-dark-surface rounded-2xl p-4 shadow-sm"
-                                >
-                                    <h3 className="text-base font-bold text-brand-dark dark:text-dark-heading mb-1">
-                                        {plan.title}
-                                    </h3>
-                                    <p className="text-xs text-brand-inactive-text leading-relaxed">
-                                        {plan.desc}
-                                    </p>
-                                </div>
-                            ))}
-                            <div className="pt-2">
-                                <Link
-                                    href="/institucional/planos"
-                                    prefetch={false}
-                                    className="inline-flex items-center gap-1.5 text-sm font-bold text-white hover:underline"
-                                >
-                                    Comparar todos os planos
-                                    <ArrowRight className="w-4 h-4" />
-                                </Link>
+                                    className="pointer-events-none absolute left-0 right-0 top-1/2 hidden -translate-y-1/2 border-t border-dashed border-brand-dark/25 sm:block"
+                                    aria-hidden="true"
+                                />
+
+                                <MockProductCard
+                                    platform="marketplace"
+                                    tag="- 12% + R$ 4 fixo"
+                                    price="100"
+                                    profit="24"
+                                    className="sm:translate-y-4"
+                                />
+                                <MockProductCard
+                                    platform="dudit"
+                                    tag="0% de comissão"
+                                    price="100"
+                                    profit="40"
+                                    delta="16"
+                                    highlight
+                                    className="sm:-translate-y-2"
+                                />
+                                <MockProductCard
+                                    platform="dudit"
+                                    tag="R$ 10 mais barato"
+                                    price="90"
+                                    oldPrice="100"
+                                    profit="30"
+                                    delta="6"
+                                    className="sm:translate-y-4"
+                                />
                             </div>
                         </div>
                     </div>
@@ -610,7 +705,7 @@ const SegmentosResumo = () => {
                             <span className="font-semibold text-sm text-brand-dark dark:text-dark-heading group-hover:text-brand-green transition-colors">
                                 {segment.title}
                             </span>
-                            <ArrowRight className="w-4 h-4 text-brand-inactive-text group-hover:text-brand-green transition-colors shrink-0" />
+                            <ArrowRightIcon className="w-4 h-4 text-brand-inactive-text group-hover:text-brand-green transition-colors shrink-0" />
                         </Link>
                     ))}
                 </div>

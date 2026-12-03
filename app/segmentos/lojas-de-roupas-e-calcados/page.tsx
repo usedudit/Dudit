@@ -10,7 +10,7 @@ import {
 const softwareSchema = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: "Dudit para Lojas de Roupas, Calçados e Moda",
+    name: "Sistema para Loja de Roupas e Calçados — Dudit",
     operatingSystem: "Web, Android, iOS",
     applicationCategory: "BusinessApplication",
     offers: {
@@ -19,7 +19,7 @@ const softwareSchema = {
         highPrice: "49.90",
         priceCurrency: "BRL",
     },
-    description: "Catálogo na bio, grade de cor e tamanho, etiquetas com código de barras e integração com Tiny e Bling para lojas de roupas e calçados.",
+    description: "Sistema para loja de roupas e calçados com vitrine online, grade de cor e tamanho, etiquetas com código de barras e caixa no celular.",
 }
 
 const breadcrumbLd = {
@@ -33,12 +33,8 @@ const breadcrumbLd = {
 
 const faqs = [
     {
-        question: "Já uso sistema na minha loja de roupas. Preciso trocar?",
-        answer: "Não precisa trocar de sistema. Você pode usar a Dudit só como vitrine online para vender mais, ou conectar Tiny e Bling a partir do plano Crescer para sincronizar estoque e pedidos.",
-    },
-    {
         question: "Como funciona o controle de grade de tamanhos e cores?",
-        answer: "A partir do plano Crescer, você cadastra um item e ativa variações por cor e tamanho (P, M, G ou numeração de calçados). O estoque de cada combinação é controlado separado.",
+        answer: "Você cadastra a peça uma vez e adiciona as variações de cor e tamanho (P, M, G ou numeração de calçados). O estoque de cada combinação fica controlado separado.",
     },
     {
         question: "Posso imprimir etiquetas com código de barras para colar nas roupas?",
@@ -47,6 +43,10 @@ const faqs = [
     {
         question: "O caixa funciona no celular ou precisa de computador?",
         answer: "Funciona no celular, tablet ou computador. Você pode usar a câmera do próprio celular para ler o código de barras da peça na hora da venda.",
+    },
+    {
+        question: "Dá para vender na loja física e online usando o mesmo estoque?",
+        answer: "Sim. Quando uma peça sai no balcão ou pela vitrine na bio, a quantidade atualiza automaticamente para você não vender o que já acabou.",
     },
 ]
 
@@ -75,11 +75,11 @@ export default function LojasDeRoupasSegmentPage() {
             badge={{ text: "Lojas de Roupas e Calçados", icon: <ShoppingBagIcon /> }}
             title={
                 <>
-                    Vitrine na bio e grade de tamanhos{" "}
-                    <span className="text-brand-green">com 0% de comissão.</span>
+                    Sistema para loja de roupas e calçados{" "}
+                    <span className="text-brand-green">no balcão e online</span>
                 </>
             }
-            description="Venda pelo link na bio e no WhatsApp. Se precisar, organize grade de cor e tamanho, etiquetas e caixa no mesmo lugar."
+            description="Organize grade de cor e tamanho, imprima etiquetas, passe vendas no caixa pelo celular e tenha sua vitrine online com 0% de comissão."
             heroMockup={
                 <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border rounded-xl p-6 sm:p-8 shadow-xl relative w-full max-w-[380px]">
                     <div className="bg-white dark:bg-dark-surface rounded-2xl p-6 border border-gray-100 dark:border-dark-border shadow-sm space-y-4">
@@ -121,11 +121,10 @@ export default function LojasDeRoupasSegmentPage() {
             features={{
                 subtitle: "RECURSOS PARA SUA LOJA",
                 title: "Da vitrine na bio ao controle de grade",
-                lead: "Comece pela vitrine no plano Grátis. Grade de variações, trocas e Tiny ou Bling entram no Crescer, e frete pelos Correios entra no Escalar.",
+                lead: "Controle cores, tamanhos, etiquetas e vendas no balcão ou pelo link na bio no mesmo lugar.",
                 items: [
                     {
                         label: "CATÁLOGO NA BIO",
-                        planNote: "Disponível no plano Grátis",
                         title: "Vitrine digital para pedidos no WhatsApp",
                         description:
                             "Suas clientes escolhem as peças, tamanhos e cores e enviam o pedido montado no WhatsApp ou pelo site.",
@@ -144,7 +143,6 @@ export default function LojasDeRoupasSegmentPage() {
                     },
                     {
                         label: "GRADE DE CORES E TAMANHOS",
-                        planNote: "A partir do plano Crescer",
                         title: "Controle tamanhos e cores sem planilha",
                         description:
                             "Cadastre uma peça e controle P, M, G, numeração de calçados e cores em um só lugar, sem cadastrar o mesmo produto várias vezes.",
@@ -165,7 +163,6 @@ export default function LojasDeRoupasSegmentPage() {
                     },
                     {
                         label: "ETIQUETAS COM CÓDIGO DE BARRAS",
-                        planNote: "Disponível no plano Grátis",
                         title: "Imprima etiquetas para peças e caixas",
                         description:
                             "Gere etiquetas térmicas ou em folha A4 com o nome da loja, preço e código de barras legível no caixa.",
@@ -188,17 +185,17 @@ export default function LojasDeRoupasSegmentPage() {
                     {
                         icon: <MoneyIcon className="w-5 h-5 text-brand-green" />,
                         title: "Entrega local e envio nacional",
-                        description: "Atenda por retirada no plano Grátis, configure entregas locais no Crescer e envie pelos Correios no Escalar.",
+                        description: "Atenda por retirada no balcão, faça entregas na sua cidade ou envie pedidos para todo o Brasil.",
                     },
                     {
                         icon: <CheckCircle2 className="w-5 h-5 text-brand-green" />,
-                        title: "Integra com Tiny e Bling",
-                        description: "Já usa Tiny ou Bling na loja? Conecte a partir do plano Crescer para sincronizar estoque e pedidos sem retrabalho.",
+                        title: "Estoque sempre atualizado",
+                        description: "Vendeu no balcão ou pela vitrine online, o estoque dá baixa sozinho para você não vender peça que já acabou.",
                     },
                     {
                         icon: <Tag className="w-5 h-5 text-brand-green" />,
                         title: "Caixa, trocas e devoluções",
-                        description: "Passe vendas no caixa pelo celular e registre trocas de tamanho com retorno automático ao estoque (a partir do Crescer).",
+                        description: "Passe vendas no caixa pelo celular e registre trocas de tamanho com retorno automático ao estoque.",
                     },
                 ],
             }}

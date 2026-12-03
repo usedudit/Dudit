@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, useRef } from "react"
 import { MarketplaceHeader } from "./MarketplaceHeader"
 import MarketplaceFooter from "./MarketplaceFooter"
 import { HeroBanner, HorizontalCarousel, ItemCard, VitrineCard } from "./shared-components"
-import { PersonalizedRecommendationsSection } from "./PersonalizedRecommendationsSection"
+import { PersonalizedRecommendationsSection, type PersonalizedLoadedPayload } from "./PersonalizedRecommendationsSection"
 import { SponsoredAdsCarousel } from "@/components/marketplace/ads/SponsoredAdsCarousel"
 import { HomeSellerBanner } from "./HomeSellerBanner"
 import type { SponsoredAd } from "@/lib/ads/types"
@@ -147,7 +147,10 @@ export default function MarketplaceHome({
     const [searchQuery, setSearchQuery] = useState("")
     const [isIpLoading, setIsIpLoading] = useState(false)
     const [citiesList, setCitiesList] = useState<string[]>([])
-    const [hasClientPersonalizedProducts, setHasClientPersonalizedProducts] = useState(false)
+    const [personalizedMeta, setPersonalizedMeta] = useState<PersonalizedLoadedPayload>({
+        hasProductsSection: false,
+        itemKeys: [],
+    })
     const stateDropdownRef = useRef<HTMLDivElement>(null)
 
     useEffect(() => {
@@ -532,22 +535,51 @@ export default function MarketplaceHome({
             </div>
         )
     } else {
-        const productSection = sections.find(s => s.id !== "services" && s.id !== "topVitrines" && s.id !== "brasilTodo" && s.id !== "brasilTodoVitrines")
-        const serviceSection = sections.find(s => s.id === "services")
+        const rawProductSection = sections.find(s => s.id !== "services" && s.id !== "topVitrines" && s.id !== "brasilTodo" && s.id !== "brasilTodoVitrines")
+        const rawServiceSection = sections.find(s => s.id === "services")
         const vitrineSection = sections.find(s => s.id === "topVitrines")
-        const otherSections = sections.filter(s => s !== productSection && s !== serviceSection && s !== vitrineSection && s !== brasilTodoSection && s !== brasilTodoVitrinesSection)
+        const rawOtherSections = sections.filter(s => s !== rawProductSection && s !== rawServiceSection && s !== vitrineSection && s !== brasilTodoSection && s !== brasilTodoVitrinesSection)
 
-        const localItemIds = new Set<string>()
-        for (const sec of [vitrineSection, productSection, serviceSection, ...otherSections]) {
-            if (!sec?.items) continue
-            for (const item of sec.items) {
-                if (item?.id != null) localItemIds.add(String(item.id))
+        const dedupeHomeSection = (
+            sec: HomeSection | undefined,
+            seen: Set<string>,
+            limit = 20,
+        ): HomeSection | undefined => {
+            if (!sec) return undefined
+            const kept: any[] = []
+            for (const item of sec.items || []) {
+                if (item?.id == null) continue
+                const key = `${item.itemType || "produto"}-${item.id}`
+                if (seen.has(key)) continue
+                seen.add(key)
+                kept.push(item)
+                if (kept.length >= limit) break
             }
+            if (kept.length < limit && Array.isArray(sec._allItems)) {
+                for (const item of sec._allItems) {
+                    if (item?.id == null) continue
+                    const key = `${item.itemType || "produto"}-${item.id}`
+                    if (seen.has(key)) continue
+                    seen.add(key)
+                    kept.push(item)
+                    if (kept.length >= limit) break
+                }
+            }
+            return { ...sec, items: kept }
         }
-        const distinctBrasilTodoCount = brasilTodoSection?.items
-            ? brasilTodoSection.items.filter((item: any) => item?.id != null && !localItemIds.has(String(item.id))).length
-            : 0
-        const showBrasilTodoSection = !isCountryScope && Boolean(brasilTodoSection) && distinctBrasilTodoCount >= 4
+
+        const seenItemKeys = new Set<string>(personalizedMeta.itemKeys)
+        const productSection = dedupeHomeSection(rawProductSection, seenItemKeys, 20)
+        const serviceSection = dedupeHomeSection(rawServiceSection, seenItemKeys, 20)
+        const dedupedBrasilTodo = dedupeHomeSection(brasilTodoSection, seenItemKeys, 20)
+        const dedupedOtherSections = rawOtherSections
+            .filter((section) => !(personalizedMeta.hasProductsSection && section.id === "personalized"))
+            .map((section) =>
+                section.id === "topVitrines" ? section : (dedupeHomeSection(section, seenItemKeys, 20) || section),
+            )
+            .filter((section) => section.items && section.items.length > 0)
+
+        const showBrasilTodoSection = !isCountryScope && Boolean(dedupedBrasilTodo) && (dedupedBrasilTodo?.items.length || 0) >= 4
 
         const trustCards = [
             {
@@ -591,7 +623,6 @@ export default function MarketplaceHome({
                         <HorizontalCarousel
                             key={vitrineSection.id}
                             title={vitrineSection.title}
-                            subtitle={vitrineSection.subtitle}
                             items={vitrineSection.items}
                             seeAllHref={vitrineSection.seeMoreLink || undefined}
                             renderItem={(item: any) => <VitrineCard vitrine={item} userCoords={userCoords} locationContext={locationContext} className="w-full" />}
@@ -599,13 +630,13 @@ export default function MarketplaceHome({
                         />
                     )}
 
-                    {/* Recomendações personalizadas estilo OLX (produtos, serviços e assinaturas) */}
+                    {/* Recomendações personalizadas estilo OLX (produtos e serviços) */}
                     <PersonalizedRecommendationsSection
                         citySlug={selectedCitySlug}
                         userCoords={userCoords}
                         locationContext={locationContext}
                         isLoggedIn={Boolean(user)}
-                        onLoaded={setHasClientPersonalizedProducts}
+                        onLoaded={setPersonalizedMeta}
                     />
 
                     {/* 2. Seção de Produtos */}
@@ -613,7 +644,6 @@ export default function MarketplaceHome({
                         <HorizontalCarousel
                             key={productSection.id}
                             title={productSection.title}
-                            subtitle={productSection.subtitle}
                             items={productSection.items}
                             seeAllHref={productSection.seeMoreLink || undefined}
                             renderItem={(item: any) => <ItemCard product={item} userCoords={userCoords} locationContext={locationContext} className="w-full" />}
@@ -626,7 +656,6 @@ export default function MarketplaceHome({
                         <HorizontalCarousel
                             key={serviceSection.id}
                             title={serviceSection.title}
-                            subtitle={serviceSection.subtitle}
                             items={serviceSection.items}
                             seeAllHref={serviceSection.seeMoreLink || undefined}
                             renderItem={(item: any) => <ItemCard product={item} userCoords={userCoords} locationContext={locationContext} className="w-full" />}
@@ -635,38 +664,42 @@ export default function MarketplaceHome({
                     )}
 
                     {/* Bloco de confiança (2x2 no celular) acima de Destaques em todo o Brasil */}
-                    <section aria-label="Como funciona comprar na Dudit" className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-                        {trustCards.map((card) => {
+                    <section aria-label="Como funciona comprar na Dudit" className="grid grid-cols-2 lg:grid-cols-4 gap-0">
+                        {trustCards.map((card, idx) => {
                             const Icon = card.icon
+                            const mobileRightBorder = idx % 2 === 0 ? "border-r border-dashed border-brand-border dark:border-dark-border" : ""
+                            const mobileBottomBorder = idx < 2 ? "border-b border-dashed border-brand-border dark:border-dark-border lg:border-b-0" : ""
+                            const desktopRightBorder = idx < trustCards.length - 1
+                                ? "lg:border-r lg:border-dashed lg:border-brand-border dark:lg:border-dark-border"
+                                : "lg:border-r-0"
                             return (
                                 <div
                                     key={card.title}
-                                    className="rounded-2xl border border-brand-border dark:border-dark-border bg-white dark:bg-dark-surface p-4 md:p-5 flex flex-col gap-3"
+                                    className={`py-5 px-4 md:py-6 md:px-6 ${mobileRightBorder} ${mobileBottomBorder} ${desktopRightBorder}`}
                                 >
-                                    <div className="w-10 h-10 rounded-xl bg-brand-green/10 text-brand-green flex items-center justify-center shrink-0">
-                                        <Icon size={20} />
-                                    </div>
-                                    <div>
-                                        <h2 className="text-sm md:text-base font-bold text-brand-dark dark:text-dark-heading leading-snug mb-1">
+                                    <div className="flex items-center gap-3 mb-2.5">
+                                        <div className="w-9 h-9 md:w-10 md:h-10 bg-brand-dark dark:bg-dark-border/50 rounded-full flex items-center justify-center shrink-0">
+                                            <Icon size={18} className="text-brand-green" />
+                                        </div>
+                                        <h2 className="text-sm md:text-base font-bold text-brand-dark dark:text-dark-heading leading-snug">
                                             {card.title}
                                         </h2>
-                                        <p className="text-xs md:text-sm text-brand-inactive-text dark:text-dark-body leading-relaxed">
-                                            {card.description}
-                                        </p>
                                     </div>
+                                    <p className="text-xs md:text-sm text-brand-inactive-text dark:text-dark-body leading-relaxed">
+                                        {card.description}
+                                    </p>
                                 </div>
                             )
                         })}
                     </section>
 
                     {/* 4. Seção de Destaques em todo o Brasil (oculta quando já está vendo o Brasil todo ou quando há menos de 4 itens distintos) */}
-                    {showBrasilTodoSection && brasilTodoSection && (
+                    {showBrasilTodoSection && dedupedBrasilTodo && (
                         <HorizontalCarousel
-                            key={brasilTodoSection.id}
-                            title={brasilTodoSection.title}
-                            subtitle={brasilTodoSection.subtitle}
-                            items={brasilTodoSection.items}
-                            seeAllHref={brasilTodoSection.seeMoreLink || undefined}
+                            key={dedupedBrasilTodo.id}
+                            title={dedupedBrasilTodo.title}
+                            items={dedupedBrasilTodo.items}
+                            seeAllHref={dedupedBrasilTodo.seeMoreLink || undefined}
                             renderItem={(item: any) => (
                                 <ItemCard
                                     product={item}
@@ -683,16 +716,13 @@ export default function MarketplaceHome({
                     <HomeSellerBanner />
 
                     {/* 7. Outras seções eventuais */}
-                    {otherSections
-                        .filter((section) => !(hasClientPersonalizedProducts && section.id === "personalized"))
-                        .map((section) => {
+                    {dedupedOtherSections.map((section) => {
                         const seeAllHref = section.seeMoreLink || undefined
                         if (section.id === "topVitrines") {
                             return (
                                 <HorizontalCarousel
                                     key={section.id}
                                     title={section.title}
-                                    subtitle={section.subtitle}
                                     items={section.items}
                                     seeAllHref={seeAllHref}
                                     renderItem={(item: any) => <VitrineCard vitrine={item} userCoords={userCoords} locationContext={locationContext} className="w-full" />}
@@ -704,7 +734,6 @@ export default function MarketplaceHome({
                             <HorizontalCarousel
                                 key={section.id}
                                 title={section.title}
-                                subtitle={section.subtitle}
                                 items={section.items}
                                 seeAllHref={seeAllHref}
                                 renderItem={(item: any) => <ItemCard product={item} userCoords={userCoords} locationContext={locationContext} className="w-full" />}

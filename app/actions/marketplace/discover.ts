@@ -1977,16 +1977,20 @@ async function getHomeSectionsUncached(ctx: DiscoverCtx): Promise<HomeSection[]>
         }
     }
 
-    // 3. Global dedup com auto-refill apenas entre seções locais;
-    // destaques nacionais ("brasilTodo", "brasilTodoVitrines") preservam o ranking real do Brasil
-    // sem remover os melhores produtos/lojas só por já aparecerem nas seções locais.
-    const NATIONAL_HIGHLIGHT_SECTIONS = new Set(["brasilTodo", "brasilTodoVitrines"])
+    // 3. Global dedup com auto-refill entre seções locais e também em "brasilTodo"
+    // quando já existem seções locais na página (se a cidade for vazia, globalSeen fica vazio
+    // e "brasilTodo" preserva integralmente os destaques nacionais).
+    const NATIONAL_VITRINE_SECTIONS = new Set(["brasilTodoVitrines"])
     const globalSeen = new Set<string>()
     let totalRemovedByDedup = 0
     const finalSections: HomeSection[] = []
 
     for (const section of pool) {
-        if (NATIONAL_HIGHLIGHT_SECTIONS.has(section.id)) {
+        if (NATIONAL_VITRINE_SECTIONS.has(section.id)) {
+            finalSections.push({ ...section, items: section.items.slice(0, 20) })
+            continue
+        }
+        if (section.id === "brasilTodo" && globalSeen.size === 0) {
             finalSections.push({ ...section, items: section.items.slice(0, 20) })
             continue
         }

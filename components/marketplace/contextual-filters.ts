@@ -110,6 +110,11 @@ export const SECTION_FILTERS: Record<string, SectionFilterMapping> = {
         icon: "🆕",
         config: { showCategory: true, showPrice: true, showSort: true },
     },
+    "for-you": {
+        label: "Recomendados para você",
+        icon: "",
+        config: { showType: false, showCategory: true, showPrice: true, showSort: true, showPromo: true },
+    },
     theme_alimentacao: {
         label: "Sabores da região",
         icon: "🍽️",

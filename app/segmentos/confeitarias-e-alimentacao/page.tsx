@@ -12,7 +12,7 @@ import {
 const softwareSchema = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: "Dudit para Confeitarias e Alimentação",
+    name: "Sistema para Confeitaria, Doceria e Alimentação — Dudit",
     operatingSystem: "Web, Android, iOS",
     applicationCategory: "BusinessApplication",
     offers: {
@@ -21,7 +21,7 @@ const softwareSchema = {
         highPrice: "49.90",
         priceCurrency: "BRL",
     },
-    description: "Cardápio digital na bio, pedidos organizados no WhatsApp com 0% de comissão, sabores, adicionais e entregas locais.",
+    description: "Sistema e cardápio digital para confeitaria, doceria e marmitaria: pedidos organizados no WhatsApp com sabores, adicionais e 0% de comissão.",
 }
 
 const breadcrumbLd = {
@@ -40,7 +40,7 @@ const faqs = [
     },
     {
         question: "O cliente paga pelo sistema ou só no WhatsApp?",
-        answer: "Você escolhe. Pode receber pelo Pix ou dinheiro na entrega, ou habilitar pagamento online com Mercado Pago no plano Crescer.",
+        answer: "Você escolhe. Pode combinar Pix ou dinheiro na entrega, ou aceitar pagamento online direto no pedido.",
     },
     {
         question: "Serve para marmita, salgado e comida por quilo?",
@@ -77,11 +77,11 @@ export default function ConfeitariasEAlimentacaoSegmentPage() {
             badge={{ text: "Confeitarias, Doces e Marmitas", icon: <ShoppingBagIcon /> }}
             title={
                 <>
-                    Pedidos prontos no WhatsApp{" "}
-                    <span className="text-brand-green">com 0% de comissão.</span>
+                    Sistema para confeitaria e doceria{" "}
+                    <span className="text-brand-green">com pedidos no WhatsApp</span>
                 </>
             }
-            description="Crie seu cardápio digital na bio e receba encomendas com sabores, adicionais e endereço somados direto no seu celular."
+            description="Crie seu cardápio digital na bio e receba encomendas com sabores, adicionais e endereço somados direto no seu celular, com 0% de comissão."
             heroMockup={
                 <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border rounded-xl p-6 sm:p-8 shadow-xl relative w-full max-w-[380px]">
                     <div className="bg-white dark:bg-dark-surface rounded-2xl p-6 border border-gray-100 dark:border-dark-border shadow-sm space-y-4">
@@ -114,11 +114,10 @@ export default function ConfeitariasEAlimentacaoSegmentPage() {
             features={{
                 subtitle: "RECURSOS PARA SUA COZINHA",
                 title: "Mais encomendas, sem mensagem perdida",
-                lead: "O cardápio digital e o caixa básico entram no plano Grátis. Adicionais, pagamento online e entregas locais entram a partir do Crescer.",
+                lead: "Do cardápio na bio até a entrega, organize suas encomendas sem perder mensagens no WhatsApp.",
                 items: [
                     {
                         label: "CARDÁPIO DIGITAL",
-                        planNote: "Cardápio no Grátis · Adicionais no Crescer",
                         title: "Cardápio digital na bio",
                         description:
                             "Seus clientes veem fotos, escolhem tamanho, recheio e adicionais, e o pedido chega pronto no WhatsApp.",
@@ -148,7 +147,6 @@ export default function ConfeitariasEAlimentacaoSegmentPage() {
                     },
                     {
                         label: "MENSALIDADE FIXA",
-                        planNote: "0% de comissão em todos os planos",
                         title: "Sem porcentagem por pedido",
                         description:
                             "Na Dudit você paga uma mensalidade fixa a partir de R$ 0 e não divide cada encomenda por comissão.",
@@ -176,7 +174,6 @@ export default function ConfeitariasEAlimentacaoSegmentPage() {
                     },
                     {
                         label: "CAIXA E ENCOMENDAS",
-                        planNote: "Caixa básico no Grátis · Completo no Crescer",
                         title: "Balcão e encomendas juntos",
                         description:
                             "Se já tem seu controle, use só o cardápio. Quando quiser juntar balcão e encomendas, o caixa está aqui.",

@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
     title: {
-        absolute: "Cardápio Digital no WhatsApp para Confeitarias | Dudit",
+        absolute: "Sistema para Confeitaria, Doceria e Alimentação | Dudit",
     },
-    description: "Monte seu cardápio digital na bio com sabores, tamanhos e adicionais e receba pedidos prontos no WhatsApp com 0% de comissão.",
+    description: "Sistema e cardápio digital para confeitaria, doceria e marmitaria. Receba encomendas prontas no WhatsApp com sabores, adicionais e 0% de comissão.",
     openGraph: {
-        title: "Cardápio Digital no WhatsApp para Confeitarias | Dudit",
-        description: "Cardápio digital com sabores, tamanhos e adicionais para pedidos organizados no WhatsApp com 0% de comissão.",
+        title: "Sistema para Confeitaria, Doceria e Alimentação | Dudit",
+        description: "Sistema e cardápio digital com sabores, tamanhos e adicionais para receber encomendas no WhatsApp com 0% de comissão.",
         url: "https://dudit.com.br/segmentos/confeitarias-e-alimentacao",
         siteName: "Dudit",
         locale: "pt_BR",
@@ -15,8 +15,8 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: "summary_large_image",
-        title: "Cardápio Digital no WhatsApp para Confeitarias | Dudit",
-        description: "Cardápio digital na bio e pedidos no WhatsApp com 0% de comissão.",
+        title: "Sistema para Confeitaria, Doceria e Alimentação | Dudit",
+        description: "Sistema e cardápio digital na bio com pedidos prontos no WhatsApp.",
     },
     alternates: { canonical: "https://dudit.com.br/segmentos/confeitarias-e-alimentacao" },
 };

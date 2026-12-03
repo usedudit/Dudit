@@ -9,8 +9,8 @@ export default async function Image() {
         eyebrow: "LOJAS DE ROUPAS E CALÇADOS",
         title: "Vitrine na bio e grade",
         highlight: "de cor e tamanho",
-        subtitle: "Etiquetas com código de barras, pedidos no WhatsApp e Tiny ou Bling.",
-        pills: ["0% de comissão", "Grade P/M/G", "Tiny e Bling"],
+        subtitle: "Vitrine na bio, grade de cor e tamanho, etiquetas e caixa no celular.",
+        pills: ["0% de comissão", "Grade P/M/G", "Vitrine + Caixa"],
         urlPath: "dudit.com.br/segmentos",
     });
 }

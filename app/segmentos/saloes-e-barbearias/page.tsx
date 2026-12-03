@@ -14,7 +14,7 @@ import {
 const softwareSchema = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: "Dudit para Salões e Barbearias",
+    name: "Sistema para Salão de Beleza e Barbearia — Dudit",
     operatingSystem: "Web, Android, iOS",
     applicationCategory: "BusinessApplication",
     offers: {
@@ -23,7 +23,7 @@ const softwareSchema = {
         highPrice: "49.90",
         priceCurrency: "BRL",
     },
-    description: "Agenda online 24h, controle de equipe, venda de produtos no caixa e comissões para salões e barbearias.",
+    description: "Sistema de agendamento para salão de beleza e barbearia: agenda online 24h, controle de equipe, venda de produtos no caixa e comissões.",
 }
 
 const breadcrumbLd = {
@@ -75,11 +75,11 @@ export default function SaloesEBarbeariasSegmentPage() {
             badge={{ text: "Barbearias, Salões e Estética", icon: <SparklesIcon /> }}
             title={
                 <>
-                    Agenda online 24h{" "}
-                    <span className="text-brand-green">sem precisar responder toda hora</span>
+                    Sistema para salão e barbearia{" "}
+                    <span className="text-brand-green">com agenda online 24h</span>
                 </>
             }
-            description="Coloque o link da agenda na bio do Instagram e no WhatsApp. O cliente escolhe o profissional e o horário sozinho, com 0% de comissão."
+            description="Coloque o link da agenda na bio do Instagram e no WhatsApp. O cliente escolhe o profissional e o horário sozinho, e você controla equipe e caixa no mesmo lugar."
             heroMockup={
                 <div className="bg-brand-slate dark:bg-dark-border/30 border border-gray-100 dark:border-dark-border rounded-xl p-6 sm:p-8 shadow-xl relative w-full max-w-[380px]">
                     <div className="bg-white dark:bg-dark-surface rounded-2xl p-6 border border-gray-100 dark:border-dark-border shadow-sm space-y-4">
@@ -119,11 +119,10 @@ export default function SaloesEBarbeariasSegmentPage() {
             features={{
                 subtitle: "RECURSOS PARA SEU SALÃO",
                 title: "Mais horários preenchidos no seu dia",
-                lead: "A agenda online e o caixa básico entram no plano Grátis. Equipe entra no Crescer, e comissões e lembretes no WhatsApp entram no Escalar.",
+                lead: "Seus clientes marcam horário sozinhos pelo celular e você acompanha equipe, caixa e estoque no mesmo lugar.",
                 items: [
                     {
                         label: "AGENDA ONLINE",
-                        planNote: "Disponível no plano Grátis",
                         title: "Agenda no Instagram e WhatsApp",
                         description:
                             "Seu link mostra os horários livres 24h. O cliente marca o serviço em segundos, sem ligação.",
@@ -154,7 +153,6 @@ export default function SaloesEBarbeariasSegmentPage() {
                     },
                     {
                         label: "CAIXA E ESTOQUE",
-                        planNote: "Caixa básico no Grátis · Completo no Crescer",
                         title: "Venda de produtos no mesmo atendimento",
                         description:
                             "Venda pomadas, shampoos e cosméticos no caixa, com baixa no estoque e fechamento do dia organizado.",
@@ -179,7 +177,6 @@ export default function SaloesEBarbeariasSegmentPage() {
                     },
                     {
                         label: "EQUIPE E COMISSÕES",
-                        planNote: "Equipe no Crescer · Comissões no Escalar",
                         title: "Comissão por profissional",
                         description:
                             "Configure comissões por profissional ou serviço e veja o fechamento do mês sem conta manual.",
@@ -215,7 +212,7 @@ export default function SaloesEBarbeariasSegmentPage() {
                         icon: <CalendarDays className="w-5 h-5 text-white" />,
                         title: "Menos faltas",
                         description:
-                            "No plano Escalar, lembretes automáticos no WhatsApp avisam o cliente antes do horário.",
+                            "Lembretes automáticos no WhatsApp avisam o cliente antes do horário marcado.",
                     },
                     {
                         icon: <Sparkles className="w-5 h-5 text-white" />,

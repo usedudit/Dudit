@@ -13,7 +13,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 const PRODUCT_BASE_FIELDS = `
   id, short_id, store_id, partner_id, name, brand, price, promotional_price, images, video_thumbnail, rating,
-  stock_quantity, stock_available, created_at, marketplace_score,
+  stock_quantity, stock_available, condition, fulfillment_modes, created_at, marketplace_score,
   views_last_30_days, sales_last_7_days, sales_last_30_days, total_sales, favorites_count,
   marketplace_category_id,
   marketplace_category:marketplace_product_categories!marketplace_category_id(name, parent:marketplace_product_categories!parent_id(name)),
@@ -23,7 +23,7 @@ const PRODUCT_BASE_FIELDS = `
 
 const SERVICE_BASE_FIELDS = `
   id, short_id, store_id, partner_id, name, description, price, promotional_price, duration_minutes, price_type, billing_unit,
-  show_price_in_store, images, video_thumbnail, rating, created_at, marketplace_score,
+  fulfillment_modes, show_price_in_store, images, video_thumbnail, rating, created_at, marketplace_score,
   views_count, bookings_last_30_days, favorites_count,
   marketplace_category_id,
   marketplace_category:marketplace_service_categories!marketplace_category_id(name, parent:marketplace_service_categories!parent_id(name))
@@ -39,23 +39,6 @@ const PARTNER_JOIN = `
     phone, is_showcase_active, showcase_suspended_at, showcase_suspended_until, marketplace_reputation,
     addresses!store_id!left(city, state, neighborhood, latitude, longitude, is_default),
     delivery_settings!store_id!left(base_fee, included_km, extra_km_price, max_delivery_km, is_delivery_enabled, delivery_payer)
-  )
-`
-
-const PLAN_FIELDS = `
-  id, short_id, name, description, status, moderation_status, moderation_reason, images, show_in_marketplace,
-  partner_id, frequency_type, frequency_interval, created_at,
-  marketplace_score, views_count, signups_last_30_days, signups_last_7_days, total_signups, favorites_count,
-  partners(id, is_showcase_active, showcase_suspended_at, showcase_suspended_until),
-  stores!left(
-    id, short_id, name, slug, logo_url, banner_url,
-    is_showcase_active, showcase_suspended_at, showcase_suspended_until, marketplace_reputation,
-    addresses!store_id!left(city, state, neighborhood, latitude, longitude, is_default)
-  ),
-  recurring_plan_items(
-    id, item_type, product_id, variant_id, service_id, quantity, unit_price,
-    products:product_id(id, name, price, images, video_thumbnail),
-    services:service_id(id, name, price, duration_minutes, images, video_thumbnail)
   )
 `
 
@@ -183,6 +166,8 @@ function mapProductItem(item: any) {
     subcategoryName,
     partners: partner,
     itemType: "produto" as const,
+    condition: item.condition ?? null,
+    fulfillment_modes: item.fulfillment_modes ?? null,
     created_at: item.created_at,
     fallback_variant_price: variantFallback.fallback_variant_price,
     fallback_variant_image: variantFallback.fallback_variant_image,
@@ -221,65 +206,10 @@ function mapServiceItem(item: any) {
     duration_minutes: item.duration_minutes ?? null,
     price_type: item.price_type ?? null,
     billing_unit: item.billing_unit ?? null,
+    fulfillment_modes: item.fulfillment_modes ?? null,
     created_at: item.created_at,
     show_price_in_store: item.show_price_in_store !== false,
     marketplace_score: Number(item.marketplace_score ?? 0),
-  }
-}
-
-function mapPlanItem(item: any) {
-  const partner = buildPartnerPayload(item)
-  const rawStore = Array.isArray(item.stores) ? item.stores[0] : item.stores
-
-  let computedPrice = 0
-  let firstImage: string | null = null
-
-  if (Array.isArray(item.recurring_plan_items)) {
-    for (const planItem of item.recurring_plan_items) {
-      const qty = Number(planItem.quantity || 1)
-      let itemPrice = Number(planItem.unit_price || 0)
-      if (itemPrice <= 0) {
-        if (planItem.item_type === "product" && planItem.products) {
-          itemPrice = Number(planItem.products.price || 0)
-        } else if (planItem.item_type === "service" && planItem.services) {
-          itemPrice = Number(planItem.services.price || 0)
-        }
-      }
-      computedPrice += qty * itemPrice
-
-      if (!firstImage) {
-        if (planItem.item_type === "product" && planItem.products) {
-          const imgs = planItem.products.images
-          firstImage = (Array.isArray(imgs) && imgs[0]) || planItem.products.video_thumbnail || null
-        } else if (planItem.item_type === "service" && planItem.services) {
-          const imgs = planItem.services.images
-          firstImage = (Array.isArray(imgs) && imgs[0]) || planItem.services.video_thumbnail || null
-        }
-      }
-    }
-  }
-
-  const ownImages = (Array.isArray(item.images) ? item.images : []).filter(
-    (img: any): img is string => typeof img === "string" && img.trim().length > 0,
-  )
-  const fallbackImage =
-    firstImage || rawStore?.logo_url || "https://img.dudit.com.br/static/Placeholder.png"
-  const finalImages = ownImages.length > 0 ? ownImages : [fallbackImage]
-
-  return {
-    id: item.id,
-    short_id: item.short_id || null,
-    name: item.name,
-    description: item.description,
-    price: computedPrice,
-    images: finalImages,
-    itemType: "plano" as const,
-    partners: partner,
-    frequency_type: item.frequency_type,
-    frequency_interval: item.frequency_interval,
-    created_at: item.created_at,
-    subcategoryName: null,
-    marketplace_score: Number(item.marketplace_score || 0),
   }
 }
 
@@ -444,6 +374,14 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json().catch(() => ({}))
     const citySlug = typeof body?.citySlug === "string" ? body.citySlug.slice(0, 100) : null
+    const onlyType =
+      body?.onlyType === "produtos" || body?.onlyType === "servicos"
+        ? (body.onlyType as "produtos" | "servicos")
+        : undefined
+    const rawLimit = Number(body?.limit)
+    const requestedLimit =
+      Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(60, Math.max(1, Math.floor(rawLimit))) : null
+    const allowFallback = Boolean(body?.allowFallback)
     const summary = sanitizeClientSummary(body?.summary || {})
 
     const supabase = getAdminClient()
@@ -525,7 +463,7 @@ export async function POST(request: NextRequest) {
         summary.topServiceCategories.length > 0
     }
 
-    if (!summary.hasSignals) {
+    if (!summary.hasSignals && !allowFallback) {
       return NextResponse.json(
         { sections: [] },
         { headers: { "Cache-Control": "private, no-store" } },
@@ -538,41 +476,53 @@ export async function POST(request: NextRequest) {
     const scopes = getPartnerScopesForSingleRoundtrip(cityPartnerIds, statePartnerIds)
     const exploreBase = citySlug ? `/explorar/${citySlug}` : "/explorar/brasil"
 
-    const [productsSection, servicesSection, plansSection] = await Promise.all([
-      buildProductRecommendations(
-        supabase,
-        summary,
-        excludeIds,
-        scopes,
-        cityPartnerSet,
-        statePartnerSet,
-        exploreBase,
-      ),
-      buildServiceRecommendations(
-        supabase,
-        summary,
-        excludeIds,
-        scopes,
-        cityPartnerSet,
-        statePartnerSet,
-        exploreBase,
-      ),
-      buildPlanRecommendations(
-        supabase,
-        summary,
-        excludeIds,
-        scopes,
-        cityPartnerSet,
-        statePartnerSet,
-        exploreBase,
-      ),
+    const [productsSection, servicesSection] = await Promise.all([
+      onlyType === "servicos"
+        ? Promise.resolve(null)
+        : buildProductRecommendations(
+            supabase,
+            summary,
+            excludeIds,
+            scopes,
+            cityPartnerSet,
+            statePartnerSet,
+            exploreBase,
+            requestedLimit ?? 16,
+            allowFallback,
+          ),
+      onlyType === "produtos"
+        ? Promise.resolve(null)
+        : buildServiceRecommendations(
+            supabase,
+            summary,
+            excludeIds,
+            scopes,
+            cityPartnerSet,
+            statePartnerSet,
+            exploreBase,
+            requestedLimit ?? 14,
+            allowFallback,
+          ),
     ])
 
-    const sections: RecommendationSection[] = [
-      productsSection,
-      servicesSection,
-      plansSection,
-    ].filter((s): s is RecommendationSection => Boolean(s))
+    const rawSections: RecommendationSection[] = [productsSection, servicesSection].filter(
+      (s): s is RecommendationSection => Boolean(s),
+    )
+
+    // Guarantee cross-section uniqueness across returned recommendation sections
+    const seenKeys = new Set<string>()
+    const sections: RecommendationSection[] = []
+    for (const sec of rawSections) {
+      const uniqueItems = sec.items.filter((item: any) => {
+        const key = `${item.itemType || "item"}-${item.id}`
+        if (seenKeys.has(key)) return false
+        seenKeys.add(key)
+        return true
+      })
+      if (uniqueItems.length > 0) {
+        sections.push({ ...sec, items: uniqueItems })
+      }
+    }
 
     return NextResponse.json(
       { sections },
@@ -595,10 +545,15 @@ async function buildProductRecommendations(
   cityPartnerSet: Set<string>,
   statePartnerSet: Set<string>,
   exploreBase: string,
+  limit = 16,
+  allowFallback = false,
 ): Promise<RecommendationSection | null> {
   const catIds = summary.topProductCategories.map((c) => c.id)
   const topKw = summary.topKeywords[0]?.term || ""
-  if (catIds.length === 0 && !topKw) return null
+  if (catIds.length === 0 && !topKw && !allowFallback) return null
+
+  const queryCap = limit > 16 ? Math.min(100, limit * 2) : 35
+  const kwCap = limit > 16 ? Math.min(80, limit) : 25
 
   const queries: PromiseLike<any>[] = []
   for (const partnerScope of scopes) {
@@ -611,7 +566,7 @@ async function buildProductRecommendations(
         .eq("show_in_marketplace", true)
         .in("marketplace_category_id", catIds)
         .order("marketplace_score", { ascending: false, nullsFirst: false })
-        .limit(partnerScope ? 25 : 35)
+        .limit(partnerScope ? Math.min(queryCap, 40) : queryCap)
       if (partnerScope) q = q.in("partner_id", partnerScope)
       queries.push(q)
     }
@@ -626,7 +581,20 @@ async function buildProductRecommendations(
         .eq("show_in_marketplace", true)
         .or(`name.ilike.${pattern},brand.ilike.${pattern}`)
         .order("marketplace_score", { ascending: false, nullsFirst: false })
-        .limit(partnerScope ? 20 : 25)
+        .limit(partnerScope ? Math.min(kwCap, 30) : kwCap)
+      if (partnerScope) q = q.in("partner_id", partnerScope)
+      queries.push(q)
+    }
+
+    if (allowFallback && (catIds.length === 0 && !topKw || limit > 16)) {
+      let q = supabase
+        .from("products")
+        .select(`${PRODUCT_BASE_FIELDS}, ${PARTNER_JOIN}`)
+        .in("status", ["ativo", "active"])
+        .is("deleted_at", null)
+        .eq("show_in_marketplace", true)
+        .order("marketplace_score", { ascending: false, nullsFirst: false })
+        .limit(partnerScope ? 30 : Math.min(80, limit))
       if (partnerScope) q = q.in("partner_id", partnerScope)
       queries.push(q)
     }
@@ -684,7 +652,7 @@ async function buildProductRecommendations(
 
   scored.sort((a, b) => b.score - a.score)
   const diversified = applySellerDiversity(scored.map((s) => s.row))
-  const items = diversified.slice(0, 16).map(mapProductItem)
+  const items = diversified.slice(0, limit).map(mapProductItem)
   if (items.length === 0) return null
 
   const topCat = summary.topProductCategories[0]
@@ -695,20 +663,12 @@ async function buildProductRecommendations(
       ? `Recomendados para você em ${topCat.name}`
       : "Recomendados para você"
 
-  const subtitle = isKeywordDriven
-    ? `Porque você pesquisou ou viu "${topKw}"`
-    : "Com base no que você viu recentemente"
-
-  const seeMoreLink = isKeywordDriven
-    ? `${exploreBase}?type=produtos&q=${encodeURIComponent(topKw)}`
-    : `${exploreBase}?type=produtos`
-
   return {
     id: "rec-products",
     title,
-    subtitle,
+    subtitle: "",
     items,
-    seeMoreLink,
+    seeMoreLink: `${exploreBase}?section=for-you&type=produtos`,
   }
 }
 
@@ -720,10 +680,15 @@ async function buildServiceRecommendations(
   cityPartnerSet: Set<string>,
   statePartnerSet: Set<string>,
   exploreBase: string,
+  limit = 14,
+  allowFallback = false,
 ): Promise<RecommendationSection | null> {
   const catIds = summary.topServiceCategories.map((c) => c.id)
   const topKw = summary.topKeywords[0]?.term || ""
-  if (catIds.length === 0 && !topKw) return null
+  if (catIds.length === 0 && !topKw && !allowFallback) return null
+
+  const queryCap = limit > 14 ? Math.min(100, limit * 2) : 24
+  const kwCap = limit > 14 ? Math.min(80, limit) : 20
 
   const queries: PromiseLike<any>[] = []
   for (const partnerScope of scopes) {
@@ -736,7 +701,7 @@ async function buildServiceRecommendations(
         .eq("show_in_marketplace", true)
         .in("marketplace_category_id", catIds)
         .order("marketplace_score", { ascending: false, nullsFirst: false })
-        .limit(partnerScope ? 20 : 24)
+        .limit(partnerScope ? Math.min(queryCap, 35) : queryCap)
       if (partnerScope) q = q.in("partner_id", partnerScope)
       queries.push(q)
     }
@@ -751,7 +716,20 @@ async function buildServiceRecommendations(
         .eq("show_in_marketplace", true)
         .ilike("name", pattern)
         .order("marketplace_score", { ascending: false, nullsFirst: false })
-        .limit(partnerScope ? 15 : 20)
+        .limit(partnerScope ? Math.min(kwCap, 25) : kwCap)
+      if (partnerScope) q = q.in("partner_id", partnerScope)
+      queries.push(q)
+    }
+
+    if (allowFallback && (catIds.length === 0 && !topKw || limit > 14)) {
+      let q = supabase
+        .from("services")
+        .select(`${SERVICE_BASE_FIELDS}, ${PARTNER_JOIN}`)
+        .in("status", ["ativo", "active"])
+        .is("deleted_at", null)
+        .eq("show_in_marketplace", true)
+        .order("marketplace_score", { ascending: false, nullsFirst: false })
+        .limit(partnerScope ? 25 : Math.min(80, limit))
       if (partnerScope) q = q.in("partner_id", partnerScope)
       queries.push(q)
     }
@@ -783,92 +761,15 @@ async function buildServiceRecommendations(
   scored.sort((a, b) => b.score - a.score)
 
   const diversified = applySellerDiversity(scored.map((s) => s.row))
-  const items = diversified.slice(0, 14).map(mapServiceItem)
+  const items = diversified.slice(0, limit).map(mapServiceItem)
   if (items.length < 2) return null
 
   const topCat = summary.topServiceCategories[0]
   return {
     id: "rec-services",
     title: topCat ? `Serviços recomendados em ${topCat.name}` : "Serviços que você pode gostar",
-    subtitle: "Selecionados de acordo com o seu interesse",
+    subtitle: "",
     items,
-    seeMoreLink: `${exploreBase}?type=servicos`,
-  }
-}
-
-async function buildPlanRecommendations(
-  supabase: ReturnType<typeof getAdminClient>,
-  summary: UserInterestSummary,
-  excludeIds: Set<string>,
-  scopes: (string[] | null)[],
-  cityPartnerSet: Set<string>,
-  statePartnerSet: Set<string>,
-  exploreBase: string,
-): Promise<RecommendationSection | null> {
-  if (!summary.hasPlanInterest && summary.topPartnerIds.length === 0 && summary.topKeywords.length === 0) {
-    return null
-  }
-
-  const queries: PromiseLike<any>[] = scopes.map((partnerScope) => {
-    let q = supabase
-      .from("recurring_plans")
-      .select(PLAN_FIELDS)
-      .eq("status", "active")
-      .eq("show_in_marketplace", true)
-      .or("moderation_status.eq.approved,moderation_status.is.null")
-      .order("marketplace_score", { ascending: false, nullsFirst: false })
-      .limit(partnerScope ? 20 : 30)
-    if (partnerScope) q = q.in("partner_id", partnerScope)
-    return q
-  })
-
-  const results = await Promise.all(queries)
-  const rowMap = new Map<string, any>()
-  for (const res of results) {
-    for (const row of res?.data || []) {
-      if (!isRowShowcaseSuspended(row) && !rowMap.has(row.id)) {
-        rowMap.set(row.id, row)
-      }
-    }
-  }
-  const rows = Array.from(rowMap.values())
-
-  const filtered = rows.filter((r: any) => !excludeIds.has(r.id))
-  const candidates = filtered.length >= 2 ? filtered : rows
-  if (candidates.length < 2) return null
-
-  const partnerSet = new Set(summary.topPartnerIds)
-  let hasAffinityMatch = summary.hasPlanInterest
-
-  const scored: { row: any; score: number }[] = candidates.map((row: any) => {
-    let score = Number(row.marketplace_score || 0)
-    score += regionalTierBonus(row.partner_id, cityPartnerSet, statePartnerSet)
-    if (row.partner_id && partnerSet.has(row.partner_id)) {
-      score += 0.4
-      hasAffinityMatch = true
-    }
-    const hay = normalizeInterestText(`${row.name || ""} ${row.description || ""}`)
-    for (const kw of summary.topKeywords.slice(0, 4)) {
-      if (hay.includes(kw.term)) {
-        score += 0.3
-        hasAffinityMatch = true
-        break
-      }
-    }
-    return { row, score }
-  })
-
-  if (!hasAffinityMatch) return null
-
-  scored.sort((a, b) => b.score - a.score)
-  const items = applySellerDiversity(scored.map((s) => s.row)).slice(0, 12).map(mapPlanItem)
-  if (items.length < 2) return null
-
-  return {
-    id: "rec-plans",
-    title: "Assinaturas recomendadas para você",
-    subtitle: "Planos que combinam com o que você viu",
-    items,
-    seeMoreLink: `${exploreBase}?type=assinaturas`,
+    seeMoreLink: `${exploreBase}?section=for-you&type=servicos`,
   }
 }
