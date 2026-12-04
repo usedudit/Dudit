@@ -153,6 +153,7 @@ const nextConfig = {
     return config
   },
   experimental: {
+    agentUpgrade: "security",
     cpus: process.env.BUILD_FOR_RENDER || process.env.RENDER || process.env.CI ? 1 : undefined,
     optimizePackageImports: [
       '@/components',

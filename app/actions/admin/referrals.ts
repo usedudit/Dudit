@@ -2,6 +2,7 @@
 
 import { requireAdmin } from "@/lib/auth/admin-authorization"
 import { getAdminClient } from "@/lib/supabase/admin"
+import { decryptReferralPixKey } from "@/lib/services/referral.service"
 import { revalidatePath } from "next/cache"
 
 export interface AdminReferredPartnerDetail {
@@ -109,9 +110,12 @@ export async function adminGetReferralsOverviewAction(): Promise<{
     const storeNameByPartner = new Map<string, string>()
     const activePlanByPartner = new Map<string, { planName: string; status: string }>()
 
-    const [userProfilesRes, storesRes, subsRes] = await Promise.all([
+    const [userProfilesRes, profileEmailsRes, storesRes, subsRes] = await Promise.all([
       referrerUserIds.length > 0
-        ? admin.from("user_profiles").select("user_id, full_name, email").in("user_id", referrerUserIds)
+        ? admin.from("user_profiles").select("user_id, full_name").in("user_id", referrerUserIds)
+        : Promise.resolve({ data: [] as any[] }),
+      referrerUserIds.length > 0
+        ? admin.from("profiles").select("id, email").in("id", referrerUserIds)
         : Promise.resolve({ data: [] as any[] }),
       referredPartnerIds.length > 0
         ? admin
@@ -130,10 +134,14 @@ export async function adminGetReferralsOverviewAction(): Promise<{
         : Promise.resolve({ data: [] as any[] }),
     ])
 
+    const emailByUserId = new Map<string, string>(
+      ((profileEmailsRes.data || []) as any[]).map((profile) => [profile.id, profile.email || ""])
+    )
+
     for (const u of (userProfilesRes.data || []) as any[]) {
       userMetaMap.set(u.user_id, {
         fullName: u.full_name || "Usuário",
-        email: u.email || "",
+        email: emailByUserId.get(u.user_id) || "",
       })
     }
 
@@ -157,7 +165,8 @@ export async function adminGetReferralsOverviewAction(): Promise<{
 
     const profileByUser = new Map<string, any>()
     for (const p of profiles as any[]) {
-      profileByUser.set(p.user_id, p)
+      const decryptedPix = await decryptReferralPixKey(p.pix_key, p.pix_key_type)
+      profileByUser.set(p.user_id, { ...p, pix_key: decryptedPix })
     }
 
     const referralsByReferrer = new Map<string, AdminReferredPartnerDetail[]>()

@@ -2,6 +2,7 @@ import "server-only"
 
 import crypto from "crypto"
 import { getAdminClient } from "@/lib/supabase/admin"
+import { encryptCPF, decryptCpfIfEncrypted } from "@/lib/crypto"
 
 export const REFERRAL_COOKIE_NAME = "dudit_ref"
 export const DEFAULT_COMMISSION_RATE = 0.2
@@ -38,6 +39,31 @@ function generateRandomCode(): string {
   return `DUDIT-${suffix}`
 }
 
+function formatCpfDigits(digits: string): string {
+  const clean = digits.replace(/\D/g, "")
+  if (clean.length !== 11) return digits
+  return `${clean.slice(0, 3)}.${clean.slice(3, 6)}.${clean.slice(6, 9)}-${clean.slice(9)}`
+}
+
+export async function decryptReferralPixKey(
+  pixKey: string | null | undefined,
+  pixKeyType: string | null | undefined
+): Promise<string | null> {
+  if (!pixKey) return null
+  const isEncrypted = /^v\d+:/.test(pixKey)
+  if (pixKeyType === "cpf" || isEncrypted) {
+    try {
+      const decrypted = await decryptCpfIfEncrypted(pixKey)
+      if (!decrypted) return null
+      return pixKeyType === "cpf" ? formatCpfDigits(decrypted) : decrypted
+    } catch (err) {
+      console.error("[ReferralService] Failed to decrypt CPF pix_key:", err)
+      return null
+    }
+  }
+  return pixKey
+}
+
 /**
  * Retorna (ou cria) o perfil de indicação de um usuário.
  */
@@ -51,8 +77,10 @@ export async function getOrCreateReferralProfile(userId: string): Promise<Referr
     .maybeSingle()
 
   if (existing) {
+    const decryptedPixKey = await decryptReferralPixKey(existing.pix_key, existing.pix_key_type)
     return {
       ...existing,
+      pix_key: decryptedPixKey,
       commission_rate: Number(existing.commission_rate ?? DEFAULT_COMMISSION_RATE),
     } as ReferralProfile
   }
@@ -109,12 +137,28 @@ export async function updateReferralPixKey(
   }
 
   const cleanKey = pixKey ? pixKey.trim().slice(0, 140) : null
+  let storedPixKey: string | null = cleanKey || null
+
+  if (cleanKey && pixKeyType === "cpf") {
+    const cpfDigits = cleanKey.replace(/\D/g, "")
+    if (!cpfDigits) {
+      storedPixKey = null
+    } else {
+      try {
+        storedPixKey = await encryptCPF(cpfDigits)
+      } catch (err) {
+        console.error("[ReferralService] Failed to encrypt CPF pix_key:", err)
+        return { success: false, error: "Erro ao criptografar CPF." }
+      }
+    }
+  }
+
   const admin = getAdminClient()
   const { error } = await admin
     .from("referral_profiles")
     .update({
-      pix_key: cleanKey || null,
-      pix_key_type: cleanKey ? pixKeyType : null,
+      pix_key: storedPixKey,
+      pix_key_type: storedPixKey ? pixKeyType : null,
       updated_at: new Date().toISOString(),
     })
     .eq("user_id", userId)

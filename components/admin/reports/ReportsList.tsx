@@ -410,7 +410,7 @@ export default function ReportsList({
                                                                 {report.reason_label || report.reason}
                                                             </p>
                                                         </div>
-                                                        <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>
+                                                        <Badge variant={statusInfo.variant} icon={null}>{statusInfo.label}</Badge>
                                                     </div>
 
                                                     <div className="text-xs space-y-1.5 text-brand-inactive-text border-t border-b border-brand-border/50 dark:border-dark-border/50 py-3">

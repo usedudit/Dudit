@@ -529,8 +529,13 @@ export async function updateTeamMemberRole(
 
         const { data: targetProfile } = await admin
             .from("user_profiles")
-            .select("full_name, email")
+            .select("full_name")
             .eq("user_id", memberUserId)
+            .maybeSingle()
+        const { data: targetAuthProfile } = await admin
+            .from("profiles")
+            .select("email")
+            .eq("id", memberUserId)
             .maybeSingle()
 
         await import("@/lib/security/audit-logger").then(m => m.auditLog({
@@ -542,7 +547,7 @@ export async function updateTeamMemberRole(
                 oldRole: targetRoleId,
                 newRole: String(newRole || "").toLowerCase(),
                 targetName: targetProfile?.full_name || null,
-                targetEmail: targetProfile?.email || null,
+                targetEmail: targetAuthProfile?.email || null,
             }
         }))
 
@@ -612,8 +617,13 @@ export async function removeTeamMember(memberUserId: string): Promise<{ success:
 
         const { data: targetProfile } = await admin
             .from("user_profiles")
-            .select("full_name, email")
+            .select("full_name")
             .eq("user_id", memberUserId)
+            .maybeSingle()
+        const { data: targetAuthProfile } = await admin
+            .from("profiles")
+            .select("email")
+            .eq("id", memberUserId)
             .maybeSingle()
 
         const { error } = await admin
@@ -631,7 +641,7 @@ export async function removeTeamMember(memberUserId: string): Promise<{ success:
             metadata: {
                 removedRole: targetRoleId,
                 targetName: targetProfile?.full_name || null,
-                targetEmail: targetProfile?.email || null,
+                targetEmail: targetAuthProfile?.email || null,
             },
         }))
 

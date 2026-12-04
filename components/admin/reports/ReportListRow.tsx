@@ -83,18 +83,18 @@ const ReportListRow = React.memo(({
                             report.target_type === "review"
                                 ? `Avaliação #${report.target_id.slice(0, 8)}`
                                 : report.target_type === "product"
-                                ? `Produto #${report.target_id.slice(0, 8)}`
-                                : report.target_type === "service"
-                                ? `Serviço #${report.target_id.slice(0, 8)}`
-                                : report.target_type === "partner" || (report.target_type as string) === "store"
-                                ? `Loja #${report.target_id.slice(0, 8)}`
-                                : report.target_type === "return_request"
-                                ? `Devolução #${report.target_id.slice(0, 8)}`
-                                : report.target_type === "recurring_plan"
-                                ? `Assinatura #${report.target_id.slice(0, 8)}`
-                                : report.target_type === "community_video"
-                                ? `Vídeo #${report.target_id.slice(0, 8)}`
-                                : report.target_id
+                                    ? `Produto #${report.target_id.slice(0, 8)}`
+                                    : report.target_type === "service"
+                                        ? `Serviço #${report.target_id.slice(0, 8)}`
+                                        : report.target_type === "partner" || (report.target_type as string) === "store"
+                                            ? `Loja #${report.target_id.slice(0, 8)}`
+                                            : report.target_type === "return_request"
+                                                ? `Devolução #${report.target_id.slice(0, 8)}`
+                                                : report.target_type === "recurring_plan"
+                                                    ? `Assinatura #${report.target_id.slice(0, 8)}`
+                                                    : report.target_type === "community_video"
+                                                        ? `Vídeo #${report.target_id.slice(0, 8)}`
+                                                        : report.target_id
                         )}
                     </span>
                     <span className="text-[11px] font-medium text-brand-inactive-text opacity-70">
@@ -137,7 +137,7 @@ const ReportListRow = React.memo(({
             {/* Tipo */}
             <td className="p-2 border-b border-brand-border dark:border-dark-border text-center">
                 <div className="flex justify-center">
-                    <Badge variant={targetTypeBadgeVariant[report.target_type] || "gray"}>
+                    <Badge variant={targetTypeBadgeVariant[report.target_type] || "gray"} icon={null}>
                         {targetTypeLabels[report.target_type] || report.target_type}
                     </Badge>
                 </div>
@@ -146,7 +146,7 @@ const ReportListRow = React.memo(({
             {/* Status */}
             <td className="p-2 border-b border-brand-border dark:border-dark-border text-center">
                 <div className="flex justify-center">
-                    <Badge variant={statusInfo.variant}>
+                    <Badge variant={statusInfo.variant} icon={null}>
                         {statusInfo.label}
                     </Badge>
                 </div>
