@@ -1,5 +1,6 @@
 "use client"
 
+import { useMemo } from "react"
 import { useSupabase } from "@/providers/supabase-provider"
 import { useUserSession } from "@/hooks/use-user-session"
 
@@ -19,22 +20,28 @@ export function useUserProfile(fallbackData?: UserProfileData | null): UserProfi
   const { isLoading: isAuthLoading, sessionData } = useSupabase()
 
   // Use sessionData from context if available as higher priority fallback
-  const contextProfile = sessionData?.profile ? {
-    full_name: sessionData.profile.full_name || null,
-    address: sessionData.profile.city ? `${sessionData.profile.city} - ${sessionData.profile.state}` : null,
-    avatar_url: null
-  } : null
+  const sessionFullName = sessionData?.profile?.full_name ?? null
+  const sessionCity = sessionData?.profile?.city ?? null
+  const sessionState = sessionData?.profile?.state ?? null
+  const hasSessionProfile = Boolean(sessionData?.profile)
+
+  const contextProfile = useMemo<UserProfileData | null>(() => {
+    if (!hasSessionProfile) return null
+    return {
+      full_name: sessionFullName,
+      address: sessionCity ? `${sessionCity} - ${sessionState}` : null,
+      avatar_url: null,
+    }
+  }, [hasSessionProfile, sessionFullName, sessionCity, sessionState])
 
   const effectiveFallback = fallbackData !== undefined ? fallbackData : contextProfile
 
   // Reuse the shared `user-session-${user.id}` SWR cache from `useUserSession`
-  // instead of maintaining a second SWR key (`user-profile-${user.id}`) that
-  // queries the same `user_profiles` and `addresses` tables.
-  const session = useUserSession(
-    effectiveFallback !== undefined
-      ? { profile: effectiveFallback, cartCount: 0 }
-      : undefined
-  )
+  // without seeding/overwriting it with partial profile fallback data (which would
+  // clobber cartCount/address or ping-pong between ERPHeader and page-level callers).
+  const session = useUserSession(undefined, {
+    skipMountFetch: Boolean(effectiveFallback),
+  })
 
   if (effectiveFallback) {
     return {

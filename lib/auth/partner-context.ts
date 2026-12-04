@@ -650,28 +650,62 @@ const resolveDefaultStoreIdStatic = (partnerId: string) => unstable_cache(
     }
 )
 
-const checkValidActiveStoreStatic = (partnerId: string, storeId: string) => unstable_cache(
-    async (): Promise<boolean> => {
-        try {
-            const admin = createAdminClient()
-            const { data: validStore } = await admin.from("stores")
-                .select("id")
-                .eq("id", storeId)
-                .eq("partner_id", partnerId)
-                .eq("is_active", true)
-                .is("suspended_at", null)
-                .maybeSingle()
-            return !!validStore
-        } catch {
-            return false
+const VALID_ACTIVE_STORE_TTL_MS = 60_000
+const VALID_ACTIVE_STORE_MAX = 1000
+const validActiveStoreCache = new Map<string, number>()
+const inFlightValidActiveStore = new Map<string, Promise<boolean>>()
+
+const checkValidActiveStoreStatic = (partnerId: string, storeId: string) => {
+    const cacheKey = `${partnerId}:${storeId}`
+    return async (): Promise<boolean> => {
+        const now = Date.now()
+        const cachedUntil = validActiveStoreCache.get(cacheKey)
+        if (cachedUntil !== undefined && now < cachedUntil) {
+            return true
         }
-    },
-    [`partner-store-valid-${partnerId}-${storeId}`],
-    {
-        tags: [TAGS.partner(partnerId)],
-        revalidate: 300 // 5 minutes
+
+        const existing = inFlightValidActiveStore.get(cacheKey)
+        if (existing) return existing
+
+        const run = unstable_cache(
+            async (): Promise<boolean> => {
+                try {
+                    const admin = createAdminClient()
+                    const { data: validStore } = await admin.from("stores")
+                        .select("id")
+                        .eq("id", storeId)
+                        .eq("partner_id", partnerId)
+                        .eq("is_active", true)
+                        .is("suspended_at", null)
+                        .maybeSingle()
+                    return !!validStore
+                } catch {
+                    return false
+                }
+            },
+            [`partner-store-valid-${partnerId}-${storeId}`],
+            {
+                tags: [TAGS.partner(partnerId)],
+                revalidate: 300 // 5 minutes
+            }
+        )().then((isValid) => {
+            if (isValid) {
+                if (validActiveStoreCache.size >= VALID_ACTIVE_STORE_MAX) {
+                    validActiveStoreCache.clear()
+                }
+                validActiveStoreCache.set(cacheKey, Date.now() + VALID_ACTIVE_STORE_TTL_MS)
+            }
+            return isValid
+        }).finally(() => {
+            if (inFlightValidActiveStore.get(cacheKey) === run) {
+                inFlightValidActiveStore.delete(cacheKey)
+            }
+        })
+
+        inFlightValidActiveStore.set(cacheKey, run)
+        return run
     }
-)
+}
 
 async function resolveDefaultStoreId(partnerId: string): Promise<string | null> {
     return resolveDefaultStoreIdStatic(partnerId)()

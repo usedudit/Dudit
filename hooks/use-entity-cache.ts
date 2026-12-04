@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useSyncExternalStore } from "react"
+import { useCallback, useMemo, useRef, useSyncExternalStore } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 
 const FETCH_TIMEOUT_MS = 20_000 // 20s timeout for background detail fetches
@@ -109,6 +109,13 @@ export function useEntityCache<TListItem extends { id: string }, TDetail extends
     const cacheKey = getCacheKey(entityType, partnerId)
     const cacheMap = getEntityCacheMap(cacheKey)
 
+    // Keep callback props in refs so inline functions passed by callers
+    // don't churn memoized cache methods or downstream callbacks (e.g. onBack).
+    const getDetailFnRef = useRef(getDetailFn)
+    getDetailFnRef.current = getDetailFn
+    const listToDetailRef = useRef(listToDetail)
+    listToDetailRef.current = listToDetail
+
     // Snapshot for useSyncExternalStore - uses global version counter
     const getSnapshot = useCallback(() => getVersion(cacheKey), [cacheKey])
     const subscribeFn = useCallback(
@@ -128,15 +135,16 @@ export function useEntityCache<TListItem extends { id: string }, TDetail extends
                 // NEVER overwrite a full-detail entry with partial list data,
                 // regardless of staleTime. A full entry is always more complete.
                 if (existing && !existing.partial) continue
-                const detail = listToDetail ? listToDetail(item) : item
-                cacheMap.set(item.id, { data: detail as TDetail, timestamp: Date.now(), partial: !!listToDetail })
+                const mapper = listToDetailRef.current
+                const detail = mapper ? mapper(item) : item
+                cacheMap.set(item.id, { data: detail as TDetail, timestamp: Date.now(), partial: !!mapper })
                 changed = true
             }
             if (changed) {
                 notifySubscribers(cacheKey)
             }
         },
-        [cacheMap, cacheKey, listToDetail],
+        [cacheMap, cacheKey],
     )
 
     // ── Get entity (cache-first, fetch if stale/missing/partial) ─────────
@@ -161,7 +169,7 @@ export function useEntityCache<TListItem extends { id: string }, TDetail extends
             // If partial, stale, or missing → trigger background fetch (deduplicated)
             if (needsFetch) {
                 if (!inFlightRequests.has(flightKey)) {
-                    const promise = withTimeout(getDetailFn(id), FETCH_TIMEOUT_MS)
+                    const promise = withTimeout(getDetailFnRef.current(id), FETCH_TIMEOUT_MS)
                         .then((detail) => {
                             if (detail) {
                                 // Full detail: set partial=false so it won't refetch
@@ -194,7 +202,7 @@ export function useEntityCache<TListItem extends { id: string }, TDetail extends
                 isStale: !!entry?.partial || (!!entry && Date.now() - entry.timestamp >= staleTime),
             }
         },
-        [cacheMap, cacheKey, getDetailFn, staleTime],
+        [cacheMap, cacheKey, staleTime],
     )
 
     // ── Prefetch entity (for hover/touch) ────────────────────────────────
@@ -208,7 +216,7 @@ export function useEntityCache<TListItem extends { id: string }, TDetail extends
             const flightKey = `${cacheKey}:${id}`
             if (inFlightRequests.has(flightKey)) return // Already fetching
 
-            const promise = withTimeout(getDetailFn(id), FETCH_TIMEOUT_MS)
+            const promise = withTimeout(getDetailFnRef.current(id), FETCH_TIMEOUT_MS)
                 .then((detail) => {
                     if (detail) {
                         cacheMap.set(id, { data: detail, timestamp: Date.now() })
@@ -221,7 +229,7 @@ export function useEntityCache<TListItem extends { id: string }, TDetail extends
                 })
             inFlightRequests.set(flightKey, promise)
         },
-        [cacheMap, cacheKey, getDetailFn, staleTime],
+        [cacheMap, cacheKey, staleTime],
     )
 
     // ── List Cache Updaters ────────────────────────────────────────────────
@@ -277,7 +285,7 @@ export function useEntityCache<TListItem extends { id: string }, TDetail extends
             cacheMap.delete(id)
             notifySubscribers(cacheKey)
 
-            getDetailFn(id)
+            getDetailFnRef.current(id)
                 .then((detail) => {
                     if (detail) {
                         cacheMap.set(id, { data: detail, timestamp: Date.now(), partial: false })
@@ -291,7 +299,7 @@ export function useEntityCache<TListItem extends { id: string }, TDetail extends
                     // Fail silently, preserving existing state or letting query cache stay as is.
                 })
         },
-        [cacheMap, cacheKey, getDetailFn, updateItemInListCache, removeItemFromListCache],
+        [cacheMap, cacheKey, updateItemInListCache, removeItemFromListCache],
     )
 
     const invalidateList = useCallback(() => {
@@ -331,15 +339,28 @@ export function useEntityCache<TListItem extends { id: string }, TDetail extends
         [cacheMap, cacheKey, updateItemInListCache],
     )
 
-    return {
-        populateFromList,
-        getEntity,
-        prefetchEntity,
-        invalidateEntity,
-        invalidateList,
-        invalidateAll,
-        optimisticUpdate,
-        setEntity,
-        removeItemFromListCache,
-    }
+    return useMemo(
+        () => ({
+            populateFromList,
+            getEntity,
+            prefetchEntity,
+            invalidateEntity,
+            invalidateList,
+            invalidateAll,
+            optimisticUpdate,
+            setEntity,
+            removeItemFromListCache,
+        }),
+        [
+            populateFromList,
+            getEntity,
+            prefetchEntity,
+            invalidateEntity,
+            invalidateList,
+            invalidateAll,
+            optimisticUpdate,
+            setEntity,
+            removeItemFromListCache,
+        ],
+    )
 }

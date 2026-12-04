@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast"
 import { useStore } from "@/lib/store-context"
 import { useUserProfile } from "@/hooks/use-user-profile"
 import { useEntityPage } from "@/hooks/use-entity-page"
+import { useInfiniteScrollObserver } from "@/hooks/use-infinite-scroll-observer"
 import { useUndoGracePeriod } from "@/hooks/use-undo-grace-period"
 import { replaceUrl } from "@/lib/navigation/history"
 
@@ -375,6 +376,7 @@ export default function OrdersPage({
 
     const itemsPerPage = 8
 
+    const observerTarget = useRef<HTMLDivElement>(null)
     const tableContainerRef = useRef<HTMLDivElement>(null)
     const [scrollState, setScrollState] = useState({ left: false, right: false })
 
@@ -414,6 +416,15 @@ export default function OrdersPage({
         window.addEventListener("resize", checkScroll)
         return () => window.removeEventListener("resize", checkScroll)
     }, [checkScroll, effectiveViewMode, effectiveOrders])
+
+    useInfiniteScrollObserver(observerTarget, {
+        enabled: true,
+        hasNextPage: !!hasNextPage,
+        isFetchingNextPage,
+        fetchNextPage: () => fetchNextPage(),
+        rootMargin: "320px",
+        threshold: 0,
+    })
 
     // Aggressive prefetch: pre-warm cache for first 3 visible items
     const prefetchedRef = useRef(false)
@@ -1712,6 +1723,7 @@ export default function OrdersPage({
                                         </AnimatePresence>
                                     )}
                                 </AnimatePresence>
+                                {hasNextPage ? <div ref={observerTarget} className="h-12 w-full shrink-0" aria-hidden /> : null}
                             </div>
 
                             {hasOrders && paginated.length > 0 && (

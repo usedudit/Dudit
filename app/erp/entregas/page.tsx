@@ -29,10 +29,13 @@ export default async function DeliveriesRoutePage({
     : []
 
   const partnerId = context.partnerId
+  const isDeliveryRole = String(context.roleId || context.role || "").toLowerCase() === "delivery"
   const [{ allowed }, page, carrier, initialPrefillOrders] = await Promise.all([
     checkPermission(partnerId, "delivery", "view"),
     getERPDeliveriesPageAction(partnerId, { cursor: null, limit: 25 }),
-    getERPCarrierDeliveriesEnabledAction(partnerId),
+    isDeliveryRole
+      ? Promise.resolve({ success: true as const, enabled: false })
+      : getERPCarrierDeliveriesEnabledAction(partnerId),
     prefillOrderIds.length > 0
       ? fetchDeliveryOrdersByIdsAction(partnerId, prefillOrderIds)
       : Promise.resolve([]),

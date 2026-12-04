@@ -246,53 +246,142 @@ async function syncDeliveredOrdersToErps(params: {
   }
 }
 
-export async function expireOldDuditNetworkRequests(adminClient: any, partnerId?: string) {
-  try {
-    const cutoffIso = new Date(Date.now() - DUDIT_NETWORK_EXPIRATION_MS).toISOString()
-    let query = adminClient
-      .from("delivery_assignments")
-      .select("id, delivery_id, order_id, assigned_at")
-      .in("status", ["available", "requested"])
-      .is("driver_id", null)
-      .lt("assigned_at", cutoffIso)
+const DUDIT_NETWORK_EXPIRE_THROTTLE_MS = 60_000
+const DUDIT_NETWORK_EXPIRE_MAX = 500
+const lastDuditNetworkExpireAt = new Map<string, number>()
+const inFlightDuditNetworkExpire = new Map<string, Promise<void>>()
 
-    if (partnerId) {
-      query = query.eq("partner_id", partnerId)
+const PLATFORM_DRIVER_PROFILE_TTL_MS = 60_000
+const PLATFORM_DRIVER_PROFILE_MAX = 500
+const platformDriverProfileCache = new Map<string, { data: any; expiresAt: number }>()
+
+async function getPlatformDriverProfilesBatch(driverUserIds: string[]): Promise<Map<string, any>> {
+  const result = new Map<string, any>()
+  const uniqueIds = Array.from(new Set(driverUserIds.filter(Boolean)))
+  if (uniqueIds.length === 0) return result
+
+  const now = Date.now()
+  const missingIds: string[] = []
+  for (const id of uniqueIds) {
+    const cached = platformDriverProfileCache.get(id)
+    if (cached && now < cached.expiresAt) {
+      result.set(id, cached.data)
+    } else {
+      missingIds.push(id)
     }
+  }
 
-    const { data: expiredAssignments, error } = await query
-    if (error || !expiredAssignments || expiredAssignments.length === 0) return
+  if (missingIds.length === 0) return result
 
-    const expiredIds = expiredAssignments.map((a: any) => a.id)
-    const expiredDeliveryIds = Array.from(new Set(expiredAssignments.map((a: any) => a.delivery_id).filter(Boolean)))
+  const admin = getAdminClient()
+  const [{ data: profiles }, { data: driverRows }] = await Promise.all([
+    admin.from("user_profiles").select("user_id, full_name, phone").in("user_id", missingIds),
+    admin.from("delivery_drivers").select("user_id, vehicle_type, vehicle_plate, city").in("user_id", missingIds),
+  ])
 
-    const nowIso = new Date().toISOString()
+  const driverInfoByUserId = new Map<string, any>()
+  for (const dRow of driverRows || []) {
+    if (dRow?.user_id) driverInfoByUserId.set(String(dRow.user_id), dRow)
+  }
 
-    // 1. Mark assignments as cancelled
-    await adminClient
-      .from("delivery_assignments")
-      .update({
-        status: "cancelled",
-        cancelled_at: nowIso,
-        failure_reason: "Tempo limite para aceite na Rede Dudit expirado (15 min)",
-        updated_at: nowIso,
-      })
-      .in("id", expiredIds)
+  const expiresAt = Date.now() + PLATFORM_DRIVER_PROFILE_TTL_MS
+  if (platformDriverProfileCache.size + missingIds.length >= PLATFORM_DRIVER_PROFILE_MAX) {
+    platformDriverProfileCache.clear()
+  }
 
-    // 2. Revert deliveries to entrega própria (delivery_person_id: null if it was dudit_network or platform)
-    if (expiredDeliveryIds.length > 0) {
+  for (const prof of profiles || []) {
+    if (!prof?.user_id) continue
+    const uid = String(prof.user_id)
+    const dInfo = driverInfoByUserId.get(uid)
+    const entry = {
+      id: uid,
+      fullName: prof.full_name || "Entregador Dudit",
+      phone: prof.phone || null,
+      avatarUrl: null,
+      vehicleType: dInfo?.vehicle_type === "moto" ? "Moto" : dInfo?.vehicle_type === "carro" ? "Carro" : (dInfo?.vehicle_type || null),
+      vehiclePlate: dInfo?.vehicle_plate || null,
+      city: dInfo?.city || null,
+    }
+    platformDriverProfileCache.set(uid, { data: entry, expiresAt })
+    result.set(uid, entry)
+  }
+
+  return result
+}
+
+export async function expireOldDuditNetworkRequests(adminClient: any, partnerId?: string) {
+  const throttleKey = partnerId || "__global__"
+  const now = Date.now()
+  const lastRun = lastDuditNetworkExpireAt.get(throttleKey)
+  if (lastRun !== undefined && now - lastRun < DUDIT_NETWORK_EXPIRE_THROTTLE_MS) {
+    return
+  }
+
+  const existing = inFlightDuditNetworkExpire.get(throttleKey)
+  if (existing) {
+    return existing
+  }
+
+  const run = (async () => {
+    try {
+      const cutoffIso = new Date(Date.now() - DUDIT_NETWORK_EXPIRATION_MS).toISOString()
+      let query = adminClient
+        .from("delivery_assignments")
+        .select("id, delivery_id, order_id, assigned_at")
+        .in("status", ["available", "requested"])
+        .is("driver_id", null)
+        .lt("assigned_at", cutoffIso)
+
+      if (partnerId) {
+        query = query.eq("partner_id", partnerId)
+      }
+
+      const { data: expiredAssignments, error } = await query
+      if (lastDuditNetworkExpireAt.size >= DUDIT_NETWORK_EXPIRE_MAX) {
+        lastDuditNetworkExpireAt.clear()
+      }
+      lastDuditNetworkExpireAt.set(throttleKey, Date.now())
+      if (error || !expiredAssignments || expiredAssignments.length === 0) return
+
+      const expiredIds = expiredAssignments.map((a: any) => a.id)
+      const expiredDeliveryIds = Array.from(new Set(expiredAssignments.map((a: any) => a.delivery_id).filter(Boolean)))
+
+      const nowIso = new Date().toISOString()
+
+      // 1. Mark assignments as cancelled
       await adminClient
-        .from("deliveries")
+        .from("delivery_assignments")
         .update({
-          delivery_person_id: null,
+          status: "cancelled",
+          cancelled_at: nowIso,
+          failure_reason: "Tempo limite para aceite na Rede Dudit expirado (15 min)",
           updated_at: nowIso,
         })
-        .in("id", expiredDeliveryIds)
-        .or("delivery_person_id.is.null,delivery_person_id.eq.dudit_network,delivery_person_id.eq.platform:dudit_network")
+        .in("id", expiredIds)
+
+      // 2. Revert deliveries to entrega própria (delivery_person_id: null if it was dudit_network or platform)
+      if (expiredDeliveryIds.length > 0) {
+        await adminClient
+          .from("deliveries")
+          .update({
+            delivery_person_id: null,
+            updated_at: nowIso,
+          })
+          .in("id", expiredDeliveryIds)
+          .or("delivery_person_id.is.null,delivery_person_id.eq.dudit_network,delivery_person_id.eq.platform:dudit_network")
+      }
+    } catch (err) {
+      console.warn("[expireOldDuditNetworkRequests] Error cancelling expired requests:", err)
     }
-  } catch (err) {
-    console.warn("[expireOldDuditNetworkRequests] Error cancelling expired requests:", err)
-  }
+  })()
+
+  inFlightDuditNetworkExpire.set(throttleKey, run)
+  run.finally(() => {
+    if (inFlightDuditNetworkExpire.get(throttleKey) === run) {
+      inFlightDuditNetworkExpire.delete(throttleKey)
+    }
+  })
+  return run
 }
 
 function getDeliveryStatusHumanLabel(status: string): string {
@@ -2301,33 +2390,9 @@ export async function getERPDeliveryPlanAccessAction(partnerId: string) {
             }
           }
 
-          let driverProfileMap = new Map<string, any>()
-          if (platformDriverUserIds.size > 0) {
-            const driverIdsArray = Array.from(platformDriverUserIds)
-            const [{ data: profiles }, { data: driverRows }] = await Promise.all([
-              getAdminClient().from("user_profiles").select("user_id, full_name, phone").in("user_id", driverIdsArray),
-              getAdminClient().from("delivery_drivers").select("user_id, vehicle_type, vehicle_plate, city").in("user_id", driverIdsArray),
-            ])
-
-            const driverInfoByUserId = new Map<string, any>()
-            for (const dRow of driverRows || []) {
-              if (dRow?.user_id) driverInfoByUserId.set(String(dRow.user_id), dRow)
-            }
-
-            for (const prof of profiles || []) {
-              if (!prof?.user_id) continue
-              const dInfo = driverInfoByUserId.get(String(prof.user_id))
-              driverProfileMap.set(String(prof.user_id), {
-                id: String(prof.user_id),
-                fullName: prof.full_name || "Entregador Dudit",
-                phone: prof.phone || null,
-                avatarUrl: null,
-                vehicleType: dInfo?.vehicle_type === "moto" ? "Moto" : dInfo?.vehicle_type === "carro" ? "Carro" : (dInfo?.vehicle_type || null),
-                vehiclePlate: dInfo?.vehicle_plate || null,
-                city: dInfo?.city || null,
-              })
-            }
-          }
+          const driverProfileMap = platformDriverUserIds.size > 0
+            ? await getPlatformDriverProfilesBatch(Array.from(platformDriverUserIds))
+            : new Map<string, any>()
 
           const hasMore = rows.length > limit
           const items = (hasMore ? rows.slice(0, limit) : rows).map((row: any) => {
@@ -2557,33 +2622,9 @@ export async function getERPDeliveryPlanAccessAction(partnerId: string) {
       }
     }
 
-    let driverProfileMap = new Map<string, any>()
-    if (platformDriverUserIds.size > 0) {
-      const driverIdsArray = Array.from(platformDriverUserIds)
-      const [{ data: profiles }, { data: driverRows }] = await Promise.all([
-        getAdminClient().from("user_profiles").select("user_id, full_name, phone").in("user_id", driverIdsArray),
-        getAdminClient().from("delivery_drivers").select("user_id, vehicle_type, vehicle_plate, city").in("user_id", driverIdsArray),
-      ])
-
-      const driverInfoByUserId = new Map<string, any>()
-      for (const dRow of driverRows || []) {
-        if (dRow?.user_id) driverInfoByUserId.set(String(dRow.user_id), dRow)
-      }
-
-      for (const prof of profiles || []) {
-        if (!prof?.user_id) continue
-        const dInfo = driverInfoByUserId.get(String(prof.user_id))
-        driverProfileMap.set(String(prof.user_id), {
-          id: String(prof.user_id),
-          fullName: prof.full_name || "Entregador Dudit",
-          phone: prof.phone || null,
-          avatarUrl: null,
-          vehicleType: dInfo?.vehicle_type === "moto" ? "Moto" : dInfo?.vehicle_type === "carro" ? "Carro" : (dInfo?.vehicle_type || null),
-          vehiclePlate: dInfo?.vehicle_plate || null,
-          city: dInfo?.city || null,
-        })
-      }
-    }
+    const driverProfileMap = platformDriverUserIds.size > 0
+      ? await getPlatformDriverProfilesBatch(Array.from(platformDriverUserIds))
+      : new Map<string, any>()
 
     const hasMore = rows.length > limit
     const items = (hasMore ? rows.slice(0, limit) : rows).map((row: any) => {

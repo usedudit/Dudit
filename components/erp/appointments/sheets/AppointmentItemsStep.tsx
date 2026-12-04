@@ -1,4 +1,3 @@
-import React, { useMemo } from "react"
 import { motion } from "framer-motion"
 import { Package, AlertTriangleIcon, InfoIcon } from "@/lib/icons"
 import { Badge, type BadgeVariant, IconPlaceholder } from "@/components/reusable"
@@ -114,9 +113,7 @@ export function AppointmentItemsStep({ items, onItemsChange, services, partnerPl
                 <p className="text-brand-inactive-text dark:text-dark-body text-sm mb-6">
                     Ajuste a quantidade de cada item para este agendamento.
                     {isAdvancedPlan && hasTrackedStockItems && (
-                        <span className="ml-2 text-xs text-blue-600 bg-blue-50 dark:bg-blue-900/10 px-2 py-0.5 rounded">
-                            Estoque verificado antes de confirmar
-                        </span>
+                        <Badge variant="blue">Estoque verificado antes de confirmar</Badge>
                     )}
                 </p>
             </div>
@@ -154,11 +151,11 @@ export function AppointmentItemsStep({ items, onItemsChange, services, partnerPl
                                     <span className="text-[11px] text-brand-inactive-text truncate">
                                         {item.serviceName}
                                     </span>
-                                    <Badge variant={typeInfo.color} className="scale-90 whitespace-nowrap">
+                                    <Badge variant={typeInfo.color} icon={null} className="scale-90 whitespace-nowrap">
                                         {typeInfo.label}
                                     </Badge>
                                     {!hasProductStock && (
-                                        <Badge variant="gray" className="scale-90 whitespace-nowrap">
+                                        <Badge variant="gray" icon={null} className="scale-90 whitespace-nowrap">
                                             Item manual
                                         </Badge>
                                     )}

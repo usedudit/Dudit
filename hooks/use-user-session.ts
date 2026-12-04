@@ -1,7 +1,7 @@
 "use client"
 
 import useSWR from "swr"
-import { useCallback, useEffect, useMemo } from "react"
+import { useCallback, useEffect, useMemo, useRef } from "react"
 import { useSupabase } from "@/providers/supabase-provider"
 import { useAddressSync } from "@/lib/utils/address-sync"
 
@@ -118,11 +118,34 @@ export function useUserSession(
 
   // Seed SWR's shared cache with fresh SSR data so other components calling
   // useUserSession() without serverData reuse it instead of refetching from the browser.
+  // Track the last seeded (key + value) signature so inline object references or
+  // concurrent mounts cannot trigger an infinite SWR mutate ping-pong loop.
+  const serverDataSignature = serverData
+    ? JSON.stringify({
+        cartCount: serverData.cartCount ?? 0,
+        profile: serverData.profile
+          ? {
+              full_name: serverData.profile.full_name ?? null,
+              address: serverData.profile.address ?? null,
+              avatar_url: serverData.profile.avatar_url ?? null,
+              city: serverData.profile.city ?? null,
+              state: serverData.profile.state ?? null,
+              citySlug: serverData.profile.citySlug ?? null,
+            }
+          : null,
+      })
+    : null
+  const lastSeededSignatureRef = useRef<string | null>(null)
+  const serverDataRef = useRef(serverData)
+  serverDataRef.current = serverData
+
   useEffect(() => {
-    if (key && serverData) {
-      void mutate(serverData, { revalidate: false })
-    }
-  }, [key, serverData, mutate])
+    if (!key || !serverDataSignature || !serverDataRef.current) return
+    const nextSig = `${key}::${serverDataSignature}`
+    if (lastSeededSignatureRef.current === nextSig) return
+    lastSeededSignatureRef.current = nextSig
+    void mutate(serverDataRef.current, { revalidate: false })
+  }, [key, serverDataSignature, mutate])
 
   // Revalida automaticamente a sessão quando qualquer componente notificar mudança de endereço
   useAddressSync(useCallback(() => {
