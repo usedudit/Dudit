@@ -56,12 +56,14 @@ function AuthContent() {
 
   const rawModeParam = searchParams.get("mode")
   const verifiedParam = searchParams.get("verified")
+  const errorParam = searchParams.get("error")
   const isPartnerMode = rawModeParam === "partner"
   const nextParam = searchParams.get("next") || "/"
 
   const updateUrlMode = useCallback((newMode: string) => {
     const params = new URLSearchParams(window.location.search)
     params.set("mode", newMode)
+    params.delete("error")
     router.replace(`/auth/login?${params.toString()}`)
   }, [router])
 
@@ -74,6 +76,7 @@ function AuthContent() {
 
   // Estado principal de navegação
   const [pageMode, setPageMode] = useState<PageMode>(() => {
+    if (errorParam) return "auth"
     if (verifiedParam === "true" && rawModeParam === "partner") {
       // Direct redirect to ERP handled in useEffect to avoid render-phase navigation
       return "partner"
@@ -91,12 +94,14 @@ function AuthContent() {
 
   // Sincroniza o modo da página caso o query param da URL mude
   useEffect(() => {
-    if (rawModeParam === "partner") {
+    if (errorParam) {
+      setPageMode("auth")
+    } else if (rawModeParam === "partner") {
       setPageMode("partner")
     } else if (rawModeParam === "verify-email" || rawModeParam === "login" || rawModeParam === "signup" || rawModeParam === "forgot-password") {
       setPageMode("auth")
     }
-  }, [rawModeParam])
+  }, [rawModeParam, errorParam])
 
   const lastCheckedUserId = useRef<string | null>(null)
 
@@ -145,7 +150,6 @@ function AuthContent() {
   }, [user, isPartnerMode, router])
 
   // Forçar logout client-side se a conta estiver em exclusão ativa ou recém-deletada para evitar redirect loops
-  const errorParam = searchParams.get("error")
   const deletedParam = searchParams.get("deleted")
   const isDeletionFlow = errorParam === "account_deleting" || deletedParam === "true"
 
@@ -165,11 +169,11 @@ function AuthContent() {
     }
   }, [pageMode])
 
-  if (user && !isPartnerMode && !isDeletionFlow) {
+  if (user && !isPartnerMode && !isDeletionFlow && !errorParam) {
     return <RedirectToHome next={nextParam} />
   }
 
-  if (user && isPartnerMode && canShowPartnerWizardWhenLoggedIn === null) {
+  if (user && isPartnerMode && canShowPartnerWizardWhenLoggedIn === null && !errorParam) {
     return (
       <div className="min-h-screen bg-brand-dark flex items-center justify-center">
         <ThreeDotsLoader />
@@ -193,7 +197,7 @@ function AuthContent() {
           className="w-full h-full"
         >
           <AuthView
-            initialMode={rawModeParam === "verify-email" ? "verify-email" : rawModeParam === "forgot-password" ? "forgot-password" : "login"}
+            initialMode={rawModeParam === "verify-email" ? "verify-email" : rawModeParam === "forgot-password" ? "forgot-password" : rawModeParam === "signup" ? "signup" : "login"}
             email={emailParam}
             onSwitchToPartner={() => { setPageMode("partner"); updateUrlMode("partner") }}
           />

@@ -2549,15 +2549,13 @@ export function ServiceDetailsPageClient({
                                 const whatsappMsg = encodeURIComponent(`Olá! Vi o serviço "${service.name}" na Dudit e gostaria de saber o preço.`)
                                 const whatsappUrl = `https://wa.me/${formattedPhone}?text=${whatsappMsg}`
                                 return (
-                                    <a
-                                        href={whatsappUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="flex-grow h-12 flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold rounded-full transition-colors text-sm"
+                                    <Button
+                                        className="w-full"
+                                        onClick={() => window.open(whatsappUrl, "_blank", "noopener,noreferrer")}
+                                        leftIcon={<WhatsappIcon />}
                                     >
-                                        <WhatsappIcon size={20} className="fill-white" />
                                         Consultar preço
-                                    </a>
+                                    </Button>
                                 )
                             })()
                         ) : isStartingAt ? (
@@ -2571,7 +2569,7 @@ export function ServiceDetailsPageClient({
                                     </span>
                                 </div>
                                 <Button
-                                    className="flex-1 rounded-full min-w-[140px] h-11 text-xs sm:text-sm font-bold"
+                                    className="flex-1 min-w-[140px] h-11"
                                     onClick={handleRequestQuoteClick}
                                 >
                                     Solicitar orçamento
@@ -2580,15 +2578,13 @@ export function ServiceDetailsPageClient({
                         ) : !bookingOpen ? (
                             <div className="flex-1 min-w-0">
                                 {appointmentsWhatsAppUrl ? (
-                                    <a
-                                        href={appointmentsWhatsAppUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="w-full h-11 flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold rounded-full transition-colors text-xs sm:text-sm"
+                                    <Button
+                                        className="w-full"
+                                        onClick={() => window.open(appointmentsWhatsAppUrl, "_blank", "noopener,noreferrer")}
+                                        leftIcon={<WhatsappIcon />}
                                     >
-                                        <WhatsappIcon size={18} className="fill-white" />
-                                        Agendar pelo WhatsApp
-                                    </a>
+                                        Agendar no WhatsApp
+                                    </Button>
                                 ) : (
                                     <span className="text-xs text-brand-inactive-text dark:text-dark-body">
                                         Agendamento disponível somente pelo WhatsApp do vendedor.
@@ -2599,20 +2595,17 @@ export function ServiceDetailsPageClient({
                             <>
                                 <Button
                                     variant="outline"
-                                    className="rounded-full px-3 text-xs shrink-0"
                                     onClick={handleBookNowCheckout}
                                 >
                                     Entrar
                                 </Button>
-                                <a
-                                    href={appointmentsWhatsAppUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex-1 h-11 flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold rounded-full transition-colors text-xs sm:text-sm"
+                                <Button
+                                    className="flex-1"
+                                    onClick={() => window.open(appointmentsWhatsAppUrl, "_blank", "noopener,noreferrer")}
+                                    leftIcon={<WhatsappIcon />}
                                 >
-                                    <WhatsappIcon size={18} className="fill-white" />
                                     Agendar no WhatsApp
-                                </a>
+                                </Button>
                             </>
                         ) : (
                             <>
@@ -2627,14 +2620,13 @@ export function ServiceDetailsPageClient({
                                 <>
                                     <Button
                                         variant="outline"
-                                        className="rounded-full px-3"
                                         disabled={!selectedTime || isBooking || partner.isShowcaseActive === false || isClosedAndBlocking}
                                         onClick={handleAddBookingToCart}
                                     >
                                         Sacola
                                     </Button>
                                     <Button
-                                        className="flex-1 rounded-full min-w-[120px]"
+                                        className="flex-1 min-w-[120px]"
                                         disabled={!selectedTime || isBooking || partner.isShowcaseActive === false || isClosedAndBlocking}
                                         onClick={handleBookNowCheckout}
                                     >

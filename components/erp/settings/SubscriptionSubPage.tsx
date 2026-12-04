@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { motion } from "framer-motion"
-import { Button, Badge, DefaultModal, AlertModal, InfoCard, Input, FormSection, IconPlaceholder, RadioButton, FormTextarea, ListItem, Tabs, TabsList, TabsTrigger } from "@/components/reusable"
+import { Button, Badge, DefaultModal, AlertModal, InfoCard, Input, FormSection, IconPlaceholder, RadioButton, FormTextarea, ListItem, Tabs, TabsList, TabsTrigger, ActionsDropdown, DropdownItem } from "@/components/reusable"
 import Portal from "@/components/Portal"
 import {
     CheckCircleIcon,
@@ -34,7 +34,7 @@ const CANCELLATION_REASONS = [
     { id: "switching_platform", label: "Migrando para outra plataforma" },
     { id: "other", label: "Outra coisa" },
 ]
-import Dropdown, { DropdownItem } from "@/components/reusable/Dropdown"
+import Dropdown from "@/components/reusable/Dropdown"
 import { PixQrDisplayModal } from "@/components/erp/payments/shared"
 import { toast } from "@/hooks/use-notification"
 import {
@@ -886,9 +886,7 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
     }
 
     const handlePayPending = () => {
-        // Prefer resuming the Mercado Pago preapproval checkout of the pending
-        // plan change; fall back to the current subscription link, then to a
-        // manual PIX charge.
+        // Resume the Mercado Pago checkout so the customer can pay by card.
         const paymentUrl = subData?.pending_change?.payment_url
             || subData?.subscription?.payment_url
         if (paymentUrl) {
@@ -896,7 +894,7 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
             window.location.href = paymentUrl
             return
         }
-        handleGeneratePendingManualPayment()
+        toast.error("O link do checkout não está disponível. Tente pagar via PIX pelo menu de ações.")
     }
 
     const [cancellingPendingUpgrade, setCancellingPendingUpgrade] = useState(false)
@@ -1401,33 +1399,33 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
                                             </div>
 
                                             <div className="pt-2 flex flex-col gap-2">
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                <div className="flex items-center gap-2">
                                                     <Button
-                                                        className="w-full h-10"
-                                                        onClick={handleGeneratePendingManualPayment}
-                                                        disabled={manualPaymentModal.loading}
-                                                        isLoading={manualPaymentModal.loading}
-                                                        leftIcon={<EnergyIcon size={16} />}
-                                                    >
-                                                        Pagar via PIX (QR Code)
-                                                    </Button>
-                                                    <Button
-                                                        variant="outline"
-                                                        className="w-full h-10"
+                                                        className="flex-1 h-10"
                                                         onClick={handlePayPending}
+                                                        disabled={manualPaymentModal.loading || cancellingPendingUpgrade}
+                                                        isLoading={manualPaymentModal.loading}
                                                     >
-                                                        Pagar com Cartão
+                                                        Pagar agora
                                                     </Button>
+                                                    <ActionsDropdown
+                                                        disabled={manualPaymentModal.loading || cancellingPendingUpgrade}
+                                                    >
+                                                        <DropdownItem
+                                                            onClick={handleGeneratePendingManualPayment}
+                                                            disabled={manualPaymentModal.loading}
+                                                        >
+                                                            <EnergyIcon size={18} /> Pagar via PIX
+                                                        </DropdownItem>
+                                                        <DropdownItem
+                                                            onClick={handleCancelPendingUpgrade}
+                                                            disabled={cancellingPendingUpgrade}
+                                                            className="text-brand-red"
+                                                        >
+                                                            <CancelIcon size={18} /> Cancelar upgrade
+                                                        </DropdownItem>
+                                                    </ActionsDropdown>
                                                 </div>
-                                                <Button
-                                                    variant="outlinered"
-                                                    className="w-full h-9"
-                                                    onClick={handleCancelPendingUpgrade}
-                                                    disabled={cancellingPendingUpgrade}
-                                                    isLoading={cancellingPendingUpgrade}
-                                                >
-                                                    Cancelar upgrade
-                                                </Button>
                                             </div>
                                         </div>
                                     ) : isPastDue ? (

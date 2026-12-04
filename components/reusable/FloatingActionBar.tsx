@@ -1,12 +1,14 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Button } from "@/components/reusable"
 import Portal from "@/components/Portal"
 import { XIcon, Settings2Icon } from "@/lib/icons"
 import { useMediaQuery } from "@/components/erp/hooks"
 import BottomSheet from "@/components/BottomSheet"
+
+let activeFloatingActionBars = 0
 
 interface FloatingActionBarProps {
   selectedCount: number
@@ -25,6 +27,19 @@ const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
   // Se o sheet abrir, a barra flutuante deve sumir para não sobrepor
   const showBar = selectedCount > 0 && !isSheetOpen
 
+  useEffect(() => {
+    if (!showBar) return
+
+    activeFloatingActionBars += 1
+    document.body.dataset.floatingActionBarActive = "true"
+    return () => {
+      activeFloatingActionBars = Math.max(0, activeFloatingActionBars - 1)
+      if (activeFloatingActionBars === 0) {
+        delete document.body.dataset.floatingActionBarActive
+      }
+    }
+  }, [showBar])
+
   return (
     <>
       <AnimatePresence>
@@ -35,7 +50,7 @@ const FloatingActionBar: React.FC<FloatingActionBarProps> = ({
               animate={{ y: 0, opacity: 1, scale: 1 }}
               exit={{ y: 20, opacity: 0, scale: 0.95 }}
               transition={{ duration: 0.2 }}
-              className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] 
+              className="floating-action-bar fixed bottom-6 left-1/2 -translate-x-1/2 z-[100]
                         flex items-center gap-2 pl-5 pr-2 py-1.5 rounded-full shadow-lg shadow-black/5
                         bg-white border border-brand-border text-brand-dark
                         dark:bg-dark-surface dark:border-dark-border dark:text-dark-heading"

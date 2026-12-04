@@ -52,12 +52,14 @@ export async function handleLoginResult(
             // Prevents unauthenticated attackers from arbitrarily resetting lockout counters.
             const user = await getCurrentUser()
             if (user && user.email?.toLowerCase().trim() === cleanEmail) {
-                await clearFailedLogins(cleanEmail)
-                await auditLog({
-                    action: "auth.login",
-                    actorUserId: user.id,
-                    metadata: { method: "password" },
-                })
+                await Promise.all([
+                    clearFailedLogins(cleanEmail),
+                    auditLog({
+                        action: "auth.login",
+                        actorUserId: user.id,
+                        metadata: { method: "password" },
+                    }),
+                ])
             }
             return {}
         } else {

@@ -349,6 +349,24 @@ export async function createSubscriptionAction(
       return errorResponse("Email de faturamento inválido")
     }
 
+    // Fallback: se o parceiro já tinha conta grátis e clicou no link ?ref=CODIGO antes de assinar,
+    // vincula a indicação agora (se ainda não tiver vínculo e nunca teve assinatura paga).
+    try {
+      const { cookies } = await import("next/headers")
+      const cookieStore = await cookies()
+      const refCode = cookieStore.get("dudit_ref")?.value
+      if (refCode) {
+        const { attachReferralToNewPartner } = await import("@/lib/services/referral.service")
+        await attachReferralToNewPartner({
+          referredPartnerId: partner.id,
+          referredUserId: user.id,
+          referralCode: refCode,
+        })
+      }
+    } catch (refErr) {
+      console.warn("[createSubscriptionAction] Referral attach skipped:", refErr)
+    }
+
     const result = await createMpSubscription(
       partner.id,
       planId,

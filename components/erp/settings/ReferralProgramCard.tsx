@@ -1,12 +1,16 @@
 "use client"
 
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import {
     Button,
     Badge,
     Input,
+    CpfCnpjInput,
+    EmailInput,
+    PhoneInput,
     FormSection,
     FormDropdown,
+    Separator,
     IconPlaceholder,
     InfoCard,
     ThreeDotsLoader,
@@ -50,6 +54,7 @@ export function ReferralProgramCard() {
     const [pixKey, setPixKey] = useState("")
     const [pixKeyType, setPixKeyType] = useState<ReferralPixKeyType>("cpf")
     const [savingPix, setSavingPix] = useState(false)
+    const lastSavedPixRef = useRef<{ key: string; type: ReferralPixKeyType }>({ key: "", type: "cpf" })
 
     useEffect(() => {
         let active = true
@@ -57,8 +62,11 @@ export function ReferralProgramCard() {
             if (!active) return
             if (res.success && res.data) {
                 setData(res.data)
-                setPixKey(res.data.pixKey || "")
-                setPixKeyType(res.data.pixKeyType || "cpf")
+                const initialKey = res.data.pixKey || ""
+                const initialType = res.data.pixKeyType || "cpf"
+                setPixKey(initialKey)
+                setPixKeyType(initialType)
+                lastSavedPixRef.current = { key: initialKey, type: initialType }
             }
             setLoading(false)
         })
@@ -87,18 +95,59 @@ export function ReferralProgramCard() {
         window.open(`https://wa.me/?text=${msg}`, "_blank")
     }
 
-    const handleSavePix = async () => {
+    const persistPixKey = async (nextKey: string, nextType: ReferralPixKeyType) => {
+        const trimmed = nextKey.trim()
+        if (
+            trimmed === lastSavedPixRef.current.key &&
+            nextType === lastSavedPixRef.current.type
+        ) {
+            return
+        }
+
         setSavingPix(true)
         try {
-            const res = await saveMyReferralPixKeyAction(pixKey, pixKeyType)
+            const res = await saveMyReferralPixKeyAction(trimmed, nextType)
             if (res.success) {
-                notifySuccess("Chave Pix salva", "Usaremos essa chave quando realizarmos o repasse das suas comissões.")
-                setData((prev) => (prev ? { ...prev, pixKey: pixKey.trim() || null, pixKeyType } : prev))
+                lastSavedPixRef.current = { key: trimmed, type: nextType }
+                setData((prev) => (prev ? { ...prev, pixKey: trimmed || null, pixKeyType: nextType } : prev))
+                notifySuccess("Chave Pix salva", "Sua chave Pix para recebimento foi atualizada.")
             } else {
                 notifyError("Erro ao salvar", res.error || "Não foi possível salvar sua chave Pix.")
             }
         } finally {
             setSavingPix(false)
+        }
+    }
+
+    const handlePixTypeChange = (val: string) => {
+        const nextType = val as ReferralPixKeyType
+        if (nextType === pixKeyType) return
+        setPixKeyType(nextType)
+        setPixKey("")
+    }
+
+    const renderPixInput = () => {
+        const commonProps = {
+            label: savingPix ? "Chave Pix (salvando...)" : "Chave Pix para recebimento",
+            value: pixKey,
+            onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setPixKey(e.target.value),
+            onBlur: () => {
+                void persistPixKey(pixKey, pixKeyType)
+            },
+            className: "mb-0",
+        }
+
+        switch (pixKeyType) {
+            case "cpf":
+                return <CpfCnpjInput {...commonProps} maxLength={14} placeholder="000.000.000-00" />
+            case "cnpj":
+                return <CpfCnpjInput {...commonProps} maxLength={18} placeholder="00.000.000/0000-00" />
+            case "email":
+                return <EmailInput {...commonProps} placeholder="seuemail@exemplo.com" />
+            case "phone":
+                return <PhoneInput {...commonProps} placeholder="(11) 99876-5432" />
+            default:
+                return <Input {...commonProps} placeholder="Cole sua chave aleatória" />
         }
     }
 
@@ -124,9 +173,9 @@ export function ReferralProgramCard() {
 
     return (
         <div>
-            {/* Top 2 Cards: Seu Link & Resumo de Comissões (mesmo padrão de SubscriptionSubPage) */}
+            {/* Top 2 Cards: Seu Link + Pix & Resumo de Comissões */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10 items-stretch">
-                {/* Card 1: Seu Link de Indicação */}
+                {/* Card 1: Link de Indicação + Chave Pix */}
                 <div className="rounded-2xl p-6 bg-white dark:bg-dark-surface border border-brand-border dark:border-dark-border flex flex-col justify-between relative transition-all duration-300">
                     <div>
                         <div className="flex items-center justify-between mb-4 h-9">
@@ -139,36 +188,63 @@ export function ReferralProgramCard() {
                         <h2 className="text-xl md:text-2xl font-bold text-brand-dark dark:text-dark-heading mb-1">
                             Indique e Ganhe
                         </h2>
-                        <p className="text-xs md:text-sm text-brand-inactive-text dark:text-dark-body mb-4">
+                        <p className="text-xs md:text-sm text-brand-inactive-text dark:text-dark-body mb-5">
                             Quem entra pelo seu link ganha <strong>15 dias grátis</strong> no primeiro plano pago e você recebe <strong>{percentLabel}</strong> de cada mensalidade paga enquanto o plano estiver ativo.
                         </p>
 
-                        <div className="p-3 rounded-xl bg-brand-gray dark:bg-dark-border/30 border border-brand-border dark:border-dark-border mb-4">
-                            <p className="text-[11px] font-medium text-brand-inactive-text dark:text-dark-body mb-0.5">
-                                Código: <span className="font-bold text-brand-dark dark:text-dark-heading">{data.referralCode}</span>
-                            </p>
-                            <p className="text-xs md:text-sm font-mono font-semibold text-brand-dark dark:text-dark-heading break-all">
-                                {data.referralLink}
-                            </p>
+                        {/* Input do link + botões redondos outline (Copiar e WhatsApp) */}
+                        <div className="flex items-end gap-2">
+                            <div className="flex-1 min-w-0">
+                                <Input
+                                    label={`Link exclusivo (${data.referralCode})`}
+                                    value={data.referralLink}
+                                    readOnly
+                                    className="mb-0 font-mono text-xs sm:text-sm"
+                                />
+                            </div>
+                            <Button
+                                variant="outline"
+                                onClick={handleCopyLink}
+                                title={copied ? "Link copiado" : "Copiar link"}
+                                aria-label="Copiar link de indicação"
+                                className="w-[46px] h-[46px] p-0 rounded-full shrink-0 flex items-center justify-center"
+                            >
+                                {copied ? (
+                                    <CheckIcon size={18} className="text-brand-green" />
+                                ) : (
+                                    <CopyIcon size={18} />
+                                )}
+                            </Button>
+                            <Button
+                                variant="outline"
+                                onClick={handleShareWhatsApp}
+                                title="Compartilhar no WhatsApp"
+                                aria-label="Compartilhar no WhatsApp"
+                                className="w-[46px] h-[46px] p-0 rounded-full shrink-0 flex items-center justify-center"
+                            >
+                                <WhatsappIcon size={18} />
+                            </Button>
                         </div>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
-                        <Button
-                            variant="outline"
-                            onClick={handleCopyLink}
-                            className="flex-1 h-10 text-xs"
-                            leftIcon={copied ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
-                        >
-                            {copied ? "Link copiado" : "Copiar link"}
-                        </Button>
-                        <Button
-                            onClick={handleShareWhatsApp}
-                            className="flex-1 h-10 text-xs"
-                            leftIcon={<WhatsappIcon size={15} />}
-                        >
-                            Compartilhar no WhatsApp
-                        </Button>
+                    <div>
+                        <Separator className="my-5" />
+
+                        {/* Chave Pix (auto-save ao sair do campo) */}
+                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                            <div className="sm:col-span-5">
+                                <FormDropdown
+                                    label="Tipo da chave Pix"
+                                    value={pixKeyType}
+                                    setValue={handlePixTypeChange}
+                                    options={PIX_KEY_TYPES}
+                                    placeholder="Selecione"
+                                />
+                            </div>
+                            <div className="sm:col-span-7">
+                                {renderPixInput()}
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -220,43 +296,6 @@ export function ReferralProgramCard() {
                     </div>
                 </div>
             </div>
-
-            {/* Chave Pix para recebimento */}
-            <FormSection
-                title="Chave Pix para recebimento"
-                description="Informe sua chave Pix para receber os repasses das suas comissões."
-                hasSeparator
-            >
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                    <div className="md:col-span-4">
-                        <FormDropdown
-                            label="Tipo da chave"
-                            value={pixKeyType}
-                            setValue={(val) => setPixKeyType(val as ReferralPixKeyType)}
-                            options={PIX_KEY_TYPES}
-                            placeholder="Selecione o tipo"
-                        />
-                    </div>
-                    <div className="md:col-span-5">
-                        <Input
-                            label="Sua chave Pix"
-                            value={pixKey}
-                            onChange={(e) => setPixKey(e.target.value)}
-                            placeholder="Digite sua chave Pix"
-                            className="mb-0"
-                        />
-                    </div>
-                    <div className="md:col-span-3">
-                        <Button
-                            onClick={handleSavePix}
-                            isLoading={savingPix}
-                            className="w-full h-[46px]"
-                        >
-                            Salvar chave Pix
-                        </Button>
-                    </div>
-                </div>
-            </FormSection>
 
             {/* Negócios indicados */}
             <FormSection title="Negócios indicados" hasSeparator>

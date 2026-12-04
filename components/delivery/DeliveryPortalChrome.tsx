@@ -16,7 +16,7 @@ import { useNotifications } from "@/hooks/use-notifications"
 import { Switch } from "../reusable/Switch"
 import { setMyDeliveryAvailabilityAction } from "@/app/actions/delivery-drivers"
 import { toast } from "@/hooks/use-notification"
-import { logLogoutAction } from "@/app/actions/auth/audit"
+import { sendLogoutAudit } from "@/lib/utils/send-logout-audit"
 import DriverLocationBeacon, { DRIVER_AVAILABILITY_EVENT } from "./DriverLocationBeacon"
 
 const ChevronRight = ({ className }: { className?: string }) => (
@@ -134,11 +134,7 @@ export function DeliveryPortalHeader({
             } catch { }
         }
         clearLocation()
-        try {
-            await logLogoutAction()
-        } catch {
-            // Audit logging must never block logout.
-        }
+        sendLogoutAudit()
         await supabase.auth.signOut({ scope: "local" })
         clearLocation()
         window.location.href = "/auth/login"

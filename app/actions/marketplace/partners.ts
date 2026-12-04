@@ -800,16 +800,21 @@ export async function registerPartner(data: any) {
   const supabaseAdmin = getAdminClient()
   let userId: string | null = null
 
-  // 1. Usuário autenticado na sessão
   const currentUser = await getCurrentUser()
-  if (currentUser?.id) {
-    userId = currentUser.id
-  } else if (data.signupUserId && data.email) {
-    // 2. Fluxo de cadastro direto (PartnerWizard): valida ID e email correspondente em auth.users
+  if (data.signupUserId && data.email) {
+    // O cadastro direto precisa continuar vinculado à identidade criada pelo
+    // formulário, nunca à conta antiga que eventualmente já esteja nos cookies.
+    if (currentUser?.id && currentUser.id !== data.signupUserId) {
+      return { success: false, error: "A sessão ativa pertence a outra conta. Saia dela e tente criar a conta de parceiro novamente." }
+    }
+
+    // Valida ID e email correspondente em auth.users.
     const { data: authUser, error: authUserErr } = await supabaseAdmin.auth.admin.getUserById(data.signupUserId)
     if (!authUserErr && authUser?.user && authUser.user.email?.toLowerCase() === data.email.trim().toLowerCase()) {
       userId = authUser.user.id
     }
+  } else if (currentUser?.id) {
+    userId = currentUser.id
   }
 
   if (!userId) {
@@ -909,6 +914,23 @@ export async function registerPartner(data: any) {
 
     if (error) {
       throw error
+    }
+
+    // Vincula indicação se o usuário chegou por um link ?ref=CODIGO
+    try {
+      const { cookies } = await import("next/headers")
+      const cookieStore = await cookies()
+      const refCode = cookieStore.get("dudit_ref")?.value
+      if (refCode) {
+        const { attachReferralToNewPartner } = await import("@/lib/services/referral.service")
+        await attachReferralToNewPartner({
+          referredPartnerId: newPartner.id,
+          referredUserId: userId,
+          referralCode: refCode,
+        })
+      }
+    } catch (refErr) {
+      console.warn("[registerPartner] Referral attach skipped:", refErr)
     }
 
     // Auto-create default headquarters store for the partner

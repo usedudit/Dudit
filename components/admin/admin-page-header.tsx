@@ -7,7 +7,7 @@ import { Button } from "@/components/reusable"
 import Dropdown, { DropdownItem } from "@/components/reusable/Dropdown"
 import { useTheme } from "next-themes"
 import { supabaseBrowser as supabase } from "@/lib/supabase/browser-client"
-import { logLogoutAction } from "@/app/actions/auth/audit"
+import { sendLogoutAudit } from "@/lib/utils/send-logout-audit"
 
 interface AdminPageHeaderProps {
     pageTitle: string
@@ -32,12 +32,8 @@ export function AdminPageHeader({ pageTitle, userProfile }: AdminPageHeaderProps
     }, [])
 
     const handleSignOut = async () => {
-        try {
-            await logLogoutAction()
-        } catch {
-            // Audit logging must never block logout.
-        }
-        await supabase.auth.signOut()
+        sendLogoutAudit()
+        await supabase.auth.signOut({ scope: "local" })
         window.location.href = "/login"
     }
 

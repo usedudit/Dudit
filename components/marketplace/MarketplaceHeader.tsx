@@ -28,7 +28,7 @@ import { IconPlaceholder, InfoCard } from "../reusable"
 import { GeneralFeedbackModal } from "@/components/feedback/GeneralFeedbackModal"
 import { QuickAnnounceModal } from "@/components/marketplace/QuickAnnounceModal"
 import { useModalLayer } from "@/lib/modal-stack"
-import { logLogoutAction } from "@/app/actions/auth/audit"
+import { sendLogoutAudit } from "@/lib/utils/send-logout-audit"
 
 const COMMON_CITY_ACCENTS: Record<string, string> = {
     "sao-paulo": "São Paulo",
@@ -842,11 +842,7 @@ const Header: React.FC<HeaderProps> = ({
             } catch { }
         }
         clearLocation()
-        try {
-            await logLogoutAction()
-        } catch {
-            // Audit logging must never block logout.
-        }
+        sendLogoutAudit()
         await supabase.auth.signOut({ scope: 'local' })
         clearLocation()
         setIsUserMenuOpen(false)

@@ -208,6 +208,60 @@ export async function generateInvoiceForPurchase(
   try {
     const admin = getAdminClient()
 
+    // A pending first checkout is only a payment attempt, not an issued
+    // subscription invoice. A pending purchase is invoiceable only when this
+    // subscription has a previously paid cycle (a renewal). This also prevents
+    // cancelled, unpaid checkout attempts from being turned into invoices by
+    // refreshInvoiceForPurchase's fallback path.
+    const { data: purchaseState } = await admin
+      .from("billing_purchases")
+      .select("id, status, purchase_type, subscription_id, invoice_id")
+      .eq("id", purchaseId)
+      .maybeSingle()
+
+    if (!purchaseState) {
+      return { success: false, error: "Compra não encontrada" }
+    }
+
+    if (purchaseState.purchase_type === "subscription") {
+      let canIssueInvoice = purchaseState.status === "completed"
+
+      if (purchaseState.status === "pending" && purchaseState.subscription_id) {
+        const { data: previousPaidCycles } = await admin
+          .from("billing_purchases")
+          .select("id")
+          .eq("subscription_id", purchaseState.subscription_id)
+          .eq("purchase_type", "subscription")
+          .eq("status", "completed")
+          .neq("id", purchaseId)
+          .limit(1)
+
+        canIssueInvoice = Boolean(previousPaidCycles?.length)
+      }
+
+      if (!canIssueInvoice) {
+        // Retire any invoice that was emitted for an unpaid first checkout.
+        // Keep the record for audit/history, but never present it as issued.
+        const { data: existingInvoice } = await admin
+          .from("billing_invoices")
+          .select("id")
+          .eq("purchase_id", purchaseId)
+          .maybeSingle()
+
+        if (existingInvoice) {
+          await admin
+            .from("billing_invoices")
+            .update({
+              status: purchaseState.status === "refunded" ? "refunded" : "cancelled",
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", existingInvoice.id)
+        }
+
+        return { success: false, error: "Fatura só pode ser emitida após pagamento ou renovação" }
+      }
+    }
+
     // Idempotency: invoice already generated for this purchase.
     const { data: existing } = await admin
       .from("billing_purchases")
@@ -226,6 +280,15 @@ export async function generateInvoiceForPurchase(
         .eq("id", existing.invoice_id)
         .maybeSingle()
       if (inv) {
+        if (inv.status !== "issued") {
+          const { data: reissued } = await admin
+            .from("billing_invoices")
+            .update({ status: "issued", updated_at: new Date().toISOString() })
+            .eq("id", inv.id)
+            .select()
+            .single()
+          return { success: true, data: (reissued || inv) as BillingInvoice }
+        }
         return { success: true, data: inv as BillingInvoice }
       }
     }
@@ -241,11 +304,21 @@ export async function generateInvoiceForPurchase(
       .maybeSingle()
 
     if (existingByPurchase) {
+      let reusableInvoice = existingByPurchase
+      if (existingByPurchase.status !== "issued") {
+        const { data: reissued } = await admin
+          .from("billing_invoices")
+          .update({ status: "issued", updated_at: new Date().toISOString() })
+          .eq("id", existingByPurchase.id)
+          .select()
+          .single()
+        reusableInvoice = reissued || existingByPurchase
+      }
       await admin
         .from("billing_purchases")
-        .update({ invoice_id: existingByPurchase.id })
+        .update({ invoice_id: reusableInvoice.id })
         .eq("id", purchaseId)
-      return { success: true, data: existingByPurchase as BillingInvoice }
+      return { success: true, data: reusableInvoice as BillingInvoice }
     }
 
     const context = await loadInvoiceContext(admin, purchaseId)
@@ -337,9 +410,28 @@ export async function refreshInvoiceForPurchase(
 
     const { data: purchaseRow } = await admin
       .from("billing_purchases")
-      .select("invoice_id, partner_id")
+      .select("invoice_id, partner_id, status, purchase_type, subscription_id")
       .eq("id", purchaseId)
       .maybeSingle()
+
+    if (purchaseRow?.purchase_type === "subscription" && purchaseRow.status !== "completed") {
+      let isRenewalWithPaidHistory = false
+      if (purchaseRow.status === "pending" && purchaseRow.subscription_id) {
+        const { data: previousPaidCycles } = await admin
+          .from("billing_purchases")
+          .select("id")
+          .eq("subscription_id", purchaseRow.subscription_id)
+          .eq("purchase_type", "subscription")
+          .eq("status", "completed")
+          .neq("id", purchaseId)
+          .limit(1)
+        isRenewalWithPaidHistory = Boolean(previousPaidCycles?.length)
+      }
+
+      if (!isRenewalWithPaidHistory) {
+        return generateInvoiceForPurchase(purchaseId, actorUserId)
+      }
+    }
 
     if (!purchaseRow?.invoice_id) {
       return generateInvoiceForPurchase(purchaseId, actorUserId)
@@ -385,7 +477,7 @@ export async function refreshInvoiceForPurchase(
 
     const { data: updated, error } = await admin
       .from("billing_invoices")
-      .update({ invoice_data: merged, updated_at: new Date().toISOString() })
+      .update({ invoice_data: merged, status: "issued", updated_at: new Date().toISOString() })
       .eq("id", invoiceRow.id)
       .select()
       .single()

@@ -126,7 +126,8 @@ export class GroqProvider implements AiProvider {
           }
         ],
         temperature: 0.1,
-        max_tokens: 2048,
+        // Cardápios longos precisam de mais tokens para retornar o JSON inteiro.
+        max_tokens: 8192,
         response_format: { type: "json_object" }
       }),
       signal: AbortSignal.timeout(timeout),

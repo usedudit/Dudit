@@ -88,6 +88,7 @@ const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPage
 
   return (
     <div
+      data-pagination-fixed={!inline ? "true" : undefined}
       className={cn(
         "flex-none pb-4 pt-4 flex justify-center z-40",
         inline ? "relative bg-transparent w-full" : FIXED_BAR_CLASSES[fixedUntil]

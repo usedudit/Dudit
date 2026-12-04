@@ -25,7 +25,7 @@ import { NotificationBell } from "@/components/notifications/NotificationBell"
 import { NotificationsSheet } from "@/components/notifications/NotificationsSheet"
 import { useNotifications } from "@/hooks/use-notifications"
 import { Switch } from "@/components/reusable/Switch"
-import { logLogoutAction } from "@/app/actions/auth/audit"
+import { sendLogoutAudit } from "@/lib/utils/send-logout-audit"
 import { getCurrentAdminRoleAction } from "@/app/actions/admin/admin-user"
 
 const ROLE_LABELS: Record<string, string> = {
@@ -168,11 +168,7 @@ export function AdminHeader({
             } catch { }
         }
         clearLocation()
-        try {
-            await logLogoutAction()
-        } catch {
-            // Audit logging must never block logout.
-        }
+        sendLogoutAudit()
         await supabase.auth.signOut({ scope: "local" })
         clearLocation()
         window.location.href = "/auth/login"

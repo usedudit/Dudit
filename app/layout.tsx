@@ -19,6 +19,7 @@ import { getGlobalAnnouncementConfig } from "@/lib/services/system-settings.serv
 import { PostHogProvider } from "@/providers/posthog-provider"
 import { getBannedUserProfile, getCachedBanStatus } from "@/lib/auth/ban-check"
 import BannedView from "@/components/admin/BannedView"
+import { AuthHashErrorHandler } from "@/components/auth/AuthHashErrorHandler"
 
 const plusJakartaSans = Plus_Jakarta_Sans({
     subsets: ["latin"],
@@ -173,6 +174,7 @@ export default async function RootLayout({
                 <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
                     <PostHogProvider>
                         <SupabaseProvider initialUser={user} initialSessionData={null}>
+                            <AuthHashErrorHandler />
                             <QueryProvider>
                                 <GlobalAnnouncementBanner initialAnnouncement={initialAnnouncement} />
                                 <PreventSamePageNavigation />

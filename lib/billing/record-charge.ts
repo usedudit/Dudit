@@ -548,7 +548,7 @@ export async function recordSubscriptionCharge(input: RecordChargeInput): Promis
           const { getMpPlatformAccessToken } = await import("@/lib/services/mercadopago/subscriptions")
           const accessToken = await getMpPlatformAccessToken()
           await Promise.allSettled(
-            mpPixToCancel.map((mpId) =>
+            mpPixToCancel.map((mpId: string) =>
               fetch(`https://api.mercadopago.com/v1/payments/${mpId}`, {
                 method: "PUT",
                 headers: {

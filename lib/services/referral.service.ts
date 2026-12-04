@@ -150,6 +150,16 @@ export async function attachReferralToNewPartner(input: {
     if (!referrer || !referrer.user_id) return false
     if (referrer.user_id === input.referredUserId) return false
 
+    // Impede vínculo retroativo para parceiros que já tiveram assinatura paga antes
+    const { count: priorPaidCount } = await admin
+      .from("billing_purchases")
+      .select("id", { count: "exact", head: true })
+      .eq("partner_id", input.referredPartnerId)
+      .eq("purchase_type", "subscription")
+      .eq("status", "completed")
+
+    if ((priorPaidCount || 0) > 0) return false
+
     const { error } = await admin.from("partner_referrals").insert({
       referrer_user_id: referrer.user_id,
       referred_partner_id: input.referredPartnerId,

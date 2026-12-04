@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useRef } from "react"
-import { Button, Checkbox, Input } from "@/components/reusable"
+import { Button, Checkbox, Input, FormSection, FormTextarea, ListItem, MoneyInput } from "@/components/reusable"
 import DefaultModal from "@/components/reusable/DefaultModal"
 import { UploadIcon, TrashIcon, ChevronDownIcon, StarIcon, CheckCircleIcon } from "@/lib/icons"
 import { fetchJSONWithCSRF } from "@/lib/utils/fetch-with-csrf"
@@ -292,6 +292,99 @@ export function ImportMenuModal({
 
     const toggleAll = (checked: boolean) => {
         setProducts((prev) => prev.map((p) => ({ ...p, selected: checked })))
+    }
+
+    if (step === "review") {
+        return (
+            <div className="fixed inset-0 z-[100] flex flex-col bg-brand-gray dark:bg-dark-background">
+                <header className="flex-none border-b border-brand-border dark:border-dark-border bg-white dark:bg-dark-surface px-4 py-4 sm:px-8">
+                    <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+                        <div className="min-w-0">
+                            <h1 className="text-xl font-semibold text-brand-dark dark:text-dark-heading">Revisar cardápio importado</h1>
+                            <p className="mt-1 text-sm text-brand-inactive-text dark:text-dark-body">
+                                {products.length} produtos identificados. Revise nome, preço e descrição antes de cadastrar.
+                            </p>
+                        </div>
+                        <Button variant="outline" onClick={resetAndClose} disabled={isImporting}>Fechar</Button>
+                    </div>
+                </header>
+
+                <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+                    <div className="mx-auto max-w-6xl space-y-7 pb-8">
+                        <FormSection title="Opções de importação" description="Estas opções serão aplicadas aos produtos selecionados.">
+                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                <ListItem
+                                    title="Publicar na vitrine"
+                                    description="Exibir os produtos na vitrine da loja."
+                                    className="px-4 py-3"
+                                    right={<Checkbox checked={publishInMarketplace} onChange={setPublishInMarketplace} />}
+                                />
+                                <ListItem
+                                    title="Permitir venda sem estoque"
+                                    description="Aceitar pedidos mesmo quando o estoque chegar a zero."
+                                    className="px-4 py-3"
+                                    right={<Checkbox checked={allowSellWithoutStock} onChange={setAllowSellWithoutStock} />}
+                                />
+                            </div>
+                            <ListItem
+                                title={`Selecionar todos (${selectedProducts.length}/${products.length})`}
+                                description="Marque ou desmarque todos os produtos encontrados."
+                                className="px-4 py-3"
+                                right={<Checkbox checked={selectedProducts.length === products.length && products.length > 0} onChange={(checked) => toggleAll(checked)} />}
+                            />
+                            {sharedAddonGroups.length > 0 && (
+                                <Button size="sm" variant="outline" onClick={applySharedAddonsToSelected} disabled={isImporting}>
+                                    Aplicar {sharedAddonGroups.length} grupo(s) de adicionais aos selecionados
+                                </Button>
+                            )}
+                        </FormSection>
+
+                        <FormSection title="Produtos encontrados" description="A descrição será salva junto com cada produto.">
+                            <div className="space-y-3">
+                                {products.map((item) => {
+                                    const isExpanded = Boolean(expandedProductIds[item._uid])
+                                    return (
+                                        <div key={item._uid} className={item.selected ? "" : "opacity-60"}>
+                                            <div className="rounded-xl border border-brand-border bg-white p-4 dark:border-dark-border dark:bg-dark-surface">
+                                                <div className="flex items-start gap-3">
+                                                    <div className="pt-2"><Checkbox checked={item.selected} onChange={(checked) => updateProduct(item._uid, { selected: checked })} /></div>
+                                                    <div className="min-w-0 flex-1 space-y-3">
+                                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
+                                                            <Input value={item.name} onChange={(e) => updateProduct(item._uid, { name: e.target.value })} placeholder="Nome do produto" disabled={isImporting} />
+                                                            <MoneyInput value={item.price} onChange={(price) => updateProduct(item._uid, { price: Math.max(0, price) })} placeholder="Preço" disabled={isImporting} />
+                                                        </div>
+                                                        <FormTextarea value={item.description} onChange={(e) => updateProduct(item._uid, { description: e.target.value })} placeholder="Ingredientes / descrição (opcional)" rows={2} maxLength={600} disabled={isImporting} />
+                                                        <div className="flex flex-wrap items-center gap-3">
+                                                            {item.section && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] dark:bg-dark-border/60">{item.section}</span>}
+                                                            {item.addon_groups.length > 0 && <button type="button" onClick={() => setExpandedProductIds((prev) => ({ ...prev, [item._uid]: !prev[item._uid] }))} className="text-xs font-semibold text-brand-green hover:underline">{item.addon_groups.length} grupo(s) de complementos {isExpanded ? "▲" : "▼"}</button>}
+                                                        </div>
+                                                        {isExpanded && item.addon_groups.map((group) => (
+                                                            <div key={group.id} className="rounded-lg border border-brand-border p-3 text-xs dark:border-dark-border">
+                                                                <div className="mb-2 flex items-center justify-between gap-3"><span className="font-semibold">{group.name} · {group.required ? "obrigatório" : "opcional"}</span><button type="button" onClick={() => removeAddonGroupFromProduct(item._uid, group.id)} className="text-brand-red">Remover</button></div>
+                                                                <div>{group.options.map((option) => `${option.name}${option.price > 0 ? ` (+${formatCurrency(option.price)})` : ""}`).join(" · ")}</div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )
+                                })}
+                            </div>
+                        </FormSection>
+                    </div>
+                </main>
+
+                <footer className="flex-none border-t border-brand-border bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-surface sm:px-8">
+                    <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+                        <Button variant="outline" onClick={() => setStep("upload")} disabled={isImporting}>Voltar</Button>
+                        <Button onClick={handleConfirmImport} disabled={isImporting || selectedProducts.length === 0}>
+                            {isImporting ? `Importando ${importProgress.current}/${importProgress.total}...` : `Cadastrar ${selectedProducts.length} produto(s)`}
+                        </Button>
+                    </div>
+                </footer>
+            </div>
+        )
     }
 
     return (

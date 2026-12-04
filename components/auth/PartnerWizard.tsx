@@ -42,6 +42,28 @@ const initialPartnerData = {
     storeImageUrl: "",
 }
 
+const PENDING_PARTNER_VERIFICATION_KEY = "dudit_pending_partner_verification"
+const PENDING_PARTNER_VERIFICATION_TTL_MS = 30 * 60 * 1000
+
+function getPendingPartnerVerification(): string | null {
+    try {
+        const raw = window.sessionStorage.getItem(PENDING_PARTNER_VERIFICATION_KEY)
+        if (!raw) return null
+        const pending = JSON.parse(raw) as { email?: unknown; createdAt?: unknown }
+        if (
+            typeof pending.email !== "string" ||
+            typeof pending.createdAt !== "number" ||
+            Date.now() - pending.createdAt > PENDING_PARTNER_VERIFICATION_TTL_MS
+        ) {
+            window.sessionStorage.removeItem(PENDING_PARTNER_VERIFICATION_KEY)
+            return null
+        }
+        return pending.email
+    } catch {
+        return null
+    }
+}
+
 const MODE_OPTIONS: Array<{
     value: BusinessMode
     icon: any
@@ -83,7 +105,7 @@ export const PartnerWizard = ({ onBack, isUserLoggedIn }: { onBack: () => void; 
     // Step 1: Conta (se não logado). Step 2: Escolha de Modo.
     const [step, setStep] = useState(isUserLoggedIn ? 2 : 1)
     const [direction, setDirection] = useState(0)
-    const [email, setEmail] = useState("")
+    const [email, setEmail] = useState(() => getPendingPartnerVerification() || "")
     const [password, setPassword] = useState("")
     const [acceptedTerms, setAcceptedTerms] = useState(false)
     const [acceptedDpa, setAcceptedDpa] = useState(false)
@@ -110,10 +132,29 @@ export const PartnerWizard = ({ onBack, isUserLoggedIn }: { onBack: () => void; 
     const [isSubmitting, setIsSubmitting] = useState(false)
     const isSubmittingRef = useRef(false)
     const [imageUploading, setImageUploading] = useState(false)
-    const [isVerifyEmailView, setIsVerifyEmailView] = useState(false)
+    const [isVerifyEmailView, setIsVerifyEmailView] = useState(() => !!getPendingPartnerVerification())
     const [resendTimer, setResendTimer] = useState(60)
     const [canResend, setCanResend] = useState(false)
     const [isResending, setIsResending] = useState(false)
+
+    useEffect(() => {
+        try {
+            if (isVerifyEmailView && email) {
+                window.sessionStorage.setItem(PENDING_PARTNER_VERIFICATION_KEY, JSON.stringify({
+                    email,
+                    createdAt: Date.now(),
+                }))
+            } else {
+                window.sessionStorage.removeItem(PENDING_PARTNER_VERIFICATION_KEY)
+            }
+        } catch { }
+    }, [email, isVerifyEmailView])
+
+    useEffect(() => {
+        if (!isVerifyEmailView || !user?.email || user.email.toLowerCase() !== email.toLowerCase()) return
+        setIsVerifyEmailView(false)
+        try { window.sessionStorage.removeItem(PENDING_PARTNER_VERIFICATION_KEY) } catch { }
+    }, [email, isVerifyEmailView, user?.email])
 
     React.useEffect(() => {
         let timer: NodeJS.Timeout
@@ -142,7 +183,7 @@ export const PartnerWizard = ({ onBack, isUserLoggedIn }: { onBack: () => void; 
                 type: "signup",
                 email: cleanEmail,
                 options: {
-                    emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+                    emailRedirectTo: `${window.location.origin}/auth/callback?mode=partner&next=${encodeURIComponent(nextPath)}`,
                 },
             })
             if (resendErr) throw resendErr
@@ -239,7 +280,7 @@ export const PartnerWizard = ({ onBack, isUserLoggedIn }: { onBack: () => void; 
             await supabase.auth.signInWithOAuth({
                 provider: "google",
                 options: {
-                    redirectTo: `${origin}/auth/callback?next=/erp/inicio`,
+                    redirectTo: `${origin}/auth/callback?mode=partner&next=/erp/inicio`,
                     queryParams: { access_type: "offline", prompt: "consent" },
                 },
             })
@@ -382,7 +423,7 @@ export const PartnerWizard = ({ onBack, isUserLoggedIn }: { onBack: () => void; 
                     password,
                     options: {
                         data: { full_name: sellerName },
-                        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+                        emailRedirectTo: `${window.location.origin}/auth/callback?mode=partner&next=${encodeURIComponent(nextPath)}`,
                         captchaToken,
                     },
                 })
@@ -462,6 +503,7 @@ export const PartnerWizard = ({ onBack, isUserLoggedIn }: { onBack: () => void; 
             }
 
             if (isUserLoggedIn || createdSession) {
+                try { window.sessionStorage.removeItem(PENDING_PARTNER_VERIFICATION_KEY) } catch { }
                 const announce = searchParams.get("announce")
                 if (typeof window !== "undefined") {
                     if (announce === "product") {

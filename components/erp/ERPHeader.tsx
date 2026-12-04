@@ -25,7 +25,7 @@ import { usePermissions } from "@/lib/permission-context"
 import { normalizeBusinessInfo } from "@/lib/business-info"
 import { MessageSquare } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { logLogoutAction } from "@/app/actions/auth/audit"
+import { sendLogoutAudit } from "@/lib/utils/send-logout-audit"
 
 interface ERPHeaderProps {
     sidebarOpen?: boolean
@@ -162,11 +162,7 @@ export function ERPHeader({ sidebarOpen, setSidebarOpen, pageTitle = "", backHre
             } catch { }
         }
         clearLocation()
-        try {
-            await logLogoutAction()
-        } catch {
-            // Audit logging must never block logout.
-        }
+        sendLogoutAudit()
         await supabase.auth.signOut({ scope: 'local' })
         clearLocation()
         window.location.href = "/"

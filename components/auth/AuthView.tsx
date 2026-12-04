@@ -80,9 +80,11 @@ export default function AuthView({
     const [isSupportOpen, setIsSupportOpen] = useState(false)
 
     const changeMode = (newMode: AuthMode) => {
+        setError(null)
         setMode(newMode)
         const params = new URLSearchParams(window.location.search)
         params.set("mode", newMode)
+        params.delete("error")
         router.replace(`/auth/login?${params.toString()}`)
     }
 
@@ -119,6 +121,11 @@ export default function AuthView({
             setEmail(initialEmail)
         }
     }, [initialEmail])
+
+    useEffect(() => {
+        const authError = searchParams.get("error")
+        if (authError) setError(getErrorMessage(authError))
+    }, [searchParams])
 
     // Logic to handle timer decrement
     useEffect(() => {
@@ -169,7 +176,7 @@ export default function AuthView({
             const origin = typeof window !== 'undefined' ? window.location.origin : (process.env.NEXT_PUBLIC_APP_URL || "https://dudit.com.br")
             await supabase.auth.signInWithOAuth({
                 provider: "google",
-                options: { redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(getSafeRedirectPath(nextParam))}`, queryParams: { access_type: "offline", prompt: "consent" } },
+                options: { redirectTo: `${origin}/auth/callback?mode=${mode === "signup" ? "signup" : "login"}&next=${encodeURIComponent(getSafeRedirectPath(nextParam))}`, queryParams: { access_type: "offline", prompt: "consent" } },
             })
         } catch (e: any) {
             console.error("[AUTH GOOGLE ERROR]", e)
@@ -210,7 +217,7 @@ export default function AuthView({
                     password,
                     options: {
                         data: { full_name: generateNameFromEmail(cleanEmail) },
-                        emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(getSafeRedirectPath(nextParam))}`,
+                        emailRedirectTo: `${origin}/auth/callback?mode=signup&next=${encodeURIComponent(getSafeRedirectPath(nextParam))}`,
                         captchaToken,
                     },
                 })

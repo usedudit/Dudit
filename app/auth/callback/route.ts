@@ -4,14 +4,7 @@ import { cookies } from "next/headers"
 import { getAdminClient } from "@/lib/supabase/admin"
 import { ensureLegalConsents } from "@/app/actions/auth/legal-consent"
 import { getSafeRedirectPath } from "@/lib/security/safe-redirect"
-import type { EmailOtpType } from "@supabase/supabase-js"
-
-// Debounce/cache de códigos PKCE consumidos.
-// Evita erro falso quando o browser ou extensão fazem prefetch duplicado do callback:
-// o primeiro request consome o code; o segundo chega aqui, vê que o code já foi processado
-// e propaga a mesma resposta de sucesso (cookies de sessão já estabelecidos).
-const pkceCache = new Map<string, { consumedAt: number }>()
-const PKCE_CACHE_TTL_MS = 30_000
+import type { EmailOtpType, User } from "@supabase/supabase-js"
 
 /**
  * Supabase Auth PKCE and Email Confirmation Callback Route.
@@ -33,6 +26,10 @@ export async function GET(request: NextRequest) {
   const token_hash = searchParams.get("token_hash") || searchParams.get("token")
   const type = (searchParams.get("type") as EmailOtpType) || "signup"
   const next = getSafeRedirectPath(searchParams.get("next"))
+  const requestedAuthMode = searchParams.get("mode")
+  const authMode = requestedAuthMode === "partner" || requestedAuthMode === "signup" || requestedAuthMode === "login"
+    ? requestedAuthMode
+    : "login"
   const errorParam = searchParams.get("error")
   const errorDescription = searchParams.get("error_description")
 
@@ -50,8 +47,12 @@ export async function GET(request: NextRequest) {
 
   if (errorParam) {
     console.error("[AUTH CALLBACK] Error param received from provider:", errorParam, errorDescription)
+    const loginUrl = new URL(`${origin}/auth/login`)
+    loginUrl.searchParams.set("mode", authMode)
+    loginUrl.searchParams.set("next", next)
+    loginUrl.searchParams.set("error", errorDescription || errorParam)
     return NextResponse.redirect(
-      `${origin}/auth/login?error=${encodeURIComponent(errorDescription || errorParam)}`
+      loginUrl
     )
   }
 
@@ -63,7 +64,7 @@ export async function GET(request: NextRequest) {
 
   if (!supabaseUrl || !supabaseAnonKey) {
     console.error("[AUTH CALLBACK] Missing Supabase environment variables")
-    return NextResponse.redirect(`${origin}/auth/login?error=${encodeURIComponent("Erro de configuração do servidor.")}`)
+    return NextResponse.redirect(`${origin}/auth/login?mode=${authMode}&error=${encodeURIComponent("Erro de configuração do servidor.")}`)
   }
 
   // Cria o cliente Supabase vinculando os cookies diretamente à resposta do redirecionamento
@@ -82,69 +83,41 @@ export async function GET(request: NextRequest) {
   })
 
   let authSuccess = false
+  let authUser: User | null = null
 
   if (token_hash) {
-    const { error } = await supabase.auth.verifyOtp({
+    const { data, error } = await supabase.auth.verifyOtp({
       type,
       token_hash,
     })
     if (error) {
       console.error("[AUTH CALLBACK] verifyOtp error:", error.message)
       if (type !== "email") {
-        const { error: retryError } = await supabase.auth.verifyOtp({
+        const { data: retryData, error: retryError } = await supabase.auth.verifyOtp({
           type: "email",
           token_hash,
         })
         if (!retryError) {
           authSuccess = true
+          authUser = retryData.user
         } else {
           console.error("[AUTH CALLBACK] verifyOtp fallback error:", retryError.message)
         }
       }
     } else {
       authSuccess = true
+      authUser = data.user
     }
-    } else if (code) {
-    // Debounce: se esse code PKCE já foi processado há menos de 30s, o request anterior
-    // estabeleceu a sessão. Propagamos sucesso para o request duplicado sem tentar trocar o code de novo.
-    const existing = pkceCache.get(code)
-    const now = Date.now()
-    if (existing && now - existing.consumedAt < PKCE_CACHE_TTL_MS) {
-      console.warn("[AUTH CALLBACK] PKCE code already consumed (duplicate request), propagating previous session result")
-      // Checa se a sessão foi estabelecida pelo request original:
-      const { data: { user: cachedUser } } = await supabase.auth.getUser()
-      if (cachedUser) {
-        authSuccess = true
-      }
+  } else if (code) {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+    if (error) {
+      // A session already in the browser does not prove that this one-time code
+      // was valid. In particular, never turn an expired signup link into a
+      // successful login as whichever account happened to be signed in before.
+      console.warn("[AUTH CALLBACK] exchangeCodeForSession failed:", error.message)
     } else {
-      const { error } = await supabase.auth.exchangeCodeForSession(code)
-      pkceCache.set(code, { consumedAt: now })
-      if (error) {
-        console.warn("[AUTH CALLBACK] exchangeCodeForSession warning:", error.message)
-        // Se o código já foi consumido (requisição duplicada, prefetch do browser/extensão)
-        // ou se o usuário já possui sessão válida estabelecida, consideramos sucesso.
-        // Usa getSession() que faz refresh automático do refresh_token se disponível.
-        const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
-        if (sessionError) {
-          console.warn("[AUTH CALLBACK] getSession fallback also failed:", sessionError.message)
-        }
-        if (sessionData?.session?.user) {
-          authSuccess = true
-        } else {
-          const { data: { user: existingUser } } = await supabase.auth.getUser()
-          if (existingUser) {
-            authSuccess = true
-          }
-        }
-      } else {
-        authSuccess = true
-      }
-    }
-    } else {
-    // Se não veio code nem token_hash, checa se há sessão já ativa nos cookies
-    const { data: { user: existingUser } } = await supabase.auth.getUser()
-    if (existingUser) {
       authSuccess = true
+      authUser = data.user
     }
   }
 
@@ -158,9 +131,6 @@ export async function GET(request: NextRequest) {
     })
 
     try {
-      const { data: authUserData } = await supabase.auth.getUser()
-      const authUser = authUserData?.user
-
       if (authUser?.id) {
         const metadata = (authUser.user_metadata ?? {}) as Record<string, unknown>
         const fullName =
@@ -177,31 +147,27 @@ export async function GET(request: NextRequest) {
           pending_partner_registration: false,
         }
 
-        const { error: profileError } = await admin
-          .from("user_profiles")
-          .upsert(profilePayload, { onConflict: "user_id" })
+        const provider = (authUser.app_metadata?.provider as string) || undefined
+        const [profileResult, , partnerResult] = await Promise.all([
+          admin.from("user_profiles").upsert(profilePayload, { onConflict: "user_id" }),
+          ensureLegalConsents(authUser.id, provider === "google" ? "oauth" : "signup"),
+          admin
+            .from("partners")
+            .select("id, is_active, erp_disabled, suspended_at, stores(id, is_headquarters, is_active, suspended_at)")
+            .eq("user_id", authUser.id)
+            .maybeSingle(),
+        ])
 
-        if (profileError) {
+        if (profileResult.error) {
           console.error("[AUTH CALLBACK] Failed to ensure user_profiles:", {
             userId: authUser.id,
-            code: profileError.code,
-            message: profileError.message,
+            code: profileResult.error.code,
+            message: profileResult.error.message,
           })
         }
 
-        // LEGAL: garante o aceite dos documentos legais vigentes
-        const provider = (authUser.app_metadata?.provider as string) || undefined
-        await ensureLegalConsents(
-          authUser.id,
-          provider === "google" ? "oauth" : "signup"
-        )
-
         // Se o usuário for parceiro, ativa os cookies de contexto para entrar no ERP de imediato
-        const { data: partner } = await admin
-          .from("partners")
-          .select("id, is_active, erp_disabled, suspended_at, stores(id, is_headquarters, is_active, suspended_at)")
-          .eq("user_id", authUser.id)
-          .maybeSingle()
+        const partner = partnerResult.data
 
         if (partner && partner.is_active && !partner.erp_disabled && !partner.suspended_at) {
           redirectResponse.cookies.set("active_partner_id", partner.id, {
@@ -238,6 +204,6 @@ export async function GET(request: NextRequest) {
 
   // Falha na autenticação ou código/token ausente/expirado
   return NextResponse.redirect(
-    `${origin}/auth/login?error=${encodeURIComponent("Não foi possível validar seu acesso. O link pode ter expirado ou já foi utilizado.")}`
+    `${origin}/auth/login?mode=${authMode}&next=${encodeURIComponent(next)}&error=${encodeURIComponent("Este link de e-mail é inválido ou expirou. Solicite um novo link e tente novamente.")}`
   )
 }
