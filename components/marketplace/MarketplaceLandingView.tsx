@@ -12,6 +12,7 @@ import {
 } from "@/lib/icons"
 import { COMMON_CITY_ACCENTS } from "@/components/marketplace/explorar-constants"
 import { HorizontalCarousel, ItemCard, VitrineCard } from "./shared-components"
+import { IndiqueEGanheBanner } from "./IndiqueEGanheBanner"
 import type { HomeSection } from "@/app/actions/marketplace/discover"
 import { FormSection, InfoCard, Separator } from "../reusable"
 
@@ -264,6 +265,14 @@ export function MarketplaceLandingView({
                 <Separator className="dark:bg-dark-border" />
             </div>
 
+            {!hasBrasilProducts && (
+                <section className="w-full py-6 md:py-8">
+                    <div className="max-w-[1400px] w-full mx-auto px-4 xl:px-0">
+                        <IndiqueEGanheBanner />
+                    </div>
+                </section>
+            )}
+
             {/* ═══════════════════════════════════════════════════════════
                 DESTAQUES EM TODO O BRASIL (FormSection com Vitrines + Produtos)
             ═══════════════════════════════════════════════════════════ */}
@@ -315,6 +324,8 @@ export function MarketplaceLandingView({
                                         itemWidthClass="w-[150px] md:w-[230px]"
                                     />
                                 )}
+
+                                {hasBrasilProducts && <IndiqueEGanheBanner />}
                             </FormSection>
                         </div>
                     </section>

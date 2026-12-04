@@ -7,6 +7,7 @@ import { HeroBanner, HorizontalCarousel, ItemCard, VitrineCard } from "./shared-
 import { PersonalizedRecommendationsSection, type PersonalizedLoadedPayload } from "./PersonalizedRecommendationsSection"
 import { SponsoredAdsCarousel } from "@/components/marketplace/ads/SponsoredAdsCarousel"
 import { HomeSellerBanner } from "./HomeSellerBanner"
+import { IndiqueEGanheBanner } from "./IndiqueEGanheBanner"
 import type { SponsoredAd } from "@/lib/ads/types"
 import type { HomeSection } from "@/app/actions/marketplace/discover"
 import { useRouter } from "next/navigation"
@@ -641,14 +642,17 @@ export default function MarketplaceHome({
 
                     {/* 2. Seção de Produtos */}
                     {productSection && productSection.items.length > 0 && (
-                        <HorizontalCarousel
-                            key={productSection.id}
-                            title={productSection.title}
-                            items={productSection.items}
-                            seeAllHref={productSection.seeMoreLink || undefined}
-                            renderItem={(item: any) => <ItemCard product={item} userCoords={userCoords} locationContext={locationContext} className="w-full" />}
-                            itemWidthClass="w-[150px] md:w-[230px]"
-                        />
+                        <>
+                            <HorizontalCarousel
+                                key={productSection.id}
+                                title={productSection.title}
+                                items={productSection.items}
+                                seeAllHref={productSection.seeMoreLink || undefined}
+                                renderItem={(item: any) => <ItemCard product={item} userCoords={userCoords} locationContext={locationContext} className="w-full" />}
+                                itemWidthClass="w-[150px] md:w-[230px]"
+                            />
+                            {productSection.title === "Produtos pertinho de você!" && <IndiqueEGanheBanner />}
+                        </>
                     )}
 
                     {/* 3. Seção de Serviços */}
