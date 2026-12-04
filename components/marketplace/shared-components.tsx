@@ -1166,12 +1166,12 @@ export const HorizontalCarousel = ({
                     ))}
                 </div>
 
-                {/* Corner shadows - similar to ERP lists but more visible */}
+                {/* Subtle edge shadows to indicate horizontal scrolling */}
                 {showLeftShadow && (
                     <div
                         className="absolute left-0 top-0 bottom-0 w-8 pointer-events-none"
                         style={{
-                            boxShadow: 'inset 4px 0 16px -4px rgba(0,0,0,0.12)',
+                            boxShadow: 'inset 2px 0 12px -4px rgba(0,0,0,0.05)',
                             zIndex: 10,
                         }}
                         aria-hidden="true"
@@ -1181,7 +1181,7 @@ export const HorizontalCarousel = ({
                     <div
                         className="absolute right-0 top-0 bottom-0 w-8 pointer-events-none"
                         style={{
-                            boxShadow: 'inset -4px 0 16px -4px rgba(0,0,0,0.12)',
+                            boxShadow: 'inset -2px 0 12px -4px rgba(0,0,0,0.05)',
                             zIndex: 10,
                         }}
                         aria-hidden="true"

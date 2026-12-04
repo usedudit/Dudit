@@ -35,6 +35,11 @@ export function SidebarProvider({
   const [headerOverride, setHeaderOverride] = useState<SidebarContextType["headerOverride"]>(null)
   const [sidebarCard, setSidebarCard] = useState<React.ReactNode | null>(null)
 
+  useEffect(() => {
+    document.body.style.setProperty("--app-sidebar-width", isExpanded ? "16rem" : "68px")
+    return () => document.body.style.removeProperty("--app-sidebar-width")
+  }, [isExpanded])
+
   const toggleSidebar = useCallback(() => {
     setIsExpanded((prev) => {
       const newState = !prev

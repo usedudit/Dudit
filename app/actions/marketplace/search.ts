@@ -684,6 +684,7 @@ function getCachedGlobalVersion(): number {
 }
 
 const searchMemoryCache = new Map<string, { results: any[]; filteredIds: string[]; expiresAt: number }>()
+const inFlightSearches = new Map<string, Promise<{ results: any[]; filteredIds: string[] }>>()
 const MAX_SEARCH_MEMORY_ENTRIES = 500
 
 function setSearchMemoryCache(key: string, value: { results: any[]; filteredIds: string[]; expiresAt: number }) {
@@ -704,6 +705,7 @@ function setSearchMemoryCache(key: string, value: { results: any[]; filteredIds:
 export async function invalidateInMemoryVersionCache(): Promise<void> {
     localGlobalVersion++
     searchMemoryCache.clear()
+    inFlightSearches.clear()
 }
 
 const SEARCH_MEMORY_TTL_MS = 60_000 // 60s in-memory SWR cache
@@ -767,21 +769,37 @@ async function _searchMarketplaceCore(
             }
             searchMemoryCache.delete(cacheKey)
         }
+
+        const inFlightHit = inFlightSearches.get(cacheKey)
+        if (inFlightHit) return inFlightHit
     }
 
-    // 1. FAST POSTGRES FTS SEARCH (uses gin index & pg_trgm in ~5-10ms)
-    let { results, filteredIds } = await _searchMarketplaceInternal(query, type, limits)
+    const searchPromise = (async () => {
+        // 1. FAST POSTGRES FTS SEARCH (uses gin index & pg_trgm in ~5-10ms)
+        let { results, filteredIds } = await _searchMarketplaceInternal(query, type, limits)
 
-    // 2. Apply showcase penalty for items from inactive vitrines
-    results = applyShowcasePenalty(results)
-    filteredIds = results.map(r => `${r.itemType}:${r.id}`)
+        // 2. Apply showcase penalty for items from inactive vitrines
+        results = applyShowcasePenalty(results)
+        filteredIds = results.map(r => `${r.itemType}:${r.id}`)
 
-    // 3. SAVE TO LOCAL RAM CACHE (60s SWR, bounded LRU/FIFO, zero remote Redis writes)
-    if (!isPagination && filteredIds && filteredIds.length > 0) {
-        setSearchMemoryCache(cacheKey, { results, filteredIds, expiresAt: Date.now() + SEARCH_MEMORY_TTL_MS })
+        // 3. SAVE TO LOCAL RAM CACHE (60s SWR, bounded LRU/FIFO, zero remote Redis writes)
+        if (!isPagination && filteredIds && filteredIds.length > 0) {
+            setSearchMemoryCache(cacheKey, { results, filteredIds, expiresAt: Date.now() + SEARCH_MEMORY_TTL_MS })
+        }
+
+        return { results, filteredIds }
+    })()
+
+    if (isPagination) return searchPromise
+
+    inFlightSearches.set(cacheKey, searchPromise)
+    try {
+        return await searchPromise
+    } finally {
+        if (inFlightSearches.get(cacheKey) === searchPromise) {
+            inFlightSearches.delete(cacheKey)
+        }
     }
-
-    return { results, filteredIds }
 }
 
 

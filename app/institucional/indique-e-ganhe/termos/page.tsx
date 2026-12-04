@@ -5,7 +5,7 @@ import { Footer, Navbar } from "@/components/InstitucionalShared";
 const termsUrl = "https://dudit.com.br/institucional/indique-e-ganhe/termos";
 
 export const metadata: Metadata = {
-    title: "Termos do programa Indique e Ganhe | Dudit",
+    title: { absolute: "Termos do programa Indique e Ganhe | Dudit" },
     description: "Consulte as regras de participação, indicação, comissão e pagamento do programa Indique e Ganhe da Dudit.",
     alternates: { canonical: termsUrl },
     openGraph: {
@@ -15,6 +15,11 @@ export const metadata: Metadata = {
         siteName: "Dudit",
         locale: "pt_BR",
         type: "website",
+    },
+    twitter: {
+        card: "summary_large_image",
+        title: "Termos do programa Indique e Ganhe | Dudit",
+        description: "Regras de participação, comissão e pagamento do programa de indicação da Dudit.",
     },
 };
 

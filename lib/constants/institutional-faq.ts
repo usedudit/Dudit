@@ -85,6 +85,33 @@ export const SEGMENTOS_FAQ: InstitutionalFaqItem[] = [
     },
 ];
 
+export const REFERRAL_FAQ: InstitutionalFaqItem[] = [
+    {
+        question: "Como funciona o programa de afiliados e indicação da Dudit?",
+        answer: "Você compartilha seu link exclusivo com lojistas e prestadores de serviço. Quando um novo parceiro cria a conta pelo link e paga uma assinatura elegível, você recebe 20% de comissão sobre a cobrança concluída. A pessoa indicada ganha 15 dias grátis na primeira assinatura paga elegível.",
+    },
+    {
+        question: "Quem pode participar do programa Indique e Ganhe?",
+        answer: "Quem tem uma conta Dudit pode acessar o programa e compartilhar seu link. Para receber comissões, é preciso manter a participação regular e cadastrar uma chave Pix válida de sua titularidade.",
+    },
+    {
+        question: "Quando a pessoa indicada recebe os 15 dias grátis?",
+        answer: "O benefício é aplicado uma única vez, na primeira assinatura paga elegível da nova conta. A indicação precisa estar registrada antes de o parceiro concluir a primeira compra paga de assinatura na Dudit.",
+    },
+    {
+        question: "Como é calculada a comissão de afiliado da Dudit?",
+        answer: "A comissão atual é de 20% sobre cada cobrança de assinatura elegível efetivamente concluída pelo parceiro indicado. Testes grátis, cobranças não concluídas e valores estornados ou cancelados não geram comissão válida.",
+    },
+    {
+        question: "Como e quando a comissão é paga?",
+        answer: "As comissões aparecem como pendentes enquanto são conferidas. Depois da validação, o pagamento é feito por Pix para a chave cadastrada. O programa não define um valor mínimo nem um calendário fixo de pagamento; o status de cada comissão fica disponível no painel.",
+    },
+    {
+        question: "Posso indicar minha própria loja ou criar outra conta?",
+        answer: "Não. Autoindicações, contas duplicadas e cadastros feitos para gerar comissão ou benefício artificial não são elegíveis. A Dudit pode revisar indicações com sinais de fraude ou abuso.",
+    },
+];
+
 export const INSTITUTIONAL_FAQ: InstitutionalFaqItem[] = VENDER_FAQ;
 
 export function getInstitutionalFaqJsonLd(

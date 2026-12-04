@@ -626,6 +626,9 @@ const CtaFinal = () => {
                                 </Link>
                             </Button>
                         </div>
+                        <p className="mt-4 text-sm text-white/70">
+                            Já usa a Dudit? <Link href="/institucional/indique-e-ganhe" className="font-semibold text-brand-green underline underline-offset-2 hover:text-white">Indique um negócio e ganhe comissão</Link>.
+                        </p>
                     </div>
 
                     <div className="w-[160px] md:w-[220px] shrink-0 flex items-center justify-center relative z-10">
