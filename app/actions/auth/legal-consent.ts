@@ -50,7 +50,7 @@ export async function recordLegalConsent(input: {
   userId?: string
 }): Promise<RecordLegalConsentResult> {
   try {
-    await requireRateLimit(RateLimitCategory.AUTH_REGISTER)
+    await requireRateLimit(RateLimitCategory.LEGAL_CONSENT)
   } catch {
     return { success: false, error: "Muitas tentativas. Aguarde alguns instantes." }
   }
@@ -107,6 +107,22 @@ export async function recordLegalConsent(input: {
     console.error(`[LEGAL-CONSENT] Documento sem hash publicado (tipo=${tipo}, versao=${versao}).`)
     return { success: false, error: "O documento legal está sendo atualizado. Tente novamente em instantes." }
   }
+
+  // A retry after a partial multi-document acceptance should not create a
+  // second audit row for a document that was already accepted successfully.
+  const { data: existingConsent, error: existingConsentError } = await admin
+    .from("user_legal_consents")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("documento_id", doc.id)
+    .limit(1)
+    .maybeSingle()
+
+  if (existingConsentError) {
+    console.error("[LEGAL-CONSENT] Falha ao verificar aceite existente:", existingConsentError)
+    return { success: false, error: "Não foi possível verificar o aceite existente." }
+  }
+  if (existingConsent) return { success: true }
 
   const headerList = await headers()
   const ip = getTrustedClientIP(headerList)

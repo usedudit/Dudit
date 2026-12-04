@@ -50,30 +50,19 @@ async function loadInvoiceContext(
   // name/email/phone/logo).
   const { data: storeData } = await admin
     .from("stores")
-    .select("cnpj, cpf, phone, logo_url, name, address_id, city, state")
+    .select("cnpj, cpf, phone, logo_url, name, addresses!store_id!left(street, number, complement, neighborhood, city, state, zip_code)")
     .eq("partner_id", purchase.partner_id)
     .order("is_headquarters", { ascending: false })
     .limit(1)
     .maybeSingle()
   const partnerDoc = storeData?.cnpj || storeData?.cpf || ""
 
-  // Merchant address: from the matrix store's address row when available,
-  // falling back to the store's city/state.
+  // Addresses are linked through addresses.store_id. Older versions stored
+  // address_id/city/state directly on stores, but those columns were removed.
   let merchantAddress = ""
-  if (storeData?.address_id) {
-    const { data: storeAddr } = await admin
-      .from("addresses")
-      .select("*")
-      .eq("id", storeData.address_id)
-      .maybeSingle()
-    if (storeAddr) {
-      merchantAddress = buildAddressText(storeAddr)
-    }
-  }
-  if (!merchantAddress) {
-    const cityState = [storeData?.city, storeData?.state].filter(Boolean).join("/")
-    merchantAddress = cityState || ""
-  }
+  const storeAddresses = storeData?.addresses
+  const storeAddress = Array.isArray(storeAddresses) ? storeAddresses[0] : storeAddresses
+  if (storeAddress) merchantAddress = buildAddressText(storeAddress)
 
   // Merchant billing email (subscription billing email when applicable).
   let merchantEmail: string | null = null

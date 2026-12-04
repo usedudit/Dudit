@@ -92,8 +92,9 @@ export function LegalConsentBanner() {
           recordLegalConsent({ tipo: doc.tipo, versao: doc.versao, origem: "reconsent" })
         )
       )
-      if (results.some((r) => !r.success)) {
-        setError("Não foi possível registrar o aceite. Tente novamente.")
+      const failedResult = results.find((result) => !result.success)
+      if (failedResult) {
+        setError(failedResult.error || "Não foi possível registrar o aceite. Tente novamente.")
         return
       }
       queryClient.setQueryData<PendingLegalConsent[]>(queryKey, [])

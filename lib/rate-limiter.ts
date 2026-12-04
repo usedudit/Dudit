@@ -18,6 +18,7 @@ import { redis } from "./redis"
 export enum RateLimitCategory {
   AUTH_LOGIN = "AUTH_LOGIN",
   AUTH_REGISTER = "AUTH_REGISTER",
+  LEGAL_CONSENT = "LEGAL_CONSENT",
   AUTH_2FA = "AUTH_2FA",
   AUTH_EMAIL_CHANGE = "AUTH_EMAIL_CHANGE",
   AUTH_PASSWORD_CHANGE = "AUTH_PASSWORD_CHANGE",
@@ -114,6 +115,15 @@ export const RATE_LIMIT_CONFIGS: Record<RateLimitCategory, RateLimitConfig> = {
     maxRequests: 3,
     window: "1 h",
     identifierType: IdentifierType.IP,
+    failClosed: true,
+  },
+  [RateLimitCategory.LEGAL_CONSENT]: {
+    // One signup may record multiple documents, and users may need to accept
+    // multiple updated documents at once. Keep this limit separate from the
+    // signup-attempt limit while still bounding repeated consent writes.
+    maxRequests: 10,
+    window: "1 h",
+    identifierType: IdentifierType.USER_PLUS_IP,
     failClosed: true,
   },
   [RateLimitCategory.AUTH_2FA]: {
