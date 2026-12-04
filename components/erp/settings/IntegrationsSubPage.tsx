@@ -2,6 +2,9 @@
 
 import React, { useState, useRef, useCallback, useEffect } from "react"
 import { useSearchParams } from "next/navigation"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { usePermissions } from "@/lib/permission-context"
+import { getIntegrationsOverviewAction } from "@/app/actions/erp/integrations/overview"
 import { Button, InfoCard, DefaultModal, ListItem, Badge, IconPlaceholder, AlertModal, SavingStatusModal, Input, FormDropdown, FormSection, Tooltip, Tabs, TabsList, TabsTrigger, TabsContent, Spinner, PhoneInput } from "@/components/reusable"
 import { formatBrazilPhone } from "@/lib/utils/phone-utils"
 import { Switch } from "@/components/reusable/Switch"
@@ -305,12 +308,14 @@ export const IntegrationsSubPage = ({
     onBack: () => void
 }) => {
     const searchParams = useSearchParams()
+    const queryClient = useQueryClient()
+    const { planSlug: contextPlanSlug } = usePermissions()
     const { selectedStore } = useStore()
     const currentStoreId = selectedStore?.id
 
     const [isLoading, setIsLoading] = useState(false)
-    const [isCheckingPlan, setIsCheckingPlan] = useState(true)
-    const [planSlug, setPlanSlug] = useState<string>("free")
+    const [isCheckingPlan, setIsCheckingPlan] = useState(!contextPlanSlug)
+    const [planSlug, setPlanSlug] = useState<string>(contextPlanSlug || "free")
     const { openPlanUpgrade } = usePlanUpgrade()
 
     const [activeModal, setActiveModal] = useState<"knowMore" | "mpConfig" | "superfreteConfig" | "sfKnowMore" | "tinyConfig" | "tinyKnowMore" | "blingConfig" | "blingKnowMore" | "addonKnowMore" | "addonSubscribe" | null>(null)
@@ -379,12 +384,13 @@ export const IntegrationsSubPage = ({
             if (res.success && res.data) {
                 setAddons(res.data)
             }
+            void queryClient.invalidateQueries({ queryKey: ["erp", "integrations-overview"] })
         } catch (err) {
             console.error("Erro ao carregar aplicativos:", err)
         } finally {
             setLoadingAddons(false)
         }
-    }, [])
+    }, [queryClient])
 
     // Sync addon checkout status when returning from Mercado Pago
     useEffect(() => {
@@ -875,10 +881,11 @@ export const IntegrationsSubPage = ({
                     if (cfg.services && cfg.services.length > 0) setSfServices(cfg.services)
                 }
             }
+            void queryClient.invalidateQueries({ queryKey: ["erp", "integrations-overview"] })
         } catch (err) {
             console.error("Error fetching SuperFrete status:", err)
         }
-    }, [planSlug])
+    }, [planSlug, queryClient])
 
     const handleSfConnect = async () => {
         if (!hasMinimumPlan(planSlug, "escalar")) {
@@ -956,10 +963,11 @@ export const IntegrationsSubPage = ({
                     if (res.data.config.auto_export_orders !== undefined) setTinyAutoExportOrders(res.data.config.auto_export_orders)
                 }
             }
+            void queryClient.invalidateQueries({ queryKey: ["erp", "integrations-overview"] })
         } catch (err) {
             console.error("Error fetching Tiny status:", err)
         }
-    }, [])
+    }, [queryClient])
 
     const handleTinyConnect = async () => {
         if (!tinyTokenInput.trim()) {
@@ -1085,10 +1093,11 @@ export const IntegrationsSubPage = ({
                     if (res.data.config.auto_export_orders !== undefined) setBlingAutoExportOrders(res.data.config.auto_export_orders)
                 }
             }
+            void queryClient.invalidateQueries({ queryKey: ["erp", "integrations-overview"] })
         } catch (err) {
             console.error("Failed to fetch Bling status", err)
         }
-    }, [])
+    }, [queryClient])
 
     const handleSaveBlingCredentials = async () => {
         if (!blingClientIdInput.trim() || !blingClientSecretInput.trim()) {
@@ -1179,15 +1188,83 @@ export const IntegrationsSubPage = ({
         }
     }
 
+    const overviewQueryKey = ["erp", "integrations-overview", partner?.id || "active"] as const
+
+    const { data: overviewData } = useQuery({
+        queryKey: overviewQueryKey,
+        queryFn: async () => {
+            const res = await getIntegrationsOverviewAction()
+            if (!res.success || !res.data) {
+                throw new Error(res.error || "Erro ao carregar integrações")
+            }
+            return res.data
+        },
+        staleTime: 60_000,
+        gcTime: 5 * 60_000,
+        refetchOnWindowFocus: false,
+        refetchOnMount: false,
+    })
+
+    const lastReconciledEvoStoreRef = useRef<string | null>(null)
+
     useEffect(() => {
-        checkPlan()
-        fetchWaStatus()
-        fetchMpAcceptedMethods()
-        fetchSfStatus()
-        fetchTinyStatus()
-        fetchBlingStatus()
-        fetchAddons()
-    }, [checkPlan, fetchWaStatus, fetchMpAcceptedMethods, fetchSfStatus, fetchTinyStatus, fetchBlingStatus, fetchAddons])
+        if (!overviewData) return
+
+        if (overviewData.planSlug) {
+            setPlanSlug(overviewData.planSlug)
+        }
+        setIsCheckingPlan(false)
+
+        if (overviewData.mpAcceptedPaymentMethods) {
+            setAcceptedMethods(overviewData.mpAcceptedPaymentMethods)
+        }
+
+        if (overviewData.superfrete) {
+            setSfStatus(overviewData.superfrete)
+            const cfg = overviewData.superfrete.config
+            if (cfg) {
+                if (cfg.environment === "sandbox" || cfg.environment === "production") setSfEnvironment(cfg.environment)
+                if (cfg.originCep) setSfOriginCep(cfg.originCep)
+                if (cfg.height !== undefined) setSfDefaultHeight(String(cfg.height))
+                if (cfg.width !== undefined) setSfDefaultWidth(String(cfg.width))
+                if (cfg.length !== undefined) setSfDefaultLength(String(cfg.length))
+                if (cfg.weight !== undefined) setSfDefaultWeight(String(cfg.weight))
+                if (cfg.insuranceValue !== undefined) setSfInsuranceValue(String(cfg.insuranceValue))
+                if (cfg.ownHand !== undefined) setSfOwnHand(cfg.ownHand)
+                if (cfg.receipt !== undefined) setSfReceipt(cfg.receipt)
+                if (cfg.services && cfg.services.length > 0) setSfServices(cfg.services)
+            }
+        }
+
+        if (overviewData.tiny) {
+            setTinyStatus(overviewData.tiny)
+            if (overviewData.tiny.config) {
+                if (overviewData.tiny.config.sync_stock !== undefined) setTinySyncStock(overviewData.tiny.config.sync_stock)
+                if (overviewData.tiny.config.auto_export_orders !== undefined) setTinyAutoExportOrders(overviewData.tiny.config.auto_export_orders)
+            }
+        }
+
+        if (overviewData.bling) {
+            setBlingStatus(overviewData.bling)
+            if (overviewData.bling.config) {
+                if (overviewData.bling.config.sync_stock !== undefined) setBlingSyncStock(overviewData.bling.config.sync_stock)
+                if (overviewData.bling.config.auto_export_orders !== undefined) setBlingAutoExportOrders(overviewData.bling.config.auto_export_orders)
+            }
+        }
+
+        if (overviewData.addons) {
+            setAddons(overviewData.addons)
+        }
+
+        if (overviewData.whatsapp) {
+            setWaConnection(overviewData.whatsapp.connection)
+            const storeKey = `${partner?.id || "active"}:${currentStoreId || "null"}`
+            if (lastReconciledEvoStoreRef.current !== storeKey) {
+                lastReconciledEvoStoreRef.current = storeKey
+                void loadEvolutionStatus(overviewData.whatsapp.allConnections || [])
+            }
+        }
+    }, [overviewData, partner?.id, currentStoreId, loadEvolutionStatus])
 
     useEffect(() => {
         if (typeof window === "undefined") return
@@ -3144,9 +3221,9 @@ export const IntegrationsSubPage = ({
 
                                         <TabsContent value="sync" className="mt-0">
                                             <div className="space-y-6 pt-5">
-                                                <div>
-                                                    <div className="flex items-center justify-between gap-4 border-b border-brand-border dark:border-dark-border">
-                                                        <div className="min-w-0">
+                                                <div className="border-t border-brand-border dark:border-dark-border space-y-3 pt-3">
+                                                    <div className="flex items-center justify-between">
+                                                        <div>
                                                             <p className="text-sm font-semibold text-brand-dark dark:text-dark-heading">
                                                                 Sincronizar Estoque
                                                             </p>
@@ -3156,24 +3233,27 @@ export const IntegrationsSubPage = ({
                                                         </div>
                                                         <Switch
                                                             checked={tinySyncStock}
-                                                            onCheckedChange={setTinySyncStock} />
+                                                            onCheckedChange={setTinySyncStock}
+                                                        />
                                                     </div>
 
-                                                    <div className="flex items-center justify-between gap-4">
-                                                        <div className="min-w-0">
+                                                    <hr className="border-brand-border dark:border-dark-border" />
+
+                                                    <div className="flex items-center justify-between">
+                                                        <div>
                                                             <p className="text-sm font-semibold text-brand-dark dark:text-dark-heading">
                                                                 Exportar Pedidos Pagos
                                                             </p>
                                                             <p className="text-xs text-brand-inactive-text dark:text-dark-body">
-                                                                Gera o pedido de venda no Tiny assim que aprovado no Mercado Pago.
+                                                                Envia automaticamente os pedidos aprovados para o Tiny.
                                                             </p>
                                                         </div>
                                                         <Switch
                                                             checked={tinyAutoExportOrders}
-                                                            onCheckedChange={setTinyAutoExportOrders} />
+                                                            onCheckedChange={setTinyAutoExportOrders}
+                                                        />
                                                     </div>
                                                 </div>
-
                                                 <FormSection
                                                     title="Catálogo de Produtos"
                                                     description="Puxe os produtos cadastrados no seu Tiny ERP diretamente para o catálogo e vitrine da Dudit."

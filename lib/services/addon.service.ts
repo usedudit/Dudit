@@ -1354,26 +1354,97 @@ export async function getAddonMetrics(
 
 /**
  * Obtém todos os Add-ons cadastrados com o status para o parceiro informado.
+ * Busca todas as linhas em `partner_addons` em 1 única query (em vez de 4× em loop)
+ * e faz fallback para `partners.business_info` no máximo 1 vez se faltar algum slug.
  */
 export async function getAllPartnerAddons(
   partnerId: string,
+  knownPlanSlug?: string,
 ): Promise<PartnerAddonStatus[]> {
-  let planSlug = "free"
-  try {
-    const plan = await getPartnerPlan(partnerId)
-    planSlug = plan?.slug || "free"
-  } catch {
-    // fallback
+  let planSlug = knownPlanSlug || "free"
+  if (!knownPlanSlug) {
+    try {
+      const plan = await getPartnerPlan(partnerId)
+      planSlug = plan?.slug || "free"
+    } catch {
+      // fallback
+    }
   }
 
   const isEscalar = planSlug === "escalar"
   const slugs: AddonSlug[] = ["cart_abandonment", "order_bump", "service_return", "customer_birthday"]
+  const now = Date.now()
+
+  const recordsBySlug = new Map<AddonSlug, StoredAddonRecord | null>()
+  const uncachedSlugs: AddonSlug[] = []
+
+  for (const slug of slugs) {
+    const cached = partnerAddonRecordCache.get(`${partnerId}:${slug}`)
+    if (cached && now < cached.expiresAt) {
+      recordsBySlug.set(slug, cached.data)
+    } else {
+      uncachedSlugs.push(slug)
+    }
+  }
+
+  if (uncachedSlugs.length > 0) {
+    const rows = await getAllPartnerAddonRows(partnerId)
+    const rowMap = new Map<AddonSlug, StoredAddonRecord>()
+    for (const r of rows) {
+      rowMap.set(r.addon_slug, r)
+    }
+
+    const missingInTable = uncachedSlugs.filter((s) => !rowMap.has(s))
+    let legacyAddonsConfig: Record<string, any> | null = null
+    if (missingInTable.length > 0) {
+      try {
+        const admin = getAdminClient()
+        const { data: partner } = await admin
+          .from("partners")
+          .select("business_info")
+          .eq("id", partnerId)
+          .maybeSingle()
+        const raw = partner?.business_info?.addons
+        if (raw && typeof raw === "object") {
+          legacyAddonsConfig = raw as Record<string, any>
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    const expiresAt = Date.now() + PARTNER_ADDON_CACHE_TTL_MS
+    if (partnerAddonRecordCache.size + uncachedSlugs.length >= PARTNER_ADDON_CACHE_MAX) {
+      partnerAddonRecordCache.clear()
+    }
+
+    for (const slug of uncachedSlugs) {
+      let record: StoredAddonRecord | null = rowMap.get(slug) ?? null
+      if (!record && legacyAddonsConfig && slug in legacyAddonsConfig) {
+        const raw = legacyAddonsConfig[slug] || {}
+        record = {
+          is_enabled: typeof raw.enabled === "boolean" ? raw.enabled : undefined,
+          subscription_status: (raw.subscription_status as AddonSubscriptionStatus) || "none",
+          mp_preapproval_id: raw.mp_preapproval_id ?? null,
+          mp_init_point: raw.mp_init_point ?? null,
+          billing_email: raw.billing_email ?? null,
+          current_period_start: raw.current_period_start ?? null,
+          current_period_end: raw.current_period_end ?? null,
+          cancel_at_period_end: Boolean(raw.cancel_at_period_end),
+          cancelled_at: raw.cancelled_at ?? null,
+          updated_at: raw.updated_at ?? null,
+        }
+      }
+      partnerAddonRecordCache.set(`${partnerId}:${slug}`, { data: record, expiresAt })
+      recordsBySlug.set(slug, record)
+    }
+  }
 
   const results: PartnerAddonStatus[] = []
 
   for (const slug of slugs) {
     const def = ADDON_REGISTRY[slug]
-    const record = await getPartnerAddonRecord(partnerId, slug)
+    const record = recordsBySlug.get(slug) ?? null
     const hasAccess = isEscalar || hasPaidAddonAccess(record)
     const isEnabled = hasAccess
       ? record && typeof record.is_enabled === "boolean"

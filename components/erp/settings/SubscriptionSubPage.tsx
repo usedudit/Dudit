@@ -1,8 +1,9 @@
 "use client"
 
 import React, { useState, useEffect, useCallback, useRef } from "react"
+import { useQuery } from "@tanstack/react-query"
 import { motion } from "framer-motion"
-import { Button, Badge, DefaultModal, AlertModal, InfoCard, Input, FormSection, IconPlaceholder, RadioButton, FormTextarea, ListItem } from "@/components/reusable"
+import { Button, Badge, DefaultModal, AlertModal, InfoCard, Input, FormSection, IconPlaceholder, RadioButton, FormTextarea, ListItem, Tabs, TabsList, TabsTrigger } from "@/components/reusable"
 import Portal from "@/components/Portal"
 import {
     CheckCircleIcon,
@@ -378,6 +379,13 @@ interface SubscriptionData {
 export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string; onBack: () => void }) => {
     const [plans, setPlans] = useState<any[]>([])
     const [subData, setSubData] = useState<SubscriptionData | null>(null)
+    const [activeSectionTab, setActiveSectionTab] = useState<"subscription" | "referrals">(() => {
+        if (typeof window !== "undefined") {
+            const subtab = new URLSearchParams(window.location.search).get("subtab")
+            if (subtab === "indicacoes" || subtab === "referrals") return "referrals"
+        }
+        return "subscription"
+    })
     const [loading, setLoading] = useState(true)
     const [actionLoading, setActionLoading] = useState<string | null>(null)
     const effectivePartnerId = partnerId || subData?.partner_id
@@ -517,50 +525,69 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
         if (scrollContainerRef.current) setIsScrolled(scrollContainerRef.current.scrollTop > 5)
     }, [])
 
-    // ─── Load Data ─────────────────────────────────────────────────────────
+    // ─── Load Data (cached via React Query so switching settings tabs costs 0 requests) ───
 
-    const loadData = useCallback(async () => {
-        setLoading(true)
-        try {
+    const { data: queryResult, isLoading: isQueryLoading, refetch: refetchSubscription } = useQuery({
+        queryKey: ["erp", "subscription-subpage", partnerId || "active"],
+        queryFn: async () => {
             const [plansRes, statusRes] = await Promise.all([
                 listPlansAction(),
                 getSubscriptionStatusAction(),
             ])
 
-            if (plansRes.success && plansRes.data) {
-                // Sort by sort_order
-                const sorted = [...plansRes.data].sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
-                setPlans(sorted)
-            }
+            const sortedPlans = plansRes.success && plansRes.data
+                ? [...plansRes.data].sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+                : []
 
+            let refund: any = null
             if (statusRes.success && statusRes.data) {
-                setSubData(statusRes.data)
-                // Pre-fill billing email
-                if (statusRes.data.subscription?.billing_email) {
-                    setBillingEmail(statusRes.data.subscription.billing_email)
-                }
-
-                // Buscar se há solicitação de reembolso ativa
                 const pId = partnerId || statusRes.data.partner_id
                 if (pId) {
                     const refundRes = await getActiveRefundForPartnerAction(pId, statusRes.data.subscription?.id)
                     if (refundRes.success && refundRes.data) {
-                        setActiveRefund(refundRes.data)
-                    } else {
-                        setActiveRefund(null)
+                        refund = refundRes.data
                     }
                 }
             }
+
+            return {
+                plans: sortedPlans,
+                subData: statusRes.success && statusRes.data ? statusRes.data : null,
+                activeRefund: refund,
+            }
+        },
+        staleTime: 60_000,
+        gcTime: 5 * 60_000,
+        refetchOnWindowFocus: false,
+        refetchOnMount: false,
+    })
+
+    useEffect(() => {
+        if (!queryResult) {
+            setLoading(isQueryLoading)
+            return
+        }
+        setPlans(queryResult.plans)
+        if (queryResult.subData) {
+            setSubData(queryResult.subData)
+            if (queryResult.subData.subscription?.billing_email) {
+                setBillingEmail(queryResult.subData.subscription.billing_email)
+            }
+        }
+        setActiveRefund(queryResult.activeRefund)
+        setLoading(false)
+    }, [queryResult, isQueryLoading])
+
+    const loadData = useCallback(async () => {
+        setLoading(true)
+        try {
+            await refetchSubscription()
         } catch {
             toast.error("Erro ao carregar dados do plano")
         } finally {
             setLoading(false)
         }
-    }, [partnerId])
-
-    useEffect(() => {
-        loadData()
-    }, [loadData])
+    }, [refetchSubscription])
 
     // ─── Handlers ──────────────────────────────────────────────────────────
 
@@ -1035,15 +1062,34 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
                                     </h1>
 
                                     <div className={`hidden md:block text-brand-inactive-text dark:text-dark-body text-[15px] font-medium transition-all duration-500 ease-in-out overflow-hidden ${isScrolled ? "max-h-0 opacity-0" : "max-h-20 opacity-100"}`}>
-                                        Gerencie seu plano atual e acompanhe o histórico de faturas.
+                                        {activeSectionTab === "subscription"
+                                            ? "Gerencie seu plano atual e acompanhe o histórico de faturas."
+                                            : "Indique novos negócios para a Dudit e ganhe 20% recorrente em cada mensalidade paga."}
                                     </div>
                                 </div>
+                            </div>
+
+                            {/* Tabs: Minha Assinatura | Indique e Ganhe */}
+                            <div className={`w-full transition-all duration-500 ${isScrolled ? "pt-2" : "pt-3 md:pt-4"}`}>
+                                <Tabs
+                                    value={activeSectionTab}
+                                    onValueChange={(v) => setActiveSectionTab(v as "subscription" | "referrals")}
+                                >
+                                    <TabsList className="bg-transparent p-0 gap-6 w-full justify-start border-b-0">
+                                        <TabsTrigger value="subscription">Minha Assinatura</TabsTrigger>
+                                        <TabsTrigger value="referrals">Indique e Ganhe</TabsTrigger>
+                                    </TabsList>
+                                </Tabs>
                             </div>
                         </div>
                     </div>
 
                     {/* Content Body */}
                     <div className="px-3 md:px-6 py-6 max-w-[1300px] mx-auto min-h-[400px]">
+                        {activeSectionTab === "referrals" ? (
+                            <ReferralProgramCard />
+                        ) : (
+                        <>
 
                         {subData?.subscription?.status === "past_due" && (
                             <InfoCard
@@ -1438,13 +1484,12 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
                             </div>
                         </div>
 
-                        {/* Indique e Ganhe */}
-                        <ReferralProgramCard />
-
                         {/* Billing History Section */}
                         <FormSection title="Histórico de Faturas" hasSeparator>
                             <BillingPage initialPartnerId={effectivePartnerId} showTitle={false} />
                         </FormSection>
+                        </>
+                        )}
                     </div>
                 </div>
 

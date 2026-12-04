@@ -24,9 +24,9 @@ const getStatusBadge = (status: string) => {
         case "rejected":
             return <Badge variant="red">Recusado</Badge>
         case "refunded":
-            return <Badge variant="purple">Reembolsado</Badge>
+            return <Badge variant="purple" icon={null}>Reembolsado</Badge>
         case "partially_refunded":
-            return <Badge variant="purple">Reembolso parcial</Badge>
+            return <Badge variant="purple" icon={null}>Reembolso parcial</Badge>
         case "cancelled":
             return <Badge variant="gray">Cancelado</Badge>
         default:

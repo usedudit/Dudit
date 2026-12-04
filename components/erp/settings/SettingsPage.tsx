@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useRef } from "react"
+import React, { useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { pushUrl, replaceUrl } from "@/lib/navigation/history"
 import { AnimatePresence } from "framer-motion"
@@ -65,7 +65,6 @@ export function SettingsTabs({ partner, paymentMethods, role }: SettingsTabsProp
   const searchParams = useSearchParams()
   const [activePage, setActivePage] = useState<ActivePage>("home")
   const [activeTab, setActiveTab] = useState("empresa")
-  const pendingUrlSyncRef = useRef(false)
   const [mpConnected] = useState(!!partner.mp_user_id)
   const [superfreteConnected] = useState(Boolean(partner.superfreteConnected))
   const { setHeaderOverride } = useSidebar()
@@ -98,84 +97,37 @@ export function SettingsTabs({ partner, paymentMethods, role }: SettingsTabsProp
     "entregas": "delivery", // Legacy fallback compatibility
   }
 
-  const navigateToSubpage = (page: ActivePage) => {
+  const navigateToSubpage = (page: ActivePage, historyMode: "push" | "replace" = "push") => {
     setActivePage(page)
     const slug = PAGE_TO_SLUG[page] || (page === "home" ? "" : page)
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href)
       if (slug) {
         url.searchParams.set("tab", slug)
-        pushUrl(`${url.pathname}${url.search}${url.hash}`)
+        const nextUrl = `${url.pathname}${url.search}${url.hash}`
+        if (historyMode === "replace") replaceUrl(nextUrl)
+        else pushUrl(nextUrl)
       } else {
         url.searchParams.delete("tab")
-        pushUrl(`${url.pathname}${url.search}${url.hash}`)
+        const nextUrl = `${url.pathname}${url.search}${url.hash}`
+        if (historyMode === "replace") replaceUrl(nextUrl)
+        else pushUrl(nextUrl)
       }
     }
   }
 
   const handleCategoryTabChange = (tab: string) => {
+    if (tab === activeTab) return
     setActiveTab(tab)
     if (activePage === "home" && typeof window !== "undefined") {
       const url = new URL(window.location.href)
       url.searchParams.set("tab", tab)
-      replaceUrl(`${url.pathname}${url.search}${url.hash}`)
+      pushUrl(`${url.pathname}${url.search}${url.hash}`)
     }
   }
 
-  // Handle popstate for browser back / forward navigation
-  React.useEffect(() => {
-    const handlePopState = () => {
-      const params = new URLSearchParams(window.location.search)
-      const tab = params.get("tab")
-      if (!tab) {
-        setActivePage("home")
-        return
-      }
-
-      if (SLUG_TO_PAGE[tab]) {
-        setActivePage(SLUG_TO_PAGE[tab])
-        if (["business-data", "team", "subscription"].includes(SLUG_TO_PAGE[tab])) {
-          setActiveTab("empresa")
-        } else if (["sales-settings", "receipts", "payment-methods", "comissao", "trocas"].includes(SLUG_TO_PAGE[tab])) {
-          setActiveTab("vendas")
-        } else {
-          setActiveTab("adicionais")
-        }
-      } else if (["empresa", "vendas", "adicionais"].includes(tab)) {
-        setActiveTab(tab)
-        setActivePage("home")
-      } else {
-        setActivePage("home")
-      }
-    }
-
-    // Initial check from current window URL
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search)
-      const tab = params.get("tab")
-      if (tab && SLUG_TO_PAGE[tab]) {
-        setActivePage(SLUG_TO_PAGE[tab])
-        if (["business-data", "team", "subscription"].includes(SLUG_TO_PAGE[tab])) {
-          setActiveTab("empresa")
-        } else if (["sales-settings", "receipts", "payment-methods", "comissao", "trocas"].includes(SLUG_TO_PAGE[tab])) {
-          setActiveTab("vendas")
-        } else {
-          setActiveTab("adicionais")
-        }
-      } else if (tab && ["empresa", "vendas", "adicionais"].includes(tab)) {
-        setActiveTab(tab)
-        setActivePage("home")
-      }
-    }
-
-    window.addEventListener("popstate", handlePopState)
-    return () => window.removeEventListener("popstate", handlePopState)
-  }, [])
-
-  // Mirror the `tab` search param into local tab/page state. This is what
-  // makes programmatic navigation (Next's router.push, <Link href>...) land on
-  // the right subpage — useSearchParams doesn't emit popstate, so without this
-  // the address bar changes but the settings content stays put.
+  // Keep the rendered page driven by Next's URL state, including browser
+  // back/forward navigation and links from other ERP screens.
   React.useEffect(() => {
     const tab = searchParams.get("tab")
     if (!tab) {
@@ -216,7 +168,7 @@ export function SettingsTabs({ partner, paymentMethods, role }: SettingsTabsProp
       }
       setHeaderOverride({
         title: titles[activePage] || "Configurações",
-        onBack: () => navigateToSubpage("home"),
+        onBack: () => navigateToSubpage("home", "replace"),
         isSubPage: true
       })
     } else {

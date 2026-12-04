@@ -32,7 +32,7 @@ import { ERPOnboardingFeedbackModal } from "@/components/erp/ERPOnboardingFeedba
 import { ERPOnboardingWizard } from "@/components/erp/onboarding/ERPOnboardingWizard";
 import { StorePlaqueModal } from "@/components/erp/shared/StorePlaqueModal";
 import { usePermissions } from "@/lib/permission-context";
-import { RevenueLimitCard } from "@/components/erp/dashboard/widgets/general/RevenueLimitCard";
+import { ReferralHomeBanner } from "./ReferralHomeBanner";
 import { ModeUpgradeModal, type UpgradeTargetMode } from "@/components/erp/quick-mode/ModeUpgradeModal";
 import { MessageSquare } from "lucide-react";
 
@@ -896,8 +896,8 @@ export function QuickModeHome({ data, partnerId }: QuickModeHomeProps) {
                     )}
                 </header>
 
-                {/* Limite de faturamento (MEI / nano). Oculto quando o perfil não foi informado. */}
-                <RevenueLimitCard />
+                {/* Banner Indique e Ganhe */}
+                <ReferralHomeBanner />
 
                 {/* Alertas Críticos */}
                 {data.alerts.length > 0 && (
