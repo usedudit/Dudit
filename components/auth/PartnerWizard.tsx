@@ -24,7 +24,7 @@ import { isGifFile } from "@/lib/security/file-validator"
 import { recordLegalConsent } from "@/app/actions/auth/legal-consent"
 import { CURRENT_PARTNER_LEGAL_DOCUMENTS } from "@/lib/legal/constants"
 import { getErrorMessage } from "@/lib/utils/error-handlers"
-import { trackEvent } from "@/lib/analytics"
+import { trackEvent, withAcquisitionParams } from "@/lib/analytics"
 
 const initialPartnerData = {
     categoryId: "",
@@ -174,9 +174,9 @@ export const PartnerWizard = ({ onBack, isUserLoggedIn }: { onBack: () => void; 
             const cleanEmail = email.trim().toLowerCase()
             const announce = searchParams.get("announce")
             const nextPath = announce === "product"
-                ? "/erp/produtos?create=true"
+                ? withAcquisitionParams("/erp/produtos?create=true", searchParams)
                 : announce === "service"
-                    ? "/erp/servicos?create=true"
+                    ? withAcquisitionParams("/erp/servicos?create=true", searchParams)
                     : "/erp/inicio"
 
             const { error: resendErr } = await supabase.auth.resend({
@@ -404,9 +404,9 @@ export const PartnerWizard = ({ onBack, isUserLoggedIn }: { onBack: () => void; 
                 const cleanEmail = email.trim().toLowerCase()
                 const announce = searchParams.get("announce")
                 const nextPath = announce === "product"
-                    ? "/erp/produtos?create=true"
+                    ? withAcquisitionParams("/erp/produtos?create=true", searchParams)
                     : announce === "service"
-                        ? "/erp/servicos?create=true"
+                        ? withAcquisitionParams("/erp/servicos?create=true", searchParams)
                         : "/erp/inicio"
 
                 // Wait for the Turnstile token instead of sending a request that
@@ -507,9 +507,9 @@ export const PartnerWizard = ({ onBack, isUserLoggedIn }: { onBack: () => void; 
                 const announce = searchParams.get("announce")
                 if (typeof window !== "undefined") {
                     if (announce === "product") {
-                        window.location.href = "/erp/produtos?create=true"
+                        window.location.href = withAcquisitionParams("/erp/produtos?create=true", searchParams)
                     } else if (announce === "service") {
-                        window.location.href = "/erp/servicos?create=true"
+                        window.location.href = withAcquisitionParams("/erp/servicos?create=true", searchParams)
                     } else {
                         window.location.href = "/erp/inicio"
                     }

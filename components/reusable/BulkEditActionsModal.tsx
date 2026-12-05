@@ -906,7 +906,7 @@ export const BulkEditActionsModal: React.FC<BulkEditActionsModalProps> = ({
             title={view === 'menu' ? "Ações em Massa" : viewTitles[view]}
             leftAction={view !== 'menu' ? (
                 <Button variant="filled" className="h-10 w-10 p-0 flex items-center justify-center shrink-0" onClick={() => setView('menu')}>
-                    <ChevronLeftIcon className="w-6 h-6" />
+                    <ChevronLeftIcon className="w-5 h-5" />
                 </Button>
             ) : undefined}
         >

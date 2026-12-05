@@ -62,8 +62,12 @@ const CAPABILITIES_CACHE_TTL_MS = 60_000 // 60 seconds (invalidated on plan/sett
 const CAPABILITIES_CACHE_MAX = 1000
 const capabilitiesCache = new Map<string, CacheEntry<MarketplaceCapabilities>>()
 const campaignEligibilityCache = new Map<string, CacheEntry<boolean>>()
+const campaignEligibilityInflight = new Map<string, Promise<string[]>>()
 
 export function invalidateMarketplaceCapabilitiesCache(partnerId?: string): void {
+  // Ensure new callers after a plan/settings change do not join a lookup that
+  // started before the invalidation.
+  campaignEligibilityInflight.clear()
   if (partnerId) {
     campaignEligibilityCache.delete(partnerId)
     for (const key of capabilitiesCache.keys()) {
@@ -319,9 +323,27 @@ export const resolveMarketplaceCapabilities = cache(
  * Uses at most 2 queries total (`partners` + `subscriptions`) for all uncached
  * partners combined.
  */
-export async function filterCampaignEligiblePartnerIds(partnerIds: string[]): Promise<string[]> {
+export function filterCampaignEligiblePartnerIds(partnerIds: string[]): Promise<string[]> {
   const uniqueIds = Array.from(new Set(partnerIds.filter(Boolean)))
-  if (uniqueIds.length === 0) return []
+  if (uniqueIds.length === 0) return Promise.resolve([])
+
+  // Coalesce identical cold-cache checks during traffic bursts. Each caller
+  // still gets the same entitlement result; only the shared DB read is reused.
+  const inflightKey = [...uniqueIds].sort().join(":")
+  const existing = campaignEligibilityInflight.get(inflightKey)
+  if (existing) return existing
+
+  const pending = loadCampaignEligiblePartnerIds(uniqueIds)
+  campaignEligibilityInflight.set(inflightKey, pending)
+  void pending.finally(() => {
+    if (campaignEligibilityInflight.get(inflightKey) === pending) {
+      campaignEligibilityInflight.delete(inflightKey)
+    }
+  }).catch(() => {})
+  return pending
+}
+
+async function loadCampaignEligiblePartnerIds(uniqueIds: string[]): Promise<string[]> {
 
   const eligible: string[] = []
   const uncachedIds: string[] = []

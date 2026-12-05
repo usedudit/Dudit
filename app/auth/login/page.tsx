@@ -9,6 +9,7 @@ import dynamic from "next/dynamic"
 import { useSupabase } from "@/providers/supabase-provider"
 import { getUserHasAnyPartnerAccess } from "@/app/actions/auth/partner-access"
 import { getSafeRedirectPath } from "@/lib/security/safe-redirect"
+import { withAcquisitionParams } from "@/lib/analytics"
 import ThreeDotsLoader from "@/components/reusable/ThreeDotsLoader"
 
 // Importação estática (Leve, carregamento imediato)
@@ -125,11 +126,11 @@ function AuthContent() {
         if (has) {
           const announce = searchParams.get("announce")
           if (announce === "product") {
-            router.replace("/erp/produtos?create=true")
+            router.replace(withAcquisitionParams("/erp/produtos?create=true", searchParams))
             return
           }
           if (announce === "service") {
-            router.replace("/erp/servicos?create=true")
+            router.replace(withAcquisitionParams("/erp/servicos?create=true", searchParams))
             return
           }
           router.replace("/erp/inicio")

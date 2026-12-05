@@ -19,6 +19,7 @@ import { computeItemDisplayPrice, findApplicableBuyXPayYPromotion } from "@/lib/
 import { getLocationLabel, normalizeStateUf, type LocationContext } from "@/lib/utils/location-label"
 import { calculateDistance, formatDistanceLabel, estimateAverageDeliveryTime, formatAverageDeliveryTimeFromRange, estimateDeliveryFeeLabel, formatServiceDuration } from "@/lib/services/location.service"
 import { getEffectiveDeliveryRadiusLimit } from "@/lib/delivery/fee"
+import { trackEvent } from "@/lib/analytics"
 import Button from "../reusable/Button"
 import { FormSection } from "../reusable"
 
@@ -26,36 +27,184 @@ const HOME_CATEGORIES = [
     { name: 'Decoração', image: '/images/Placeholder.png' },
 ];
 
-export const HeroBanner: React.FC<{ height?: number; href?: string }> = ({ href }) => {
-    const content = (
-        <>
-            <div className="relative w-full max-w-[1400px] rounded-xl lg:rounded-2xl overflow-hidden select-none transition-all duration-300 bg-gray-100 aspect-[1400/300] dark:bg-dark-border/50 shadow-xs group-hover:shadow-md">
-                <img
-                    src="/images/banners/Banner-1.png"
-                    srcSet="/images/banners/Banner-1.png 750w, /images/banners/Banner-1.png 1400w"
-                    sizes="(max-width: 768px) 100vw, 1400px"
-                    alt="Dudit — Encontre lojas, produtos e serviços perto de você ou com entrega para todo o Brasil"
-                    width={1400}
-                    height={300}
-                    className="w-full h-full object-cover object-center transition-transform duration-500"
-                    fetchPriority="high"
-                    decoding="async"
-                />
-            </div>
-        </>
-    )
+const HERO_BANNERS: Array<{
+    id: string
+    src: string
+    alt: string
+    href?: string
+    guestHref?: string
+    campaign?: string
+}> = [
+    {
+        id: "banner-1",
+        src: "/images/banners/Banner-1.png",
+        alt: "Dudit — Encontre lojas, produtos e serviços perto de você ou com entrega para todo o Brasil",
+    },
+    {
+        id: "banner-2",
+        src: "/images/banners/Banner-2.png",
+        alt: "Dudit — Anuncie seus produtos e comece a vender para todo o Brasil",
+        href: "/erp/produtos?create=true&utm_source=home_banner&utm_medium=banner&utm_campaign=anuncie_produto&utm_content=banner-2",
+        guestHref: "/auth/login?mode=partner&announce=product&utm_source=home_banner&utm_medium=banner&utm_campaign=anuncie_produto&utm_content=banner-2",
+        campaign: "anuncie_produto",
+    },
+]
 
-    if (!href) return (
-        <section className="mt-4 sm:mt-6 mb-8 sm:mb-12 px-4 lg:px-0 group flex justify-center w-full">
-            {content}
-        </section>
-    )
+const HERO_BANNER_INTERVAL = 6000
+const HERO_BANNER_TOUCH_THRESHOLD = 40
+
+export const HeroBanner: React.FC<{ height?: number; href?: string }> = ({ href }) => {
+    const { user } = useSupabase()
+    const [activeIndex, setActiveIndex] = useState(0)
+    const [isPaused, setIsPaused] = useState(false)
+    const touchStartX = useRef<number | null>(null)
+    const total = HERO_BANNERS.length
+
+    const goTo = useCallback((index: number) => {
+        setActiveIndex(((index % total) + total) % total)
+    }, [total])
+
+    const goNext = useCallback(() => setActiveIndex((prev) => (prev + 1) % total), [total])
+    const goPrev = useCallback(() => setActiveIndex((prev) => (prev - 1 + total) % total), [total])
+
+    useEffect(() => {
+        if (isPaused || total <= 1) return
+        if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+        const timer = setInterval(goNext, HERO_BANNER_INTERVAL)
+        return () => clearInterval(timer)
+    }, [isPaused, total, goNext])
+
+    const handleTouchStart = (e: React.TouchEvent) => {
+        touchStartX.current = e.touches[0]?.clientX ?? null
+    }
+
+    const handleTouchEnd = (e: React.TouchEvent) => {
+        if (touchStartX.current === null) return
+        const delta = (e.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current
+        touchStartX.current = null
+        if (Math.abs(delta) < HERO_BANNER_TOUCH_THRESHOLD) return
+        if (delta > 0) goPrev()
+        else goNext()
+    }
+
+    const handleBannerClick = useCallback((
+        banner: (typeof HERO_BANNERS)[number],
+        index: number,
+        destination: string,
+    ) => {
+        trackEvent("home_banner_clicked", {
+            source: "home_hero_carousel",
+            banner_id: banner.id,
+            banner_position: index + 1,
+            destination,
+            campaign: banner.campaign,
+        })
+    }, [])
 
     return (
-        <section className="mt-4 sm:mt-6 mb-8 sm:mb-12 px-4 lg:px-0 group flex justify-center w-full">
-            <IntentPrefetchLink href={href} aria-label="Explorar produtos na Dudit" className="cursor-pointer block w-full max-w-[1400px]">
-                {content}
-            </IntentPrefetchLink>
+        <section className="mt-4 sm:mt-6 mb-8 sm:mb-12 px-4 lg:px-0 w-full flex justify-center">
+            <div
+                className="group relative w-full max-w-[1400px] rounded-xl lg:rounded-2xl overflow-hidden select-none bg-gray-100 aspect-[1400/300] dark:bg-dark-border/50 shadow-xs"
+                role="region"
+                aria-roledescription="carrossel"
+                aria-label="Destaques Dudit"
+                onMouseEnter={() => setIsPaused(true)}
+                onMouseLeave={() => setIsPaused(false)}
+                onFocus={() => setIsPaused(true)}
+                onBlur={() => setIsPaused(false)}
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+            >
+                <div
+                    className="flex h-full w-full transition-transform duration-500 ease-out"
+                    style={{ transform: `translateX(-${activeIndex * 100}%)` }}
+                >
+                    {HERO_BANNERS.map((banner, index) => {
+                        const isActive = index === activeIndex
+                        const bannerHref = banner.href
+                            ? (user ? banner.href : (banner.guestHref || banner.href))
+                            : href
+                        const image = (
+                            <img
+                                src={banner.src}
+                                srcSet={`${banner.src} 750w, ${banner.src} 1400w`}
+                                sizes="(max-width: 768px) 100vw, 1400px"
+                                alt={banner.alt}
+                                width={1400}
+                                height={300}
+                                className="w-full h-full object-cover object-center"
+                                loading={index === 0 ? "eager" : "lazy"}
+                                fetchPriority={index === 0 ? "high" : "auto"}
+                                decoding="async"
+                                draggable={false}
+                            />
+                        )
+
+                        return (
+                            <div
+                                key={banner.src}
+                                className="relative w-full h-full shrink-0"
+                                aria-hidden={!isActive}
+                            >
+                                {bannerHref ? (
+                                    <IntentPrefetchLink
+                                        href={bannerHref}
+                                        aria-label={banner.alt}
+                                        tabIndex={isActive ? 0 : -1}
+                                        onClick={() => handleBannerClick(banner, index, bannerHref)}
+                                        className={`block w-full h-full ${isActive ? "cursor-pointer" : "pointer-events-none"}`}
+                                    >
+                                        {image}
+                                    </IntentPrefetchLink>
+                                ) : (
+                                    <div className={`w-full h-full ${isActive ? "" : "pointer-events-none"}`}>
+                                        {image}
+                                    </div>
+                                )}
+                            </div>
+                        )
+                    })}
+                </div>
+
+                {total > 1 && (
+                    <>
+                        <button
+                            type="button"
+                            onClick={goPrev}
+                            aria-label="Banner anterior"
+                            className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 items-center justify-center rounded-full bg-white/80 text-brand-dark backdrop-blur-sm shadow-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-white transition-opacity duration-200 dark:bg-dark-surface/80 dark:text-dark-heading dark:hover:bg-dark-surface"
+                        >
+                            <ChevronLeftIcon size={18} />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={goNext}
+                            aria-label="Próximo banner"
+                            className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 items-center justify-center rounded-full bg-white/80 text-brand-dark backdrop-blur-sm shadow-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-white transition-opacity duration-200 dark:bg-dark-surface/80 dark:text-dark-heading dark:hover:bg-dark-surface"
+                        >
+                            <ChevronRightIcon size={18} />
+                        </button>
+
+                        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 flex items-center">
+                            {HERO_BANNERS.map((banner, index) => (
+                                <button
+                                    key={banner.src}
+                                    type="button"
+                                    onClick={() => goTo(index)}
+                                    aria-label={`Ir para o banner ${index + 1}`}
+                                    aria-current={index === activeIndex}
+                                    className="group/dot flex items-center px-1 py-2"
+                                >
+                                    <span className={`block h-2 rounded-full shadow-sm transition-all duration-300 ${index === activeIndex
+                                        ? "w-5 bg-white"
+                                        : "w-2 bg-white/60 group-hover/dot:bg-white/90"
+                                        }`} />
+                                </button>
+                            ))}
+                        </div>
+                    </>
+                )}
+            </div>
         </section>
     );
 };

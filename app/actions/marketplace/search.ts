@@ -7,7 +7,7 @@ import { unstable_cache } from "next/cache"
 import { cache } from "react"
 import { MarketplaceSearchType } from "@/lib/types/marketplace"
 import { getCurrentUser } from "@/lib/auth/server-user"
-import { getUserSessionData } from "@/lib/data/user"
+import { getMarketplaceHomeSessionData } from "@/lib/data/user"
 import { enrichMarketplaceDistance, calculateDistance } from "@/lib/services/location.service"
 import { resolveCityAndStateFromSlug } from "./products"
 import { normalizeSearchQuery } from "@/lib/search/normalize"
@@ -387,7 +387,7 @@ export const searchMarketplaceDirectFull = cache(async (
         if (immediateCoords) {
             return { coords: immediateCoords, userId: resolvedUserId }
         }
-        const sessionData = resolvedUserId ? await getUserSessionData(resolvedUserId) : null
+        const sessionData = resolvedUserId ? await getMarketplaceHomeSessionData(resolvedUserId) : null
         if (sessionData?.profile?.latitude && sessionData?.profile?.longitude) {
             return {
                 coords: { lat: sessionData.profile.latitude, lng: sessionData.profile.longitude },

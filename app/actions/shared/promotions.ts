@@ -1164,40 +1164,34 @@ export async function listActivePromotionsForPartnersAction(partnerIds: string[]
   if (!partnerIds || partnerIds.length === 0) return promoMap
 
   const uniquePartnerIds = Array.from(new Set(partnerIds))
-  const eligiblePartnerIds = await filterCampaignEligiblePartnerIds(uniquePartnerIds)
-  if (eligiblePartnerIds.length === 0) return promoMap
-
   const supabase = getAdminClient()
   const now = new Date().toISOString()
 
-  const { data: campaigns } = await supabase
-    .from("campaigns")
-    .select("id, partner_id, customer_scope")
-    .in("partner_id", eligiblePartnerIds)
-    .eq("is_active", true)
-    .or(`starts_at.is.null,starts_at.lte.${now}`)
-    .or(`ends_at.is.null,ends_at.gte.${now}`)
+  // Campaign eligibility and promotion lookup are independent. Fetch active,
+  // public campaign promotions through the FK join in the same roundtrip while
+  // the partner entitlement check runs in parallel.
+  const [eligiblePartnerIds, promotionsRes] = await Promise.all([
+    filterCampaignEligiblePartnerIds(uniquePartnerIds),
+    supabase
+      .from("promotions")
+      .select(`
+        *,
+        campaigns!inner(id, customer_scope, is_active, starts_at, ends_at),
+        promotion_products(product_id),
+        promotion_categories(category_id),
+        promotion_services(service_id)
+      `)
+      .in("partner_id", uniquePartnerIds)
+      .eq("is_active", true)
+      .eq("campaigns.is_active", true)
+      .eq("campaigns.customer_scope", "all")
+      .or(`starts_at.is.null,starts_at.lte.${now}`, { referencedTable: "campaigns" })
+      .or(`ends_at.is.null,ends_at.gte.${now}`, { referencedTable: "campaigns" }),
+  ])
 
-  if (!campaigns || campaigns.length === 0) {
-    return promoMap
-  }
-
-  const activeCampaignIds = campaigns.filter((c: any) => c.customer_scope === "all").map((c: any) => c.id)
-  if (activeCampaignIds.length === 0) {
-    return promoMap
-  }
-
-  const { data: promotions } = await supabase
-    .from("promotions")
-    .select(`
-      *,
-      promotion_products(product_id),
-      promotion_categories(category_id),
-      promotion_services(service_id)
-    `)
-    .in("partner_id", eligiblePartnerIds)
-    .eq("is_active", true)
-    .in("campaign_id", activeCampaignIds)
+  if (eligiblePartnerIds.length === 0) return promoMap
+  const eligiblePartnerSet = new Set(eligiblePartnerIds)
+  const promotions = promotionsRes.data?.filter((promo: any) => eligiblePartnerSet.has(promo.partner_id))
 
   if (!promotions || promotions.length === 0) {
     return promoMap

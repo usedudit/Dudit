@@ -7,7 +7,7 @@ import { getCommunityVideos } from "@/app/actions/marketplace/community-videos"
 import type { Metadata } from "next"
 import { getCurrentUser } from "@/lib/auth/authorization"
 import { parseMarketplaceType } from "@/lib/types/marketplace"
-import { getUserSessionData } from "@/lib/data/user"
+import { getMarketplaceHomeSessionData } from "@/lib/data/user"
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader"
 import MarketplaceFooter from "@/components/marketplace/MarketplaceFooter"
 import { enrichMarketplaceDistance } from "@/lib/services/location.service"
@@ -234,7 +234,7 @@ export default async function ExplorarPage({
     const userSessionPromise = getCurrentUser()
         .then(async (user) => {
             if (!user) return null
-            const sessionData = await getUserSessionData(user.id)
+            const sessionData = await getMarketplaceHomeSessionData(user.id)
             return { user, sessionData }
         })
         .catch(() => null)

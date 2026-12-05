@@ -100,6 +100,28 @@ export function trackEvent(
     }
 }
 
+/** Tracking params worth carrying across auth/onboarding redirects. */
+const ACQUISITION_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content"] as const
+
+type SearchParamsLike = { get(key: string): string | null }
+
+/**
+ * Forward acquisition params (UTMs) from the current URL to a destination path,
+ * so a click that started on a marketing banner keeps its attribution after
+ * login, signup or partner onboarding.
+ */
+export function withAcquisitionParams(path: string, searchParams?: SearchParamsLike | null): string {
+    if (!searchParams) return path
+    const forwarded = new URLSearchParams()
+    for (const key of ACQUISITION_KEYS) {
+        const value = searchParams.get(key)
+        if (value) forwarded.set(key, value)
+    }
+    const query = forwarded.toString()
+    if (!query) return path
+    return `${path}${path.includes("?") ? "&" : "?"}${query}`
+}
+
 /**
  * Identify an authenticated user (No-op in Ultra-Lean mode to eliminate person properties / $set events)
  */

@@ -2,18 +2,18 @@
 
 import Link, { type LinkProps } from "next/link"
 import { useRouter } from "next/navigation"
-import type { MouseEvent, ReactNode, TouchEvent } from "react"
+import type { AnchorHTMLAttributes, MouseEvent, ReactNode, TouchEvent } from "react"
 import { useCallback, useEffect, useRef } from "react"
 
-type IntentPrefetchLinkProps = Omit<LinkProps, "href"> & {
-  href: string
-  children: ReactNode
-  className?: string
-  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void
-  onMouseEnter?: (event: MouseEvent<HTMLAnchorElement>) => void
-  onMouseLeave?: (event: MouseEvent<HTMLAnchorElement>) => void
-  onTouchStart?: (event: TouchEvent<HTMLAnchorElement>) => void
-}
+type IntentPrefetchLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkProps | "href"> &
+  Omit<LinkProps, "href"> & {
+    href: string
+    children: ReactNode
+    onClick?: (event: MouseEvent<HTMLAnchorElement>) => void
+    onMouseEnter?: (event: MouseEvent<HTMLAnchorElement>) => void
+    onMouseLeave?: (event: MouseEvent<HTMLAnchorElement>) => void
+    onTouchStart?: (event: TouchEvent<HTMLAnchorElement>) => void
+  }
 
 /** Prefetches data-heavy routes only when the user shows navigation intent. */
 export function IntentPrefetchLink({
