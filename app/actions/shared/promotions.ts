@@ -15,6 +15,7 @@ import {
   resolveMarketplaceCapabilities,
   filterCampaignEligiblePartnerIds,
 } from "@/lib/marketplace-capabilities"
+import { traceRequestPhase } from "@/lib/observability/request-trace"
 
 // ---------------------------------------------------------------------------
 // Schemas
@@ -1160,6 +1161,7 @@ export async function listActivePromotionsForMarketplaceAction(
 }
 
 export async function listActivePromotionsForPartnersAction(partnerIds: string[]): Promise<Map<string, PricingPromotion[]>> {
+  const lookupStartedAt = performance.now()
   const promoMap = new Map<string, PricingPromotion[]>()
   if (!partnerIds || partnerIds.length === 0) return promoMap
 
@@ -1188,6 +1190,12 @@ export async function listActivePromotionsForPartnersAction(partnerIds: string[]
       .or(`starts_at.is.null,starts_at.lte.${now}`, { referencedTable: "campaigns" })
       .or(`ends_at.is.null,ends_at.gte.${now}`, { referencedTable: "campaigns" }),
   ])
+  await traceRequestPhase("promotions.lookup", lookupStartedAt, {
+    partnerCount: uniquePartnerIds.length,
+    eligiblePartnerCount: eligiblePartnerIds.length,
+    promotionCount: promotionsRes.data?.length || 0,
+    queryError: Boolean(promotionsRes.error),
+  })
 
   if (eligiblePartnerIds.length === 0) return promoMap
   const eligiblePartnerSet = new Set(eligiblePartnerIds)
@@ -1232,6 +1240,10 @@ export async function listActivePromotionsForPartnersAction(partnerIds: string[]
     })
   }
 
+  await traceRequestPhase("promotions.materialize", lookupStartedAt, {
+    partnerCount: promoMap.size,
+    promotionCount: promotions.length,
+  })
   return promoMap
 }
 

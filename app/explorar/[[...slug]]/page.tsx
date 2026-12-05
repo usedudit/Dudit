@@ -8,6 +8,7 @@ import type { Metadata } from "next"
 import { getCurrentUser } from "@/lib/auth/authorization"
 import { parseMarketplaceType } from "@/lib/types/marketplace"
 import { getMarketplaceHomeSessionData } from "@/lib/data/user"
+import { traceRequestPhase } from "@/lib/observability/request-trace"
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader"
 import MarketplaceFooter from "@/components/marketplace/MarketplaceFooter"
 import { enrichMarketplaceDistance } from "@/lib/services/location.service"
@@ -188,6 +189,7 @@ export default async function ExplorarPage({
     params: Promise<{ slug?: string[] }>
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
+    const pageStartedAt = performance.now()
     const resolvedParams = await params
     const resolvedSearchParams = await searchParams
 
@@ -241,7 +243,11 @@ export default async function ExplorarPage({
 
     // Landing page: sem slug na rota e sem intenção de busca → renderiza cards de categorias
     if (!routeFirstSlug && !hasSearchIntent) {
+        const landingSessionStartedAt = performance.now()
         const sessionResult = await userSessionPromise
+        await traceRequestPhase("page.explore.landing_session", landingSessionStartedAt, {
+            authenticated: Boolean(sessionResult?.user),
+        })
         const user = sessionResult?.user || null
         const sessionData = sessionResult?.sessionData || null
 
@@ -272,6 +278,7 @@ export default async function ExplorarPage({
             landingCitySlug = normalizeCityToSlug(userProfile.city, userProfile.state)
         }
 
+        await traceRequestPhase("page.explore.data_ready", pageStartedAt, { route: "landing" })
         return (
             <div className="min-h-screen bg-white dark:bg-dark-background pt-[40px] lg:pt-[110px] font-sans flex flex-col">
                 <script
@@ -566,6 +573,7 @@ export default async function ExplorarPage({
         partners: [] as { id?: string; name: string; icon_url: string | null }[],
     }))
 
+    const parallelDataStartedAt = performance.now()
     const [
         fetched,
         resolvedCity,
@@ -583,6 +591,11 @@ export default async function ExplorarPage({
         initialUserProfilePromise,
         categoriesPromise,
     ])
+    await traceRequestPhase("page.explore.parallel_data", parallelDataStartedAt, {
+        resultCount: fetched.items.length,
+        videoCount: communityVideosData.items.length,
+        authenticated: Boolean(userSessionRes.userProfile),
+    })
 
     const userProfile = userSessionRes.userProfile
     const cartCount = userSessionRes.cartCount
@@ -696,6 +709,7 @@ export default async function ExplorarPage({
 
     let exploreAds: SponsoredAd[] = []
     let searchAds: SponsoredAd[] = []
+    const adsStartedAt = performance.now()
     if (query) {
         searchAds = await getSponsoredAdsForSlot("search", adLocation)
         if (searchAds.length === 0) {
@@ -704,6 +718,10 @@ export default async function ExplorarPage({
     } else {
         exploreAds = await getSponsoredAdsForSlot("explore", adLocation)
     }
+    await traceRequestPhase("page.explore.ads", adsStartedAt, {
+        searchAdCount: searchAds.length,
+        exploreAdCount: exploreAds.length,
+    })
 
     // BreadcrumbList Schema
     const breadcrumbItems: { name: string; item: string }[] = [
@@ -765,6 +783,8 @@ export default async function ExplorarPage({
     // evita tela vazia em cidades ainda sem lojas cadastradas, exibindo
     // produtos com envio nacional para todo o Brasil.
     let nationalFallbackItems: any[] = []
+    const nationalFallbackStartedAt = performance.now()
+    let attemptedNationalFallback = false
     if (
         !query &&
         searchSlug &&
@@ -774,6 +794,7 @@ export default async function ExplorarPage({
         serverFetchType !== "vitrines" &&
         section !== "for-you"
     ) {
+        attemptedNationalFallback = true
         try {
             const nationalFetched = await getCachedExploreProducts("", "produtos", "brasil", section)
             nationalFallbackItems = (nationalFetched.items || [])
@@ -783,7 +804,15 @@ export default async function ExplorarPage({
             console.error("[ExplorarPage] Error fetching national fallback products:", err)
         }
     }
+    await traceRequestPhase("page.explore.national_fallback", nationalFallbackStartedAt, {
+        attempted: attemptedNationalFallback,
+        resultCount: nationalFallbackItems.length,
+    })
 
+    await traceRequestPhase("page.explore.data_ready", pageStartedAt, {
+        resultCount: productsWithDistance.length,
+        adCount: searchAds.length + exploreAds.length,
+    })
     return (
         <div className="min-h-screen bg-white dark:bg-dark-background pt-[40px] lg:pt-[110px] font-sans flex flex-col">
             <script

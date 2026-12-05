@@ -65,15 +65,14 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
         return null
     }
 
+    const supabase = await getSupabaseServerClient()
+    const authStartedAt = performance.now()
+    const { data, error } = await supabase.auth.getClaims()
     if (process.env.DUDIT_REQUEST_TRACE === "true") {
         const requestId = headerList.get("x-dudit-request-id") || "missing"
-        const startedAt = Number(headerList.get("x-dudit-request-start"))
-        const elapsedMs = Number.isFinite(startedAt) ? Math.max(0, Date.now() - startedAt) : null
-        console.log(`[DUDIT_TRACE] request=${requestId} phase=auth.getClaims elapsedMs=${elapsedMs ?? "unknown"}`)
+        const elapsedMs = Math.max(0, Math.round(performance.now() - authStartedAt))
+        console.info(`[DUDIT_TRACE] request=${requestId} phase=auth.getClaims elapsedMs=${elapsedMs} status=${error ? "error" : "ok"}`)
     }
-
-    const supabase = await getSupabaseServerClient()
-    const { data, error } = await supabase.auth.getClaims()
     const resolvedUser = !error && data?.claims?.sub ? claimsToUser(data.claims) : null
     requestCache.set(headerList, resolvedUser)
     return resolvedUser

@@ -18,6 +18,7 @@ import { resolveAiSearchIntent } from "@/lib/search/ai-intent-fallback"
 import { applySellerDiversity, calcCategoryBrowseScore, rankMarketplaceItems } from "@/lib/marketplace/ranking"
 import { recordMarketplaceSearchTelemetry } from "@/lib/services/analytics.service"
 import { getVariantFinalPrice } from "@/lib/services/variant-pricing"
+import { traceRequestPhase } from "@/lib/observability/request-trace"
 
 function extractFirstVariantFallback(variants: any[] | null | undefined, basePrice?: number) {
     if (!variants || variants.length === 0) return { fallback_variant_image: null, fallback_variant_price: null }
@@ -358,16 +359,22 @@ export const searchMarketplaceDirectFull = cache(async (
         userId?: string | null;
     } = {}
 ) => {
+    const searchStartedAt = performance.now()
     const isCity = limits.cidade && limits.cidade !== "brasil" && !limits.cidade.startsWith("estado-")
     const isFirstPage = !limits.cursor && !limits.lastId
     const hasTextQuery = Boolean(query && query.trim() !== "")
     const shouldFetchDistant = isCity && isFirstPage && hasTextQuery
 
     // Fase 1 + Fase 3: Interpretação determinística (0ms) + IA cirúrgica (Redis 30d) só quando necessário
+    const intentStartedAt = performance.now()
     let searchIntent: ParsedSearchIntent | null = hasTextQuery ? parseSearchIntent(query) : null
     if (searchIntent && isFirstPage && searchIntent.needsAiFallback) {
         searchIntent = await resolveAiSearchIntent(query, searchIntent)
     }
+    await traceRequestPhase("search.intent", intentStartedAt, {
+        source: searchIntent?.source || "none",
+        needsAi: Boolean(searchIntent?.needsAiFallback),
+    })
 
     const effectiveQuery = searchIntent?.cleanQuery || query
 
@@ -378,6 +385,7 @@ export const searchMarketplaceDirectFull = cache(async (
 
     // Sessão/coords só são obrigatórias antes da busca quando há filtro de raio
     // (o cálculo de distância usa o resultado ao final, não o início).
+    const sessionCoordsStartedAt = performance.now()
     const sessionCoordsPromise = (async (): Promise<{ coords: { lat: number; lng: number } | null; userId: string | null }> => {
         if (immediateCoords && limits.userId !== undefined) {
             return { coords: immediateCoords, userId: limits.userId }
@@ -398,7 +406,13 @@ export const searchMarketplaceDirectFull = cache(async (
             return { coords: await resolveCityCoordsFromSlug(limits.cidade), userId: resolvedUserId }
         }
         return { coords: null, userId: resolvedUserId }
-    })()
+    })().then(async (result) => {
+        await traceRequestPhase("search.session_location", sessionCoordsStartedAt, {
+            hasCoords: Boolean(result.coords),
+            authenticated: Boolean(result.userId),
+        })
+        return result
+    })
 
     const extraStoreTerms =
         hasTextQuery &&
@@ -409,7 +423,8 @@ export const searchMarketplaceDirectFull = cache(async (
             ? searchIntent.relatedTerms.slice(0, 6)
             : undefined
 
-    const localPromise = limits.radius
+    const localSearchStartedAt = performance.now()
+    const localPromise = (limits.radius
         ? sessionCoordsPromise.then(({ coords }) => _searchMarketplaceCore(effectiveQuery, type, {
             ...limits,
             extraStoreTerms,
@@ -419,8 +434,12 @@ export const searchMarketplaceDirectFull = cache(async (
             ...limits,
             extraStoreTerms,
             centerCoords: immediateCoords
+        })).then(async (result) => {
+            await traceRequestPhase("search.local", localSearchStartedAt, { resultCount: result.results.length })
+            return result
         })
 
+    const distantSearchStartedAt = performance.now()
     const distantPromise = shouldFetchDistant
         ? _searchMarketplaceCore(effectiveQuery, type, {
             vitrines: type === 'vitrines' || type === 'tudo' ? 20 : 0,
@@ -430,17 +449,30 @@ export const searchMarketplaceDirectFull = cache(async (
             geral: 40,
             extraStoreTerms,
         })
-        : Promise.resolve({ results: [] })
+        : Promise.resolve({ results: [] }).then(async (result) => {
+            await traceRequestPhase("search.distant", distantSearchStartedAt, { skipped: true, resultCount: 0 })
+            return result
+        })
+    const tracedDistantPromise = shouldFetchDistant
+        ? distantPromise.then(async (result) => {
+            await traceRequestPhase("search.distant", distantSearchStartedAt, { resultCount: result.results.length })
+            return result
+        })
+        : distantPromise
 
     // Escopo local roda junto com a busca: só é consumido no filtro pós-busca.
-    const localScopePromise = isCity && limits.cidade
+    const localScopeStartedAt = performance.now()
+    const localScopePromise = (isCity && limits.cidade
         ? resolveCityAndStateFromSlug(limits.cidade)
-        : Promise.resolve(null)
+        : Promise.resolve(null)).then(async (city) => {
+            await traceRequestPhase("search.city_scope", localScopeStartedAt, { resolved: Boolean(city) })
+            return city
+        })
 
     let [sessionInfo, localRes, distantRes, localScopeCity] = await Promise.all([
         sessionCoordsPromise,
         localPromise,
-        distantPromise,
+        tracedDistantPromise,
         localScopePromise,
     ])
     const finalCoords = sessionInfo.coords
@@ -455,7 +487,12 @@ export const searchMarketplaceDirectFull = cache(async (
         (localRes.results?.length ?? 0) === 0 &&
         (distantRes.results?.length ?? 0) === 0
     ) {
+        const fallbackStartedAt = performance.now()
         const aiIntent = await resolveAiSearchIntent(query, searchIntent, { forceOnZeroResults: true })
+        await traceRequestPhase("search.zero_result_ai", fallbackStartedAt, {
+            source: aiIntent.source,
+            queryChanged: Boolean(aiIntent.cleanQuery && aiIntent.cleanQuery !== effectiveQuery),
+        })
         if (aiIntent.cleanQuery && aiIntent.cleanQuery !== effectiveQuery) {
             searchIntent = aiIntent
             const aiExtraStoreTerms =
@@ -534,6 +571,7 @@ export const searchMarketplaceDirectFull = cache(async (
     }
 
     if (hasAnyServices) {
+        const serviceAvailabilityStartedAt = performance.now()
         const supabase = getAdminClient()
         const localLen = resultsWithDistance.length
         const combined = [...resultsWithDistance, ...moreDistantItems]
@@ -544,6 +582,9 @@ export const searchMarketplaceDirectFull = cache(async (
         )
         resultsWithDistance = enrichedCombined.slice(0, localLen)
         moreDistantItems = enrichedCombined.slice(localLen)
+        await traceRequestPhase("search.service_availability", serviceAvailabilityStartedAt, {
+            serviceCount: combined.filter((item: any) => item.itemType === "servico").length,
+        })
     }
 
     let finalResults = resultsWithDistance
@@ -579,10 +620,15 @@ export const searchMarketplaceDirectFull = cache(async (
         }).catch(() => { })
     }
 
+    const decorateStartedAt = performance.now()
     const [decoratedResults, decoratedDistantItems] = await Promise.all([
         decorateExploreItems(finalResults, { includePromotions: isFirstPage, userId: resolvedUserId }),
         decorateExploreItems(moreDistantItems, { userId: resolvedUserId }),
     ])
+    await traceRequestPhase("search.decorate_promotions", decorateStartedAt, {
+        resultCount: finalResults.length,
+        distantCount: moreDistantItems.length,
+    })
 
     // Fase 1: Anéis de proximidade (Perto de você -> Cidades vizinhas -> Envio nacional CEP)
     const proximityRings: ProximityRingsResult<any> | null = hasTextQuery && isFirstPage
@@ -591,6 +637,13 @@ export const searchMarketplaceDirectFull = cache(async (
             localState: localScopeCity?.state ?? null,
         })
         : null
+
+    await traceRequestPhase("search.marketplace.total", searchStartedAt, {
+        resultCount: decoratedResults.length,
+        distantCount: decoratedDistantItems.length,
+        hasTextQuery,
+        hasRadius: Boolean(limits.radius),
+    })
 
     return {
         results: decoratedResults,
@@ -1006,7 +1059,11 @@ async function hydrateMarketplaceSearchHits(
     hits: MarketplaceSearchHit[],
     supabase: ReturnType<typeof getAdminClient>
 ): Promise<any[]> {
-    if (!hits.length) return []
+    const hydrationStartedAt = performance.now()
+    if (!hits.length) {
+        await traceRequestPhase("search.hydration", hydrationStartedAt, { hitCount: 0, resultCount: 0 })
+        return []
+    }
 
     // Hidratação direta via Postgres com chaves primárias (3-5ms, ZERO comandos no Redis)
     const hitRankMap = new Map(hits.map(h => [`${h.item_type}:${h.id}`, h.rank]))
@@ -1238,6 +1295,14 @@ async function hydrateMarketplaceSearchHits(
         })
     }
 
+    await traceRequestPhase("search.hydration", hydrationStartedAt, {
+        hitCount: hits.length,
+        resultCount: results.length,
+        productCount: produtosIds.length,
+        serviceCount: servicosIds.length,
+        storeCount: lojasIds.length,
+        planCount: planosIds.length,
+    })
     return results
 }
 
@@ -1275,6 +1340,8 @@ async function searchMarketplacePostgresFTS(
         }
 
         const hasExtraTerms = Boolean(extraStoreTerms?.length)
+        const rpcStartedAt = performance.now()
+        let usedRpcFallback = false
         let { data: hits, error } = await supabase.rpc(
             "search_marketplace_fts",
             hasExtraTerms
@@ -1284,17 +1351,24 @@ async function searchMarketplacePostgresFTS(
 
         // Fallback seguro caso o app seja deployado antes da migration 20261126_search_scale_and_quality_upgrade.sql
         if (error && hasExtraTerms && (error.code === "PGRST202" || /p_extra_store_terms/i.test(error.message || ""))) {
+            usedRpcFallback = true
             const fallbackRes = await supabase.rpc("search_marketplace_fts", baseParams)
             hits = fallbackRes.data
             error = fallbackRes.error
         }
 
         if (error) {
+            await traceRequestPhase("search.fts_rpc", rpcStartedAt, { status: "error", usedRpcFallback })
             console.error("Search FTS RPC Error:", error)
             return { results: [], filteredIds: [] }
         }
 
         const rankedHits = (hits || []) as MarketplaceSearchHit[]
+        await traceRequestPhase("search.fts_rpc", rpcStartedAt, {
+            status: "ok",
+            hitCount: rankedHits.length,
+            usedRpcFallback,
+        })
         const results = await hydrateMarketplaceSearchHits(rankedHits, supabase)
         const diversified = applySellerDiversity(results)
         const finalIds = diversified.map(r => `${r.itemType}:${r.id}`)
