@@ -15,6 +15,7 @@ import { getQuoteHistoryEntries } from "@/lib/services/quote-history.service"
 import { logAuditEvent } from "@/lib/services/timeline.service"
 import { createERPOrderAction } from "@/app/actions/erp/orders"
 import { getAdminClient } from "@/lib/supabase/admin"
+import { getVariantFinalPrice } from "@/lib/services/variant-pricing"
 import { resolveMarketplaceOrderFinanceAccountId } from "@/app/actions/erp/finance-accounts"
 import {
     getQuoteEditCaps,
@@ -1655,7 +1656,7 @@ export async function searchProductsForQuotes(query: string) {
                 name: v.variant_name,
                 sku: v.sku || 'N/A',
                 stock: v.stock_available || 0,
-                price: (p.price || 0) + (v.price_adjustment || 0)
+                price: getVariantFinalPrice(p.price, v.price_adjustment)
             })) : []
         }))
     } catch (err) {

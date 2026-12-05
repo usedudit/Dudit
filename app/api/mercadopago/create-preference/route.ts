@@ -6,6 +6,7 @@ import { withCSRFProtection } from "@/lib/security/csrf-middleware"
 import { getValidMercadoPagoAccessToken } from "@/lib/mercadopago/token-manager"
 import { validateCoupon } from "@/lib/services/coupons"
 import { calculateOrderPricing } from "@/lib/services/pricing-engine"
+import { getVariantFinalPrice, getVariantPromotionalPrice } from "@/lib/services/variant-pricing"
 import { resolveCheckoutCartLinesFresh } from "@/lib/cache/checkout-cache"
 import { quoteDeliveryFeeAction, calculateServiceTravelFeeForOrder } from "@/app/actions/shared/delivery"
 import {
@@ -398,9 +399,8 @@ async function handler(request: NextRequest) {
         } else if (variant) {
           // Encontrado como variante
           const parentProduct = variant.products as any
-          resolvedPrice = variant.price_adjustment
-            ? Number(variant.price_adjustment)
-            : Number(parentProduct.price)
+          resolvedPrice = getVariantPromotionalPrice(parentProduct.price, parentProduct.promotional_price, variant.price_adjustment)
+            ?? getVariantFinalPrice(parentProduct.price, variant.price_adjustment)
           resolvedStock = variant.stock_available ?? 0
           resolvedPartnerId = parentProduct.partner_id
           resolvedName = parentProduct.name

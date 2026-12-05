@@ -23,14 +23,11 @@ export async function invalidateProductCache(
 ) {
   console.log(`[CACHE] INVALIDATING product:${productId} (partner:${partnerId}) action:${action} silent:${!!options?.silent}`)
 
-  // If silent update (e.g. stock decrements/reservations from sales, orders, cart checkout),
-  // skip all remote Redis sync. Only purge local RAM version and revalidate Next.js cache layers.
-  if (options?.silent) {
-    // Silent updates don't touch Redis - they rely on Next.js tag revalidation below
-  } else {
-    // 1. Increment in-memory version (purges RAM search cache)
-    await incrementCacheVersion()
+  // Stock, price, and visibility changes must also purge the process-local
+  // marketplace result cache. `silent` skips remote index work, not freshness.
+  await incrementCacheVersion()
 
+  if (!options?.silent) {
     // 2. Synchronize individual product cache (ZSETs and object cache) for direct requests/FTS
     try {
       if (action === 'delete') {

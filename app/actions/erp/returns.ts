@@ -14,6 +14,7 @@ import { requireRateLimit } from "@/lib/security/require-rate-limit"
 import { RateLimitCategory } from "@/lib/rate-limiter"
 import { sanitizeNotes } from "@/lib/input-validator"
 import { errorResponse, successResponse } from "@/lib/utils/action-helpers"
+import { invalidateProductCache } from "@/lib/cache/invalidation"
 import { revalidateOrders, revalidateOrderHistory, revalidateStockMovements, revalidateTransactions, revalidateEntityTimeline } from "@/lib/utils/revalidation"
 import { getSupabaseServerClient } from "@/lib/supabase/request-client"
 import { getPartnerPlan } from "@/lib/services/subscription.service"
@@ -25,6 +26,7 @@ import { syncCancelledOrderAppointmentsAndTransactions } from "@/lib/services/sy
 import { getValidMercadoPagoAccessToken } from "@/lib/mercadopago/token-manager"
 import type { ReturnRequestListItem } from "@/lib/returns/types"
 import { getReturnableQuantities } from "@/lib/returns/returnable-quantities"
+import { getVariantFinalPrice, getVariantPromotionalPrice } from "@/lib/services/variant-pricing"
 import { userOwnsBuyerOrder, resolveBuyerCustomerId } from "@/lib/orders/buyer-access"
 import {
     canRequestOrderCancellation,
@@ -1224,7 +1226,8 @@ export async function createMarketplaceReturnRequestAction(input: Omit<z.infer<t
                     ? Number(prod.promotional_price)
                     : null
                 const effectiveUnitPrice = variant
-                    ? Math.max(0, (promoPrice ?? basePrice) + Number(variant.price_adjustment || 0))
+                    ? (getVariantPromotionalPrice(basePrice, promoPrice, variant.price_adjustment)
+                      ?? getVariantFinalPrice(basePrice, variant.price_adjustment))
                     : (promoPrice ?? basePrice)
 
                 const prodImgs = Array.isArray(prod.images) ? prod.images : []
@@ -1376,7 +1379,8 @@ export async function getMarketplaceExchangeProductsAction(orderId: string): Pro
                     id: String(v.id),
                     name: String(v.variant_name || "Opção"),
                     sku: String(v.sku || p.sku || ""),
-                    price: Math.max(0, Number((effectiveBase + Number(v.price_adjustment || 0)).toFixed(2))),
+                    price: getVariantPromotionalPrice(basePrice, promoPrice, v.price_adjustment)
+                      ?? getVariantFinalPrice(basePrice, v.price_adjustment),
                     stock: Number(v.stock_available ?? 0),
                     image: (typeof v.variant_options === "object" && v.variant_options ? v.variant_options.image || null : null) || primaryImg,
                 }))
@@ -1736,6 +1740,10 @@ export async function updateReturnReverseLogisticsAction(input: unknown) {
                                 p_store_id: requestStoreId,
                             })
                             if (stockMovementErr) throw stockMovementErr
+
+                            await Promise.all([...new Set(toRestore.map((item) => item.product_id))].map((productId) =>
+                                invalidateProductCache(productId, data.partnerId, "update", { silent: true })
+                            ))
 
                             const movementId = (stockMovementRes as any)?.id || null
                             if (movementId) {
@@ -2153,6 +2161,10 @@ export async function processReturnRequestAction(
                     })
 
                     if (stockMovementErr) throw stockMovementErr
+
+                    await Promise.all([...new Set(returnToStockItems.map((item) => item.product_id))].map((productId) =>
+                        invalidateProductCache(productId, request.partner_id, "update", { silent: true })
+                    ))
 
                     const v_stock_movement_id = stockMovementRes?.id || null
                     if (v_stock_movement_id) {

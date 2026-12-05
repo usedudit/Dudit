@@ -47,6 +47,7 @@ import { getStoreUrl, getProductUrl, formatCityStateSlug } from "@/lib/utils/url
 import { createCategorySlug } from "@/lib/utils/slugify"
 import { listActivePromotionsForMarketplaceAction } from "@/app/actions/shared/promotions"
 import { computeItemDisplayPrice, findApplicableBuyXPayYPromotion } from "@/lib/services/pricing-engine"
+import { getVariantFinalPrice, getVariantPromotionalPrice } from "@/lib/services/variant-pricing"
 import { SponsoredAdDetailSlot } from "@/components/marketplace/ads/SponsoredAdsSlot"
 import type { SponsoredAd } from "@/lib/ads/types"
 import { extractSpecifications } from "@/lib/utils/specifications"
@@ -643,12 +644,13 @@ export function ProductDetailsPageClient({
         const base = Number(product.price) || 0
         const promo = Number(product.promotional_price) || 0
         const hasPromo = promo > 0 && promo < base
-        const variantPrice = selectedVariant ? (Number(selectedVariant.price_adjustment) || base) : null
+        const variantPrice = selectedVariant ? getVariantFinalPrice(base, selectedVariant.price_adjustment) : null
+        const variantPromo = variantPrice !== null ? getVariantPromotionalPrice(base, promo, variantPrice) : null
         const displayOriginal = variantPrice !== null ? variantPrice : base
-        const effective = variantPrice !== null ? variantPrice : (hasPromo ? promo : base)
+        const effective = variantPrice !== null ? (variantPromo ?? variantPrice) : (hasPromo ? promo : base)
 
         const pricingUnitPrice = variantPrice !== null ? variantPrice : base
-        const pricingPromo = variantPrice !== null ? null : (hasPromo ? promo : null)
+        const pricingPromo = variantPrice !== null ? variantPromo : (hasPromo ? promo : null)
         const campaignPricingResult = computeItemDisplayPrice(
             pricingUnitPrice, pricingPromo,
             activePromotions,

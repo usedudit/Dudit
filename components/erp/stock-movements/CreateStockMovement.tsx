@@ -37,6 +37,7 @@ import { CameraScannerModal } from '@/components/reusable/CameraScannerModal';
 import QuantitySelector from '@/components/reusable/QuantitySelector';
 import { getR2ImageUrl } from '@/lib/utils/get-r2-image-url';
 import { formatUnit, formatQuantityWithUnit } from '@/lib/utils/formatters';
+import { getVariantFinalPrice } from '@/lib/services/variant-pricing';
 import { createBatchStockMovementAction } from '@/app/actions/erp/stock-movements';
 import { uploadAndSavePendingAttachments } from '@/lib/utils/attachment-uploader';
 import { fetchPartnerProductsBucket } from '@/app/actions/erp/client-loaders';
@@ -328,7 +329,7 @@ const CreateStockMovement: FC<CreateStockMovementProps> = ({ partnerId, onBack, 
                             id: v.id,
                             name: v.variant_name,
                             sku: v.sku,
-                            price: fetchedProduct.price + (v.price_adjustment || 0),
+                            price: getVariantFinalPrice(fetchedProduct.price, v.price_adjustment),
                             stock: v.stock_available ?? v.stock_quantity ?? 0,
                             image: typeof v.variant_options === 'object' && v.variant_options ? v.variant_options.image || null : null
                         }))

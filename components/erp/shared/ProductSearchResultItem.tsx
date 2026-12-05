@@ -5,6 +5,7 @@ import { Badge } from "@/components/reusable"
 import { getR2ImageUrl } from "@/lib/utils/get-r2-image-url"
 import { formatCurrency } from "@/lib/utils/formatters"
 import { computeItemDisplayPrice } from "@/lib/services/pricing-engine"
+import { getVariantFinalPrice } from "@/lib/services/variant-pricing"
 
 export interface ProductSearchResultItemProps {
     /** Product, service or combined-catalog item returned by the search buckets. */
@@ -48,7 +49,7 @@ function getVariantPrice(variant: any, basePrice: number): number {
     if (direct !== undefined && direct !== null && Number.isFinite(Number(direct)) && Number(direct) > 0) {
         return Number(direct)
     }
-    return basePrice + (Number(variant?.price_adjustment) || 0)
+    return getVariantFinalPrice(basePrice, variant?.price_adjustment)
 }
 
 function resolveImage(item: any, variants: any[]): string {

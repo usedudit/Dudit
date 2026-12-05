@@ -20,6 +20,7 @@ import { reserveOrderInventory } from "@/lib/stock/reservations"
 import { invalidateProductCache } from "@/lib/cache/invalidation"
 import { validateCoupon } from "@/lib/services/coupons"
 import { calculateOrderPricing } from "@/lib/services/pricing-engine"
+import { getVariantFinalPrice, getVariantPromotionalPrice } from "@/lib/services/variant-pricing"
 import {
   priceMarketplaceCartCheckout,
   mapOrderItemsForPaymentInsert,
@@ -809,9 +810,8 @@ async function handler(request: NextRequest) {
         }
 
         const parentProduct = variant.products as any
-        resolvedPrice = variant.price_adjustment
-          ? Number(variant.price_adjustment)
-          : Number(parentProduct.price)
+        resolvedPrice = getVariantPromotionalPrice(parentProduct.price, parentProduct.promotional_price, variant.price_adjustment)
+          ?? getVariantFinalPrice(parentProduct.price, variant.price_adjustment)
         resolvedStock = variant.stock_available ?? 0
         resolvedPartnerId = parentProduct.partner_id
         resolvedProductId = variant.product_id // Use product_id from variant

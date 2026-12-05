@@ -17,6 +17,7 @@ import { enrichServicesWithAvailability } from "@/lib/search/service-availabilit
 import { resolveAiSearchIntent } from "@/lib/search/ai-intent-fallback"
 import { applySellerDiversity, calcCategoryBrowseScore, rankMarketplaceItems } from "@/lib/marketplace/ranking"
 import { recordMarketplaceSearchTelemetry } from "@/lib/services/analytics.service"
+import { getVariantFinalPrice } from "@/lib/services/variant-pricing"
 
 function extractFirstVariantFallback(variants: any[] | null | undefined, basePrice?: number) {
     if (!variants || variants.length === 0) return { fallback_variant_image: null, fallback_variant_price: null }
@@ -50,7 +51,7 @@ async function decorateExploreItems(
         return {
             ...item,
             _sales: item._sales !== undefined ? item._sales : (Number(item.sales_last_30_days ?? 0) || 0),
-            _stock: item._stock !== undefined ? item._stock : (Number(item.stock_quantity ?? item.stock_available ?? 0) || 0),
+        _stock: item._stock !== undefined ? item._stock : (Number(item.stock_available ?? item.stock_quantity ?? 0) || 0),
         }
     })
 
@@ -685,7 +686,134 @@ function getCachedGlobalVersion(): number {
 
 const searchMemoryCache = new Map<string, { results: any[]; filteredIds: string[]; expiresAt: number }>()
 const inFlightSearches = new Map<string, Promise<{ results: any[]; filteredIds: string[] }>>()
+const inFlightCatalogRefreshes = new Map<string, Promise<{ results: any[]; filteredIds: string[] } | null>>()
 const MAX_SEARCH_MEMORY_ENTRIES = 500
+
+function stripFreshCatalogFields(item: any): any {
+    if (item?.itemType === "produto") {
+        const {
+            price, promotional_price, stock_available, stock_quantity, is_active, status,
+            deleted_at, show_in_marketplace, moderation_status, allow_sell_without_stock,
+            is_on_promotion, fallback_variant_price, ...staticFields
+        } = item
+        return staticFields
+    }
+    if (item?.itemType === "servico") {
+        const {
+            price, promotional_price, is_active, deleted_at, show_in_marketplace,
+            moderation_status, ...staticFields
+        } = item
+        return staticFields
+    }
+    if (item?.itemType === "plano") {
+        const { price, status, show_in_marketplace, moderation_status, ...staticFields } = item
+        return staticFields
+    }
+    return item
+}
+
+/**
+ * The process-local cache stores search order and mostly static presentation
+ * data. Prices, availability, and catalog visibility are always fetched again
+ * before returning a cache hit, so one app instance cannot serve a stale SKU
+ * after another instance updates it.
+ */
+async function refreshCachedMarketplaceFields(cachedResults: any[]): Promise<{ results: any[]; filteredIds: string[] } | null> {
+    const productIds = [...new Set(cachedResults.filter((item) => item?.itemType === "produto").map((item) => String(item.id)))]
+    const serviceIds = [...new Set(cachedResults.filter((item) => item?.itemType === "servico").map((item) => String(item.id)))]
+    const planIds = [...new Set(cachedResults.filter((item) => item?.itemType === "plano").map((item) => String(item.id)))]
+
+    if (!productIds.length && !serviceIds.length && !planIds.length) {
+        return { results: cachedResults, filteredIds: cachedResults.map((item) => `${item.itemType}:${item.id}`) }
+    }
+
+    const supabase = getAdminClient()
+    const [productsRes, servicesRes, plansRes] = await Promise.all([
+        productIds.length
+            ? supabase.from("products")
+                .select("id, price, promotional_price, stock_available, stock_quantity, is_active, status, deleted_at, show_in_marketplace, moderation_status, allow_sell_without_stock, is_on_promotion, product_variants(price_adjustment, is_active)")
+                .in("id", productIds)
+                .eq("is_active", true)
+                .is("deleted_at", null)
+                .eq("show_in_marketplace", true)
+                .or("moderation_status.eq.approved,moderation_status.is.null")
+            : Promise.resolve({ data: [], error: null }),
+        serviceIds.length
+            ? supabase.from("services")
+                .select("id, price, promotional_price, is_active, deleted_at, show_in_marketplace, moderation_status")
+                .in("id", serviceIds)
+                .eq("is_active", true)
+                .is("deleted_at", null)
+                .eq("show_in_marketplace", true)
+                .or("moderation_status.eq.approved,moderation_status.is.null")
+            : Promise.resolve({ data: [], error: null }),
+        planIds.length
+            ? supabase.from("recurring_plans")
+                .select("id, status, show_in_marketplace, moderation_status, recurring_plan_items(quantity, unit_price, item_type, products:product_id(price), services:service_id(price))")
+                .in("id", planIds)
+                .eq("status", "active")
+                .eq("show_in_marketplace", true)
+                .or("moderation_status.eq.approved,moderation_status.is.null")
+            : Promise.resolve({ data: [], error: null }),
+    ])
+
+    if (productsRes.error || servicesRes.error || plansRes.error) {
+        console.warn("[MarketplaceSearch] Could not refresh live catalog fields; bypassing RAM cache", {
+            productError: productsRes.error?.message,
+            serviceError: servicesRes.error?.message,
+            planError: plansRes.error?.message,
+        })
+        return null
+    }
+
+    const products = new Map<string, any>(((productsRes.data || []) as any[]).map((row: any) => [String(row.id), row]))
+    const services = new Map<string, any>(((servicesRes.data || []) as any[]).map((row: any) => [String(row.id), row]))
+    const plans = new Map<string, any>(((plansRes.data || []) as any[]).map((row: any) => [String(row.id), row]))
+    const results = cachedResults.flatMap((item) => {
+        if (item?.itemType === "produto") {
+            const row = products.get(String(item.id))
+            if (!row) return []
+            const activeVariants = (row.product_variants || []).filter((variant: any) => variant.is_active !== false)
+            const variantPrices = activeVariants.map((variant: any) => getVariantFinalPrice(row.price, variant.price_adjustment))
+            return [{
+                ...item,
+                price: row.price,
+                promotional_price: row.promotional_price,
+                stock_available: row.stock_available,
+                stock_quantity: row.stock_quantity,
+                _stock: Number(row.stock_available ?? row.stock_quantity ?? 0) || 0,
+                is_active: row.is_active,
+                status: row.status,
+                deleted_at: row.deleted_at,
+                show_in_marketplace: row.show_in_marketplace,
+                moderation_status: row.moderation_status,
+                allow_sell_without_stock: row.allow_sell_without_stock,
+                is_on_promotion: row.is_on_promotion,
+                fallback_variant_price: variantPrices.length ? Math.min(...variantPrices) : null,
+            }]
+        }
+        if (item?.itemType === "servico") {
+            const row = services.get(String(item.id))
+            return row ? [{ ...item, price: row.price, promotional_price: row.promotional_price, is_active: row.is_active, deleted_at: row.deleted_at, show_in_marketplace: row.show_in_marketplace, moderation_status: row.moderation_status }] : []
+        }
+        if (item?.itemType === "plano") {
+            const row = plans.get(String(item.id))
+            if (!row) return []
+            const price = (row.recurring_plan_items || []).reduce((sum: number, planItem: any) => {
+                let unitPrice = Number(planItem.unit_price || 0)
+                if (unitPrice <= 0) {
+                    if (planItem.item_type === "product" && planItem.products) unitPrice = Number(planItem.products.price || 0)
+                    if (planItem.item_type === "service" && planItem.services) unitPrice = Number(planItem.services.price || 0)
+                }
+                return sum + Number(planItem.quantity || 1) * unitPrice
+            }, 0)
+            return [{ ...item, price, status: row.status, show_in_marketplace: row.show_in_marketplace, moderation_status: row.moderation_status }]
+        }
+        return [item]
+    })
+
+    return { results, filteredIds: results.map((item) => `${item.itemType}:${item.id}`) }
+}
 
 function setSearchMemoryCache(key: string, value: { results: any[]; filteredIds: string[]; expiresAt: number }) {
     if (searchMemoryCache.size >= MAX_SEARCH_MEMORY_ENTRIES) {
@@ -753,7 +881,8 @@ async function _searchMarketplaceCore(
 ): Promise<{ results: any[], filteredIds: string[] }> {
     const isPagination = limits.cursor !== undefined || limits.lastId !== undefined
 
-    // Inline version read with 30s in-memory cache to save Redis commands
+    // The RAM cache stores ranking/static fields; volatile catalog fields are
+    // re-read from Postgres on a hit so stock, price, and visibility stay live.
     const version = await getCachedGlobalVersion()
 
     const queryHash = serializeSearchKey(query, type, limits)
@@ -765,9 +894,27 @@ async function _searchMarketplaceCore(
         const memHit = searchMemoryCache.get(cacheKey)
         if (memHit) {
             if (memHit.expiresAt > Date.now()) {
-                return { results: memHit.results, filteredIds: memHit.filteredIds }
+                let refresh = inFlightCatalogRefreshes.get(cacheKey)
+                if (!refresh) {
+                    refresh = refreshCachedMarketplaceFields(memHit.results)
+                    inFlightCatalogRefreshes.set(cacheKey, refresh)
+                }
+                let fresh: { results: any[]; filteredIds: string[] } | null
+                try {
+                    fresh = await refresh
+                } catch (error) {
+                    console.warn("[MarketplaceSearch] Live catalog refresh failed; bypassing RAM cache", error)
+                    fresh = null
+                } finally {
+                    if (inFlightCatalogRefreshes.get(cacheKey) === refresh) {
+                        inFlightCatalogRefreshes.delete(cacheKey)
+                    }
+                }
+                if (fresh) return fresh
+                searchMemoryCache.delete(cacheKey)
+            } else {
+                searchMemoryCache.delete(cacheKey)
             }
-            searchMemoryCache.delete(cacheKey)
         }
 
         const inFlightHit = inFlightSearches.get(cacheKey)
@@ -784,7 +931,7 @@ async function _searchMarketplaceCore(
 
         // 3. SAVE TO LOCAL RAM CACHE (60s SWR, bounded LRU/FIFO, zero remote Redis writes)
         if (!isPagination && filteredIds && filteredIds.length > 0) {
-            setSearchMemoryCache(cacheKey, { results, filteredIds, expiresAt: Date.now() + SEARCH_MEMORY_TTL_MS })
+            setSearchMemoryCache(cacheKey, { results: results.map(stripFreshCatalogFields), filteredIds, expiresAt: Date.now() + SEARCH_MEMORY_TTL_MS })
         }
 
         return { results, filteredIds }

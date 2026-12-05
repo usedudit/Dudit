@@ -19,6 +19,7 @@ import { getActiveCashSessionAction } from "@/app/actions/erp/cash-register";
 import { generateSKUBase } from "@/lib/utils/code-generators";
 import { requireRateLimit } from "@/lib/security/require-rate-limit";
 import { RateLimitCategory } from "@/lib/rate-limiter";
+import { getVariantFinalPrice } from "@/lib/services/variant-pricing";
 import { sanitizeNotes } from "@/lib/input-validator";
 import { logAuditEvent } from "@/lib/services/timeline.service";
 import {
@@ -1066,7 +1067,7 @@ export async function getPOSInitialDataAction(
       price:
         v.price !== undefined
           ? Number(v.price)
-          : Number(p.price || 0) + Number(v.price_adjustment || 0),
+          : getVariantFinalPrice(p.price, v.price_adjustment),
     }));
 
     const hasVariants =

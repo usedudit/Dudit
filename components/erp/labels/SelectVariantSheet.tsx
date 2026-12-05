@@ -7,6 +7,7 @@ import Portal from "@/components/Portal"
 import BottomSheet from "@/components/BottomSheet"
 import { useMediaQuery } from "@/components/erp/hooks"
 import { useModalLayer } from "@/lib/modal-stack"
+import { getVariantFinalPrice } from "@/lib/services/variant-pricing"
 
 interface ProductVariant {
     id: string
@@ -96,7 +97,7 @@ export default function SelectVariantSheet({ isOpen, onClose, product, selectedV
                                 .filter((v) => v.variant_type === type)
                                 .map((variant) => {
                                     const isSelected = selectedId === variant.id
-                                    const finalPrice = product.price + variant.price_adjustment
+                                    const finalPrice = getVariantFinalPrice(product.price, variant.price_adjustment)
                                     return (
                                         <button
                                             key={variant.id}
@@ -118,11 +119,6 @@ export default function SelectVariantSheet({ isOpen, onClose, product, selectedV
                                                     {variant.sku && `SKU: ${variant.sku}`}
                                                     {variant.sku && " | "}
                                                     {formatCurrency(finalPrice)}
-                                                    {variant.price_adjustment !== 0 && (
-                                                        <span className="text-brand-primary ml-1">
-                                                            ({variant.price_adjustment > 0 ? "+" : ""}{formatCurrency(variant.price_adjustment)})
-                                                        </span>
-                                                    )}
                                                 </p>
                                             </div>
                                             <div className="shrink-0 text-xs text-brand-inactive-text">

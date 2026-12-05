@@ -18,6 +18,7 @@ import {
 } from "@/lib/commerce/capabilities"
 import { hasMinimumPlan } from "@/lib/subscription/plan-tier"
 import { getPartnerPlan } from "@/lib/services/subscription.service"
+import { getVariantFinalPrice, getVariantPromotionalPrice } from "@/lib/services/variant-pricing"
 
 export type ResolvedCartLine = {
   cartItemId: string
@@ -99,7 +100,7 @@ export async function resolveCheckoutCartLines(
     .select(`
       id, user_id, partner_id, store_id, item_type, product_id, variant_id, service_id,
       recurring_plan_id, quantity, booking_metadata, pay_deposit_only, fulfillment_mode,
-      products(id, name, price, promotional_price, is_active, stock_available, category_id, product_type, fulfillment_modes, images, cost_price, allow_sell_without_stock, unit),
+      products(id, name, price, promotional_price, is_active, status, deleted_at, show_in_marketplace, stock_available, category_id, product_type, fulfillment_modes, images, cost_price, allow_sell_without_stock, unit),
       product_variants(id, variant_name, price_adjustment, stock_available, is_active),
       services(id, name, price, promotional_price, is_active, fulfillment_modes, payment_requirement, buffer_minutes, images, category_id, cost_price),
       recurring_plans(
@@ -164,11 +165,21 @@ export async function resolveCheckoutCartLines(
     if (itemType === "product") {
       hasProducts = true
       const product = row.products
-      if (!product?.is_active) {
+      if (
+        !product?.is_active ||
+        product.deleted_at ||
+        product.show_in_marketplace === false ||
+        product.status === "deleted" ||
+        product.status === "arquivado" ||
+        product.status === "archived" ||
+        product.status === "inativo"
+      ) {
         return { success: false, error: `Produto indisponível.` }
       }
 
       let unitPrice: number
+      let baseUnitPrice: number
+      let promotionalUnitPrice: number | null = null
       let lineName = product.name
       let variantId: string | null = row.variant_id || null
 
@@ -178,7 +189,11 @@ export async function resolveCheckoutCartLines(
         if (!product.allow_sell_without_stock && (variant.stock_available ?? 0) < qty) {
           return { success: false, error: `Estoque insuficiente: ${variant.variant_name}` }
         }
-        unitPrice = Number(variant.price_adjustment || product.price)
+        const variantPrice = getVariantFinalPrice(product.price, variant.price_adjustment)
+        const variantPromo = getVariantPromotionalPrice(product.price, product.promotional_price, variantPrice)
+        baseUnitPrice = variantPrice
+        promotionalUnitPrice = variantPromo
+        unitPrice = variantPromo ?? variantPrice
         lineName = `${product.name} - ${variant.variant_name}`
       } else {
         if (!product.allow_sell_without_stock && (product.stock_available ?? 0) < qty) {
@@ -186,6 +201,8 @@ export async function resolveCheckoutCartLines(
         }
         const base = Number(product.price)
         const promo = product.promotional_price ? Number(product.promotional_price) : 0
+        baseUnitPrice = base
+        promotionalUnitPrice = promo > 0 && promo < base ? promo : null
         unitPrice = promo > 0 && promo < base ? promo : base
       }
 
@@ -203,8 +220,8 @@ export async function resolveCheckoutCartLines(
         (sum: number, a: any) => sum + (Number(a.price) || 0),
         0,
       )
-      const baseUnitPrice = unitPrice
-      unitPrice = baseUnitPrice + addonsUnitPrice
+      unitPrice += addonsUnitPrice
+      if (promotionalUnitPrice != null) promotionalUnitPrice += addonsUnitPrice
 
       const caps = productCatalogCapabilities(product, storeCaps)
       const fulfillmentMode = resolveLineFulfillmentMode(
@@ -244,8 +261,8 @@ export async function resolveCheckoutCartLines(
           productId: row.product_id,
           unitPrice,
           quantity: qty,
-          promotionalPrice: variantId ? null : (product.promotional_price ? Number(product.promotional_price) + addonsUnitPrice : null),
-          basePrice: (variantId ? baseUnitPrice : Number(product.price) || 0) + addonsUnitPrice,
+          promotionalPrice: promotionalUnitPrice,
+          basePrice: baseUnitPrice + addonsUnitPrice,
           categoryId: product.category_id,
         },
         orderItemRow: {
@@ -261,11 +278,11 @@ export async function resolveCheckoutCartLines(
           recurring_plan_id: null,
           unit_cost: Number(product.cost_price || 0),
           // Preço nominal (catálogo) para o breakdown de descontos/DRE.
-          original_price: (variantId ? baseUnitPrice : Number(product.price) || 0) + addonsUnitPrice,
+          original_price: baseUnitPrice + addonsUnitPrice,
           discount_amount: Math.max(
             0,
             Math.round(
-              (((variantId ? baseUnitPrice : Number(product.price) || 0) + addonsUnitPrice) - unitPrice) * qty * 100,
+              ((baseUnitPrice + addonsUnitPrice) - unitPrice) * qty * 100,
             ) / 100,
           ),
         },

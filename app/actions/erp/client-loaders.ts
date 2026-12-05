@@ -12,6 +12,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/request-client"
 import { decryptCpfIfEncrypted } from "@/lib/crypto"
 import { getCachedErpPage } from "@/lib/data/erp-page-cache"
 import { TAGS } from "@/lib/utils/revalidation-tags"
+import { getVariantFinalPrice } from "@/lib/services/variant-pricing"
 
 export async function fetchERPOrdersClient() {
   const user = await getCurrentUser()
@@ -127,7 +128,7 @@ export async function fetchPartnerProductsBucket(storeIdOverride?: string | null
       id: variant.id,
       name: variant.variant_name,
       sku: variant.sku || "N/A",
-      price: Number(p.price || 0) + Number(variant.price_adjustment || 0),
+      price: getVariantFinalPrice(p.price, variant.price_adjustment),
       stock: Number(variant.stock_available ?? 0),
       image: typeof variant.variant_options === "object" && variant.variant_options
         ? variant.variant_options.image || null

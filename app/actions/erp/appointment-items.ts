@@ -10,6 +10,7 @@ import { errorResponse, successResponse } from "@/lib/utils/action-helpers"
 import { invalidateProductCache } from "@/lib/cache/invalidation"
 import { revalidateStockMovements } from "@/lib/utils/revalidation"
 import { reserveOrderInventory, releaseOrderInventory, finalizeOrderInventory } from "@/lib/stock/reservations"
+import { getVariantFinalPrice } from "@/lib/services/variant-pricing"
 
 export type AppointmentItemInput = {
     id?: string
@@ -505,7 +506,7 @@ export async function searchProductsForAppointmentItems(query: string, storeId?:
                 name: variant.variant_name,
                 sku: variant.sku,
                 stock: variant.stock_available ?? 0,
-                price: (p.price || 0) + (variant.price_adjustment || 0),
+                price: getVariantFinalPrice(p.price, variant.price_adjustment),
             })),
         }))
     } catch (err) {

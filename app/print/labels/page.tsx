@@ -6,6 +6,7 @@ import { LabelSheet, type LabelProduct } from "@/components/erp/labels/LabelShee
 import { generateEAN13 } from "@/lib/utils/barcode"
 import PrintLayout from "@/components/erp/shared/PrintLayout"
 import { redirect } from "next/navigation"
+import { getVariantFinalPrice, getVariantPromotionalPrice } from "@/lib/services/variant-pricing"
 
 interface PrintData {
   presetId: string
@@ -110,9 +111,9 @@ export default async function PrintLabelsPage({ searchParams }: PageProps) {
       if (!db) return null
 
       const variant = p.variantId ? variantMap.get(p.variantId) : null
-      const price = variant ? db.price + variant.price_adjustment : db.price
-      const promoPrice = variant && db.promotional_price != null
-        ? db.promotional_price + variant.price_adjustment
+      const price = variant ? getVariantFinalPrice(db.price, variant.price_adjustment) : db.price
+      const promoPrice = variant
+        ? getVariantPromotionalPrice(db.price, db.promotional_price, variant.price_adjustment)
         : db.promotional_price
       const sku = variant?.sku || db.sku
 

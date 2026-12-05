@@ -21,6 +21,7 @@ import { parseTimeToMinutes } from "@/lib/utils/opening-hours"
 import { useTransitionDirection } from "@/providers/transition-provider"
 import { useCSRFToken, fetchCSRFTokenSingleton } from "@/hooks/use-csrf-token"
 import { computeItemDisplayPrice, findApplicableBuyXPayYPromotion } from "@/lib/services/pricing-engine"
+import { getVariantFinalPrice, getVariantPromotionalPrice } from "@/lib/services/variant-pricing"
 import { validateServiceBookingAvailabilityAction } from "@/app/actions/marketplace/services"
 import { getAddressesAction, setDefaultAddressAction } from "@/app/actions/shared/addresses"
 import { quoteDeliveryFeeAction, checkServiceAttendanceAction } from "@/app/actions/shared/delivery"
@@ -294,15 +295,19 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
             (sum: number, a: any) => sum + (Number(a.price) || 0),
             0
         )
-        const basePrice = (isService ? Number(item.services?.price || 0) : Number(item.products?.price || 0)) + addonsSum
-        const unitPrice = (!isService && item.variant_id && item.product_variants)
-            ? (Number(item.product_variants.price_adjustment) || (basePrice - addonsSum)) + addonsSum
-            : basePrice
+        const catalogBasePrice = isService ? Number(item.services?.price || 0) : Number(item.products?.price || 0)
+        const basePrice = catalogBasePrice + addonsSum
+        const variantPrice = (!isService && item.variant_id && item.product_variants)
+            ? getVariantFinalPrice(catalogBasePrice, item.product_variants.price_adjustment)
+            : null
+        const unitPrice = variantPrice !== null ? variantPrice + addonsSum : basePrice
         const rawPromo = isService
             ? (item.services?.promotional_price ? Number(item.services.promotional_price) : 0)
             : (item.products?.promotional_price ? Number(item.products.promotional_price) : 0)
-        const promoPrice = rawPromo > 0 ? rawPromo + addonsSum : 0
-        const individualPromo = (!isService && !item.variant_id && promoPrice > 0 && promoPrice < unitPrice) ? promoPrice
+        const promoPrice = variantPrice !== null
+            ? (getVariantPromotionalPrice(catalogBasePrice, rawPromo, variantPrice) ?? 0) + addonsSum
+            : rawPromo > 0 ? rawPromo + addonsSum : 0
+        const individualPromo = (!isService && promoPrice > 0 && promoPrice < unitPrice) ? promoPrice
             : (isService && promoPrice > 0 && promoPrice < unitPrice) ? promoPrice
                 : null
         return computeItemDisplayPrice(unitPrice, individualPromo, promotions || [], {

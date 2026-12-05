@@ -31,6 +31,7 @@ import {
 } from "@/app/actions/erp/pdv"
 import { validateCouponAction } from "@/app/actions/shared/coupons"
 import { computeItemDisplayPrice, calculateOrderPricing } from "@/lib/services/pricing-engine"
+import { getVariantFinalPrice, getVariantPromotionalPrice } from "@/lib/services/variant-pricing"
 import { getServiceCheckoutSettingsAction } from "@/app/actions/marketplace/service-checkout-settings"
 import { createProductComprehensiveAction, searchProductByBarcodeAction } from "@/app/actions/erp/products"
 import { openCashSessionAction } from "@/app/actions/erp/cash-register"
@@ -657,13 +658,18 @@ export default function POSPage({ partnerId, activeStoreId, initialData, initial
                 })
 
                 if (!found) {
-                    const baseListUnit = Number(product.price || 0) + Number(selectedVariant?.price_adjustment || 0)
+                    const baseListUnit = selectedVariant
+                        ? getVariantFinalPrice(product.price, selectedVariant.price_adjustment)
+                        : Number(product.price || 0)
                     const listUnit = baseListUnit + addonsUnitPrice
                     const prodAny = product as any
                     const promoPrice = prodAny.promotional_price ? Number(prodAny.promotional_price) : 0
+                    const variantPromoPrice = selectedVariant
+                        ? getVariantPromotionalPrice(product.price, promoPrice, selectedVariant.price_adjustment)
+                        : (promoPrice > 0 && promoPrice < baseListUnit ? promoPrice : null)
                     const baseEffectiveUnit = computeItemDisplayPrice(
                         baseListUnit,
-                        promoPrice > 0 && promoPrice < baseListUnit ? promoPrice : null,
+                        variantPromoPrice,
                         pdvPromotions,
                         { productId: product.id, categoryId: product.category?.id || undefined }
                     ).bestPrice
@@ -1947,7 +1953,7 @@ export default function POSPage({ partnerId, activeStoreId, initialData, initial
                                                         .map((v: any) => {
                                                             const vp = v.price !== undefined && v.price !== null
                                                                 ? Number(v.price)
-                                                                : Number(product.price || 0) + Number(v.price_adjustment || 0)
+                                                                : getVariantFinalPrice(product.price, v.price_adjustment)
                                                             return vp
                                                         })
                                                         .filter((p: number) => !isNaN(p) && p > 0)

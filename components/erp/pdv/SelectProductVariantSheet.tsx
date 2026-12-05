@@ -9,6 +9,7 @@ import Portal from "@/components/Portal"
 import Dropdown, { DropdownItem } from "@/components/reusable/Dropdown"
 import FilterChip from "@/components/reusable/FilterChip"
 import FilterSheet, { FilterSectionConfig } from "@/components/reusable/FilterSheet"
+import { getVariantFinalPrice } from "@/lib/services/variant-pricing"
 import { Tabs, TabsList, TabsTrigger } from "@/components/reusable/Tabs"
 import { useMediaQuery } from "@/components/erp/hooks"
 import { useModalLayer } from "@/lib/modal-stack"
@@ -244,7 +245,7 @@ export default function SelectProductVariantSheet({ isOpen, product, initialSele
             .map((v: any) => {
                 const vp = v.price !== undefined && v.price !== null
                     ? Number(v.price)
-                    : Number(activeProduct.price || 0) + Number(v.price_adjustment || 0)
+                    : getVariantFinalPrice(activeProduct.price, v.price_adjustment)
                 return vp
             })
             .filter((p: number) => !isNaN(p) && p > 0)
@@ -293,7 +294,7 @@ export default function SelectProductVariantSheet({ isOpen, product, initialSele
         let result = rawVariants.map((variant: any) => {
             const stock = Math.max(0, Number(variant.stock_available ?? variant.stock_quantity ?? variant.stock ?? 0))
             const variantImage = (variant.variant_options?.image as string | undefined) || variant.image || activeProduct.images?.[0] || activeProduct.image || null
-            const variantPrice = variant.price !== undefined ? Number(variant.price) : (Number(activeProduct.price || 0) + Number(variant.price_adjustment || 0))
+            const variantPrice = variant.price !== undefined ? Number(variant.price) : getVariantFinalPrice(activeProduct.price, variant.price_adjustment)
             const variantName = variant.variant_name || variant.name || ""
             return {
                 ...variant,

@@ -5,6 +5,7 @@ import { Button, DefaultModal, FormDropdown } from "@/components/reusable"
 import { CheckCircleIcon } from "@/lib/icons"
 import { formatCurrency } from "@/lib/utils"
 import { getR2ImageUrl } from "@/lib/utils/get-r2-image-url"
+import { getVariantFinalPrice, getVariantPromotionalPrice } from "@/lib/services/variant-pricing"
 
 const PLACEHOLDER = "/images/Placeholder.png"
 
@@ -186,12 +187,16 @@ export function OrderBumpProductModal({
     product.promotional_price && Number(product.promotional_price) > 0 && Number(product.promotional_price) < basePrice
       ? Number(product.promotional_price)
       : null
-  const variantPrice =
-    selectedVariant?.price_adjustment != null && Number(selectedVariant.price_adjustment) > 0
-      ? Number(selectedVariant.price_adjustment)
-      : null
-  const displayPrice = variantPrice ?? promoPrice ?? basePrice
-  const showOriginalPrice = !variantPrice && promoPrice !== null
+  const variantPrice = selectedVariant
+    ? getVariantFinalPrice(basePrice, selectedVariant.price_adjustment)
+    : null
+  const variantPromoPrice = variantPrice !== null
+    ? getVariantPromotionalPrice(basePrice, promoPrice, variantPrice)
+    : null
+  const displayPrice = variantPromoPrice ?? variantPrice ?? promoPrice ?? basePrice
+  const showOriginalPrice = variantPrice !== null
+    ? variantPromoPrice !== null
+    : promoPrice !== null
 
   const mainImage =
     (selectedVariant?.hasDbImage ? selectedVariant.fullImgUrl : null) ||

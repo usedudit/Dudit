@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest"
 import { computeItemDisplayPrice, calculateOrderPricing } from "./pricing-engine"
 import { PromotionType, DiscountType, ApplyScope, type PricingPromotion } from "@/lib/types/promotion"
+import { getVariantFinalPrice, getVariantPromotionalPrice } from "./variant-pricing"
 
 describe("Pricing Calculations Across All Surfaces", () => {
   // Scenario Context: Product with price = 15.00, promotional_price = 9.90, campaign = 10% off
@@ -214,26 +215,26 @@ describe("Pricing Calculations Across All Surfaces", () => {
   })
 
   it("POS cart item for variant products uses computeItemDisplayPrice", () => {
-    // Variant: product.price=15.00 + variant.price_adjustment=2.00 → listUnit=17.00
-    // promotional_price=9.90 < 17.00 → wins
-    const listUnit = Number(dbProduct.price || 0) + 2.00
+    // Variants store their final price. Carry the product's fixed discount to the variant.
+    const listUnit = getVariantFinalPrice(dbProduct.price, 17.00)
     const promoPrice = dbProduct.promotional_price ? Number(dbProduct.promotional_price) : 0
+    const variantPromoPrice = getVariantPromotionalPrice(dbProduct.price, promoPrice, listUnit)
     const pr = computeItemDisplayPrice(
       listUnit,
-      promoPrice > 0 && promoPrice < listUnit ? promoPrice : null,
+      variantPromoPrice,
       promotionsList,
       { productId: dbProduct.id }
     )
 
-    expect(pr.bestPrice).toBe(9.90)
+    expect(pr.bestPrice).toBe(11.90)
     expect(pr.discountSource).toBe("manual")
     expect(pr.badgeVariant).toBe("orange")
   })
 
   it("POS cart item for variant products with campaign beating variant base price", () => {
-    // Variant: product.price=100 + variant.price_adjustment=50 → listUnit=150
+    // Variant stores the final list price of 150.
     // No promotional price. Campaign = 20% off → 120
-    const listUnit = 100 + 50
+    const listUnit = getVariantFinalPrice(100, 150)
     const pr = computeItemDisplayPrice(
       listUnit,
       null,

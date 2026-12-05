@@ -14,6 +14,7 @@ import SelectProductSheet from "./SelectProductSheet"
 import SelectProductVariantSheet from "@/components/erp/pdv/SelectProductVariantSheet"
 import { downloadPdf } from "@/lib/pdf/download"
 import { toast } from "@/hooks/use-notification"
+import { getVariantFinalPrice, getVariantPromotionalPrice } from "@/lib/services/variant-pricing"
 
 const MAX_QUANTITY = 200
 
@@ -76,15 +77,14 @@ function getVariantPrice(product: ProductBase, variantId?: string): number {
     if (!variantId || !product.variants) return product.price
     const variant = product.variants.find((v) => v.id === variantId)
     if (!variant) return product.price
-    return product.price + variant.price_adjustment
+    return getVariantFinalPrice(product.price, variant.price_adjustment)
 }
 
 function getVariantPromoPrice(product: ProductBase, variantId?: string): number | null {
     if (!variantId || !product.variants) return product.promotional_price
     const variant = product.variants.find((v) => v.id === variantId)
     if (!variant) return product.promotional_price
-    if (product.promotional_price == null) return null
-    return product.promotional_price + variant.price_adjustment
+    return getVariantPromotionalPrice(product.price, product.promotional_price, variant.price_adjustment)
 }
 
 function getVariantSku(product: ProductBase, variantId?: string): string | null {

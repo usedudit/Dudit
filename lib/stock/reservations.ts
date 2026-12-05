@@ -1,4 +1,5 @@
 import "server-only"
+import { invalidateInMemoryVersionCache } from "@/app/actions/marketplace/search"
 import { captureError } from "@/lib/monitoring/sentry"
 
 type StockItem = {
@@ -43,6 +44,11 @@ async function executeInventoryRpc(client: StockClient, fn: string, args: Record
     })
     return { error: error.message || "Falha ao atualizar o estoque." }
   }
+
+  // Reservation, release, and stock movement RPCs change stock_available.
+  // Purge the process-local marketplace results after every successful write,
+  // including call sites that do not go through invalidateProductCache.
+  await invalidateInMemoryVersionCache()
 
   return { success: true as const, data }
 }
