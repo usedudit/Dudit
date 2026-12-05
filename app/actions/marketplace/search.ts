@@ -1340,17 +1340,19 @@ async function searchMarketplacePostgresFTS(
         }
 
         const hasExtraTerms = Boolean(extraStoreTerms?.length)
-        const rpcStartedAt = performance.now()
-        let usedRpcFallback = false
-        let { data: hits, error } = await supabase.rpc(
-            "search_marketplace_fts",
-            hasExtraTerms
+        const productOnlyRpc = type === "produtos"
+        const rpcName = productOnlyRpc ? "search_marketplace_products_fts" : "search_marketplace_fts"
+        const rpcParams = productOnlyRpc
+            ? baseParams
+            : hasExtraTerms
                 ? { ...baseParams, p_extra_store_terms: extraStoreTerms }
                 : baseParams
-        )
+        const rpcStartedAt = performance.now()
+        let usedRpcFallback = false
+        let { data: hits, error } = await supabase.rpc(rpcName, rpcParams)
 
         // Fallback seguro caso o app seja deployado antes da migration 20261126_search_scale_and_quality_upgrade.sql
-        if (error && hasExtraTerms && (error.code === "PGRST202" || /p_extra_store_terms/i.test(error.message || ""))) {
+        if (!productOnlyRpc && error && hasExtraTerms && (error.code === "PGRST202" || /p_extra_store_terms/i.test(error.message || ""))) {
             usedRpcFallback = true
             const fallbackRes = await supabase.rpc("search_marketplace_fts", baseParams)
             hits = fallbackRes.data
@@ -1366,6 +1368,7 @@ async function searchMarketplacePostgresFTS(
         const rankedHits = (hits || []) as MarketplaceSearchHit[]
         await traceRequestPhase("search.fts_rpc", rpcStartedAt, {
             status: "ok",
+            rpcName,
             hitCount: rankedHits.length,
             usedRpcFallback,
         })

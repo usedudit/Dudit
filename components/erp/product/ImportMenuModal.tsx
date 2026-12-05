@@ -392,7 +392,7 @@ export function ImportMenuModal({
             isOpen={isOpen}
             onClose={resetAndClose}
             title="Importar Cardápio com IA"
-            maxWidth={step === "review" ? "3xl" : "xl"}
+            maxWidth="xl"
         >
             <p className="text-sm text-brand-inactive-text dark:text-dark-body mb-4">
                 {step === "upload"
