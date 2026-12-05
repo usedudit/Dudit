@@ -26,6 +26,7 @@ import { RateLimitCategory } from "@/lib/rate-limiter"
 import { syncToExploreRedis } from "@/lib/redis-sync"
 import { invalidateProductCache } from "@/lib/cache/invalidation"
 import { checkLimit, canUseFeature, increment_usage_counter, decrement_usage_counter, adjustItemUsageCounter } from "@/lib/services/subscription.service"
+import { traceRequestPhase } from "@/lib/observability/request-trace"
 import { normalizeBusinessInfo } from "@/lib/business-info"
 import { EMPTY_VIDEO_METADATA, normalizeVideoMetadata, type VideoType } from "@/lib/video/shared"
 import { ALLOWED_VIDEO_MIME_TYPES, MAX_FILE_SIZE, MAX_VIDEO_FILE_SIZE, R2_PREFIXES } from "@/lib/r2/config"
@@ -3557,11 +3558,14 @@ export async function getERPProductsPageAction(
     | { success: true; items: any[]; nextCursor: ERPProductListCursor | null; hasMore: boolean }
     | { success: false; error: string }
 > {
+    const actionStartedAt = performance.now()
     try {
         // await requireMinimumPlan(partnerId, "crescer")
+        const authorizationStartedAt = performance.now()
         const user = await requireUser()
         const context = await getCurrentPartnerContext(user)
         if (!context?.partnerId || context.partnerId !== partnerId) {
+            await traceRequestPhase("erp.products.authorization", authorizationStartedAt, { resolved: false })
             return { success: false, error: "O parceiro informado não corresponde ao contexto ativo" }
         }
         await requirePermission(context.partnerId, "products", "view", user)
@@ -3569,12 +3573,17 @@ export async function getERPProductsPageAction(
         if (storeId) {
             await requireStorePermission(storeId, partnerId, "products", "view")
         }
+        await traceRequestPhase("erp.products.authorization", authorizationStartedAt, {
+            resolved: true,
+            storeScoped: Boolean(storeId),
+        })
 
         const cursor = options?.cursor ?? null
         const limit = Math.max(1, Math.min(250, Math.floor(Number(options?.limit || ERP_PRODUCTS_PAGE_SIZE))))
         const fetchLimit = limit + 1
 
         const filterKey = options?.filters?.status || options?.filters?.tab || (options?.filters?.includeArchived ? "all" : "active")
+        const cachedReadStartedAt = performance.now()
         const rows = await getCachedErpPage(
             [
                 "erp-products-page",
@@ -3669,6 +3678,10 @@ export async function getERPProductsPageAction(
                 return mappedRows
             },
         )
+        await traceRequestPhase("erp.products.cached_read", cachedReadStartedAt, {
+            rowCount: rows.length,
+            storeScoped: Boolean(storeId),
+        })
 
         const hasMore = rows.length > limit
         const items = hasMore ? rows.slice(0, limit) : rows
@@ -3676,8 +3689,14 @@ export async function getERPProductsPageAction(
         const nextCursor: ERPProductListCursor | null =
             hasMore && last?.created_at && last?.id ? { createdAt: String(last.created_at), id: String(last.id) } : null
 
+        await traceRequestPhase("erp.products.action_total", actionStartedAt, {
+            success: true,
+            resultCount: items.length,
+            hasMore,
+        })
         return { success: true, items, nextCursor, hasMore }
     } catch (e: any) {
+        await traceRequestPhase("erp.products.action_total", actionStartedAt, { success: false })
         return { success: false, error: e?.message || "Erro ao carregar produtos" }
     }
 }
