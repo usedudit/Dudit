@@ -343,6 +343,25 @@ export function filterCampaignEligiblePartnerIds(partnerIds: string[]): Promise<
   return pending
 }
 
+/**
+ * Lets marketplace callers skip the promotions query when every partner is
+ * already known to be ineligible. Unknown or expired entries deliberately
+ * return false so the normal eligibility check still runs.
+ */
+export function areCachedPartnersCampaignIneligible(partnerIds: string[]): boolean {
+  const uniqueIds = Array.from(new Set(partnerIds.filter(Boolean)))
+  if (uniqueIds.length === 0) return false
+
+  const now = Date.now()
+  return uniqueIds.every((partnerId) => {
+    const cachedCap = capabilitiesCache.get(`${partnerId}:default`)
+    if (cachedCap && now <= cachedCap.expiresAt) return !cachedCap.data.campaignsEnabled
+
+    const cachedEligibility = campaignEligibilityCache.get(partnerId)
+    return Boolean(cachedEligibility && now <= cachedEligibility.expiresAt && !cachedEligibility.data)
+  })
+}
+
 async function loadCampaignEligiblePartnerIds(uniqueIds: string[]): Promise<string[]> {
 
   const eligible: string[] = []

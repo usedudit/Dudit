@@ -14,6 +14,7 @@ import { sanitizeInput } from "@/lib/input-validator"
 import {
   resolveMarketplaceCapabilities,
   filterCampaignEligiblePartnerIds,
+  areCachedPartnersCampaignIneligible,
 } from "@/lib/marketplace-capabilities"
 import { traceRequestPhase } from "@/lib/observability/request-trace"
 
@@ -1160,12 +1161,52 @@ export async function listActivePromotionsForMarketplaceAction(
   return await filterRawPromotionsByGiftStock(activePromos, supabase)
 }
 
+const activeMarketplacePromotionsInFlight = new Map<string, Promise<Map<string, PricingPromotion[]>>>()
+
 export async function listActivePromotionsForPartnersAction(partnerIds: string[]): Promise<Map<string, PricingPromotion[]>> {
+  if (!partnerIds?.length) return new Map()
+
+  const uniquePartnerIds = Array.from(new Set(partnerIds.filter(Boolean)))
+  if (uniquePartnerIds.length === 0) return new Map()
+
+  // Searches for the same result set often fan out across concurrent requests.
+  // Share only the in-flight read; never retain promotion data after it settles,
+  // so prices and campaign visibility remain fresh on the next request.
+  const key = [...uniquePartnerIds].sort().join(":")
+  const existing = activeMarketplacePromotionsInFlight.get(key)
+  if (existing) {
+    const waitStartedAt = performance.now()
+    const result = await existing
+    await traceRequestPhase("promotions.coalesced", waitStartedAt, {
+      partnerCount: uniquePartnerIds.length,
+      shared: true,
+    })
+    return result
+  }
+
+  const pending = loadActivePromotionsForPartners(uniquePartnerIds)
+  activeMarketplacePromotionsInFlight.set(key, pending)
+  void pending.finally(() => {
+    if (activeMarketplacePromotionsInFlight.get(key) === pending) {
+      activeMarketplacePromotionsInFlight.delete(key)
+    }
+  }).catch(() => {})
+  return pending
+}
+
+async function loadActivePromotionsForPartners(partnerIds: string[]): Promise<Map<string, PricingPromotion[]>> {
   const lookupStartedAt = performance.now()
   const promoMap = new Map<string, PricingPromotion[]>()
-  if (!partnerIds || partnerIds.length === 0) return promoMap
 
-  const uniquePartnerIds = Array.from(new Set(partnerIds))
+  const uniquePartnerIds = partnerIds
+  if (areCachedPartnersCampaignIneligible(uniquePartnerIds)) {
+    await traceRequestPhase("promotions.lookup_skipped", lookupStartedAt, {
+      partnerCount: uniquePartnerIds.length,
+      reason: "cached_ineligible",
+    })
+    return promoMap
+  }
+
   const supabase = getAdminClient()
   const now = new Date().toISOString()
 
