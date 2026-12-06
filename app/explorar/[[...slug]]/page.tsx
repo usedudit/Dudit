@@ -25,6 +25,7 @@ import { isValidCitySlug } from "@/lib/validation/city"
 import { IntentPrefetchLink } from "@/components/navigation/IntentPrefetchLink"
 import Link from "next/link"
 import { Button } from "@/components/reusable/Button"
+import { getProductUrl, getServiceUrl, getStoreUrl, getPlanUrl } from "@/lib/utils/url-generator"
 
 function isValidLocationSlug(slug: string): boolean {
     if (!slug) return false
@@ -80,12 +81,25 @@ export async function generateMetadata({
     const ogSiteName = "Dudit"
     const defaultOgImage = "https://dudit.com.br/og-image.png"
 
-    const buildExploreMetadata = (title: string, description: string, ogTitle?: string): Metadata => {
+    const buildExploreMetadata = (title: string, description: string, ogTitle?: string, keywords?: string[]): Metadata => {
         const resolvedOgTitle = ogTitle || `${title} | ${ogSiteName}`
         return {
             title,
             description,
-            robots: hasSearchQuery ? { index: false, follow: true } : { index: true, follow: true },
+            ...(keywords?.length ? { keywords } : {}),
+            robots: hasSearchQuery
+                ? { index: false, follow: true }
+                : {
+                    index: true,
+                    follow: true,
+                    googleBot: {
+                        index: true,
+                        follow: true,
+                        "max-image-preview": "large",
+                        "max-snippet": -1,
+                        "max-video-preview": -1,
+                    },
+                },
             alternates: { canonical },
             openGraph: {
                 title: resolvedOgTitle,
@@ -115,9 +129,10 @@ export async function generateMetadata({
     // --- CASE 1: /explorar (no slug) ---
     if (!location) {
         return buildExploreMetadata(
-            "Comprar na Dudit - Produtos, Serviços e Lojas no Brasil",
-            "Compre produtos, agende serviços e encontre lojas perto de você ou com envio para todo o Brasil. Compra direta pelo catálogo ou WhatsApp.",
-            `Comprar na Dudit | ${ogSiteName}`
+            "Comprar na Dudit - Produtos, Serviços, Lojas e Assinaturas no Brasil",
+            "Compre produtos, agende serviços, descubra lojas e assinaturas perto de você ou com envio para todo o Brasil. Compra direta pelo catálogo ou WhatsApp.",
+            `Comprar na Dudit | ${ogSiteName}`,
+            ["produtos locais", "serviços locais", "lojas perto de mim", "assinaturas", "marketplace local", "dudit"]
         )
     }
 
@@ -126,13 +141,17 @@ export async function generateMetadata({
         if (categoryName) {
             return buildExploreMetadata(
                 `${categoryName} no Brasil inteiro`,
-                `Encontre ${categoryName.toLowerCase()} em todo o Brasil. Compre direto de quem vende na Dudit e fale com a loja pelo WhatsApp.`
+                `Encontre produtos, serviços, lojas e ofertas de ${categoryName.toLowerCase()} em todo o Brasil. Compre direto de quem vende na Dudit.`,
+                undefined,
+                [categoryName, `${categoryName} no Brasil`, `lojas de ${categoryName}`, `produtos de ${categoryName}`, "dudit"]
             )
         }
 
         return buildExploreMetadata(
-            "Comprar no Brasil inteiro - Produtos e serviços",
-            "Encontre produtos, serviços e lojas em todo o Brasil. Compre direto de quem vende na Dudit."
+            "Comprar no Brasil inteiro - Produtos, serviços, lojas e assinaturas",
+            "Encontre produtos, serviços, lojas e assinaturas em todo o Brasil. Compre direto de quem vende na Dudit.",
+            undefined,
+            ["comprar no Brasil", "produtos", "serviços", "lojas", "assinaturas", "dudit"]
         )
     }
 
@@ -145,19 +164,25 @@ export async function generateMetadata({
         if (categoryName) {
             return buildExploreMetadata(
                 `${categoryName} em ${estadoNome}`,
-                `Encontre ${categoryName.toLowerCase()} em ${estadoNome}. Compre direto de lojas e prestadores na Dudit.`
+                `Encontre produtos, serviços e lojas de ${categoryName.toLowerCase()} em ${estadoNome}. Compre direto de vendedores e prestadores locais na Dudit.`,
+                undefined,
+                [`${categoryName} em ${estadoNome}`, `lojas de ${categoryName} em ${estadoNome}`, `serviços de ${categoryName} em ${estadoNome}`, "dudit"]
             )
         }
 
         return buildExploreMetadata(
-            `Comprar em ${estadoNome} - Produtos e serviços`,
-            `Encontre produtos e serviços em ${estadoNome}. Compre direto de quem vende na Dudit.`
+            `Comprar em ${estadoNome} - Produtos, serviços e lojas locais`,
+            `Encontre produtos, serviços, lojas e assinaturas em ${estadoNome}. Compre direto de quem vende na Dudit.`,
+            undefined,
+            [`comprar em ${estadoNome}`, `lojas em ${estadoNome}`, `serviços em ${estadoNome}`, `produtos em ${estadoNome}`, "dudit"]
         )
     }
 
     let cidadeDisplay = ""
+    let cidadeNomeCurto = ""
     const resolvedCity = await resolveCityAndStateFromSlug(location)
     if (resolvedCity) {
+        cidadeNomeCurto = resolvedCity.city
         cidadeDisplay = `${resolvedCity.city}, ${resolvedCity.state}`
     } else {
         const cityNameRaw = location
@@ -166,19 +191,38 @@ export async function generateMetadata({
             .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
             .join(" ")
         const stateUf = location.split("-").pop()?.toUpperCase() || ""
+        cidadeNomeCurto = cityNameRaw
         cidadeDisplay = `${cityNameRaw}, ${stateUf}`
     }
 
     if (categoryName) {
         return buildExploreMetadata(
             `${categoryName} em ${cidadeDisplay}`,
-            `Encontre ${categoryName.toLowerCase()} em ${cidadeDisplay}. Compre direto de quem vende perto de você na Dudit.`
+            `Encontre ${categoryName.toLowerCase()} em ${cidadeDisplay}: produtos, serviços, lojas e vitrines locais perto de você na Dudit.`,
+            undefined,
+            [
+                `${categoryName} em ${cidadeNomeCurto}`,
+                `${categoryName} em ${cidadeDisplay}`,
+                `lojas de ${categoryName} em ${cidadeNomeCurto}`,
+                `comprar ${categoryName} em ${cidadeNomeCurto}`,
+                `serviços de ${categoryName} em ${cidadeNomeCurto}`,
+                `dudit ${cidadeNomeCurto}`,
+            ]
         )
     }
 
     return buildExploreMetadata(
-        `Comprar em ${cidadeDisplay} - Produtos e serviços`,
-        `Encontre produtos e serviços em ${cidadeDisplay}. Compre direto de quem vende perto de você na Dudit.`
+        `Comprar em ${cidadeDisplay} - Produtos, serviços e lojas locais`,
+        `Encontre produtos, serviços, lojas, vitrines e assinaturas em ${cidadeDisplay}. Compre direto de quem vende perto de você na Dudit.`,
+        undefined,
+        [
+            `comprar em ${cidadeNomeCurto}`,
+            `lojas em ${cidadeNomeCurto}`,
+            `produtos em ${cidadeNomeCurto}`,
+            `serviços em ${cidadeNomeCurto}`,
+            `assinaturas em ${cidadeNomeCurto}`,
+            `dudit ${cidadeNomeCurto}`,
+        ]
     )
 }
 
@@ -779,6 +823,80 @@ export default async function ExplorarPage({
         })),
     }
 
+    // CollectionPage + ItemList JSON-LD para SEO local e GEO (Google / IA)
+    const canonicalPageUrl = `https://dudit.com.br${slug.length > 0 ? `/explorar/${slug.join("/")}` : "/explorar"}`
+    const locationDisplayForLd = isStateRoute && stateSlug
+        ? (ESTADO_MAP[stateSlug.replace("estado-", "").toLowerCase()] || stateSlug.replace("estado-", "").toUpperCase())
+        : cidade === "brasil"
+            ? "Brasil"
+            : (resolvedCityName || (cidade ? cidade.split("-").slice(0, -1).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") : "Brasil"))
+
+    const listItemsForLd = (productsWithDistance || []).slice(0, 20).map((item: any, idx: number) => {
+        const itemType = item.itemType || item.type
+        let relUrl = ""
+        let schemaType = "Product"
+        if (itemType === "loja") {
+            relUrl = getStoreUrl(item)
+            schemaType = "LocalBusiness"
+        } else if (itemType === "servico") {
+            relUrl = getServiceUrl(item)
+            schemaType = "Service"
+        } else if (itemType === "plano") {
+            relUrl = getPlanUrl(item)
+            schemaType = "Product"
+        } else {
+            relUrl = getProductUrl(item, item.partners || item.partner)
+            schemaType = "Product"
+        }
+        const itemPrice = item.promotional_price ?? item.price
+        return {
+            "@type": "ListItem",
+            position: idx + 1,
+            url: relUrl ? `https://dudit.com.br${relUrl}` : canonicalPageUrl,
+            item: {
+                "@type": schemaType,
+                name: item.name || item.title || "Item",
+                ...(relUrl ? { url: `https://dudit.com.br${relUrl}` } : {}),
+                ...(schemaType !== "LocalBusiness" && typeof itemPrice === "number" && itemPrice > 0
+                    ? {
+                        offers: {
+                            "@type": "Offer",
+                            priceCurrency: "BRL",
+                            price: itemPrice,
+                            availability: "https://schema.org/InStock",
+                        },
+                    }
+                    : {}),
+            },
+        }
+    })
+
+    const collectionPageLd = {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: categoria ? `${categoria} em ${locationDisplayForLd} | Dudit` : `Explorar em ${locationDisplayForLd} | Dudit`,
+        description: categoria
+            ? `Produtos, serviços, lojas e assinaturas de ${categoria} em ${locationDisplayForLd} na Dudit.`
+            : `Produtos, serviços, lojas, vitrines e assinaturas em ${locationDisplayForLd} na Dudit.`,
+        url: canonicalPageUrl,
+        inLanguage: "pt-BR",
+        ...(categoria ? { about: { "@type": "Thing", name: categoria } } : {}),
+        areaServed: isStateRoute
+            ? { "@type": "State", name: locationDisplayForLd }
+            : cidade === "brasil" || !cidade
+                ? { "@type": "Country", name: "Brasil" }
+                : { "@type": "City", name: locationDisplayForLd },
+        ...(listItemsForLd.length > 0
+            ? {
+                mainEntity: {
+                    "@type": "ItemList",
+                    numberOfItems: listItemsForLd.length,
+                    itemListElement: listItemsForLd,
+                },
+            }
+            : {}),
+    }
+
     // Fallback nacional para páginas locais vazias (sem busca por texto):
     // evita tela vazia em cidades ainda sem lojas cadastradas, exibindo
     // produtos com envio nacional para todo o Brasil.
@@ -818,6 +936,10 @@ export default async function ExplorarPage({
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(breadcrumbLd) }}
+            />
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(collectionPageLd) }}
             />
             <MarketplaceHeader userProfile={userProfile} cartCount={cartCount} />
 

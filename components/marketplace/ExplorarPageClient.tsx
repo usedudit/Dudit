@@ -1262,7 +1262,12 @@ export function ExplorarPageClient({
             .slice(0, 20)
     }, [isCategoryMode, matchesSelectedCategory, normalizedInitialResults])
 
-    const showCategoryDiscoverySections = isCategoryMode && (subcategoriesList.length > 0 || categoryPromos.length > 0 || categoryTopRated.length > 0 || categoryStores.length > 0)
+    const showCategoryDiscoverySections = isCategoryMode && (
+        subcategoriesList.length > 0 ||
+        categoryPromos.length > 4 ||
+        categoryTopRated.length > 4 ||
+        categoryStores.length >= 2
+    )
 
     const toggleCategory = (catName: string) => {
         triggerFilterLoading()
@@ -1737,7 +1742,7 @@ export function ExplorarPageClient({
 
     const renderListingItem = (item: any, priority = false) => {
         if (item.itemType === 'loja') {
-            return <VitrineCard key={`loja-${item.id}`} vitrine={item} userCoords={userCoords} hideCity={!!selectedCitySlug} locationContext={locationContext} priority={priority} className="w-full [content-visibility:auto] [contain-intrinsic-size:auto_360px]" />
+            return <VitrineCard key={`loja-${item.id}`} vitrine={item} userCoords={userCoords} hideCity={!!selectedCitySlug} hideCategory={selectedCategories.length > 0} locationContext={locationContext} priority={priority} className="w-full [content-visibility:auto] [contain-intrinsic-size:auto_360px]" />
         }
         return <ItemCard key={`${item.itemType}-${item.id}`} product={item as any} userCoords={userCoords} locationContext={locationContext} priority={priority} className="w-full [content-visibility:auto] [contain-intrinsic-size:auto_360px]" />
     }
@@ -1753,7 +1758,7 @@ export function ExplorarPageClient({
     const renderCategoryDiscoverSections = () => {
         if (!showCategoryDiscoverySections) return null
         return (
-            <div className="mb-6 lg:mb-8 space-y-6 lg:space-y-10">
+            <div className="mt-6 mb-6 lg:mb-8 space-y-6 lg:space-y-10">
                 {subcategoriesList.length > 0 && (
                     <div className="w-full">
                         <div className="flex items-center justify-between mb-4">
@@ -1772,19 +1777,17 @@ export function ExplorarPageClient({
                         </div>
                     </div>
                 )}
-                {categoryPromos.length >= 2 && (
+                {categoryPromos.length > 4 && (
                     <HorizontalCarousel
                         title="🎯 Em promoção"
-                        subtitle={`Ofertas especiais em ${categoryName}`}
                         items={categoryPromos}
                         renderItem={(item: any) => <ItemCard product={item} userCoords={userCoords} locationContext={locationContext} className="w-full" />}
                         itemWidthClass="w-[150px] md:w-[230px]"
                     />
                 )}
-                {categoryTopRated.length >= 2 && (
+                {categoryTopRated.length > 4 && (
                     <HorizontalCarousel
                         title="⭐ Melhor avaliados"
-                        subtitle={`Os favoritos em ${categoryName}`}
                         items={categoryTopRated}
                         renderItem={(item: any) => <ItemCard product={item} userCoords={userCoords} locationContext={locationContext} className="w-full" />}
                         itemWidthClass="w-[150px] md:w-[230px]"
@@ -1793,10 +1796,14 @@ export function ExplorarPageClient({
                 {categoryStores.length >= 2 && (
                     <HorizontalCarousel
                         title="🏪 Lojas que vendem"
-                        subtitle={`Vendedores de ${categoryName}`}
                         items={categoryStores}
-                        renderItem={(item: any) => <VitrineCard vitrine={item} userCoords={userCoords} hideCity={!!selectedCitySlug} locationContext={locationContext} className="w-full" />}
-                        itemWidthClass="w-[150px] md:w-[230px]"
+                        renderItem={(item: any) => <VitrineCard vitrine={item} userCoords={userCoords} hideCity={!!selectedCitySlug} hideCategory locationContext={locationContext} className="w-full" />}
+                        onSeeAll={() => {
+                            triggerFilterLoading()
+                            setCurrentType("vitrines")
+                            updateUrl(selectedCitySlug, selectedCategories, query, "vitrines")
+                        }}
+                        itemWidthClass="w-[270px] sm:w-[320px]"
                     />
                 )}
             </div>
@@ -1978,9 +1985,6 @@ export function ExplorarPageClient({
                             ))}
                         </div>
                     )}
-
-                    {/* ─── CATEGORY DISCOVERY SECTIONS ─── */}
-                    {!isEmptyListing && renderCategoryDiscoverSections()}
 
                     <div className="min-w-0 flex-1">
                         {/* Title Section - ABOVE BANNER - Hide when completely empty */}
@@ -2165,6 +2169,9 @@ export function ExplorarPageClient({
                                             />
                                         </div>
                                     )}
+
+                                    {/* ─── CATEGORY DISCOVERY SECTIONS (abaixo do título/filtros e acima de Todos os resultados) ─── */}
+                                    {renderCategoryDiscoverSections()}
 
                                     {/* Título da seção de resultados (sem filtro de tipo) */}
                                     {currentType === 'tudo' && filteredResults.length > 0 && (
@@ -2363,27 +2370,63 @@ export function ExplorarPageClient({
                     title="Filtrar por Categoria"
                     maxWidth="md"
                 >
-                    <div className="flex flex-col gap-2 py-2 max-h-[350px] overflow-y-auto pr-1">
-                        {activeCategoriesList.map((cat) => {
-                            const isSelected = selectedCategories.includes(cat.name)
-                            return (
-                                <button
-                                    key={cat.name}
-                                    onClick={() => toggleCategory(cat.name)}
-                                    className="w-full text-left px-4 py-3 flex items-center justify-between text-sm font-medium text-brand-dark dark:text-dark-heading"
-                                >
-                                    <div className="flex items-center gap-3">
-                                        {cat.icon_url ? (
-                                            <img src={cat.icon_url} alt={cat.name} className="w-6 h-6 object-contain" />
-                                        ) : (
-                                            <span className="text-lg">📦</span>
-                                        )}
-                                        <span>{cat.name}</span>
+                    <div className="flex flex-col gap-4 py-2 max-h-[400px] overflow-y-auto pr-1">
+                        {currentType === "tudo" ? (
+                            [
+                                { key: "produtos", label: "Produtos", emoji: "📦", items: productCategories },
+                                { key: "servicos", label: "Serviços", emoji: "🔧", items: dbServiceCategories },
+                                { key: "vitrines", label: "Lojas", emoji: "🏪", items: dbPartnerCategories },
+                            ]
+                                .filter((g) => g.items.length > 0)
+                                .map((group) => (
+                                    <div key={group.key} className="space-y-1">
+                                        <p className="px-4 text-xs font-bold uppercase tracking-wider text-brand-inactive-text dark:text-dark-body">
+                                            {group.label}
+                                        </p>
+                                        {group.items.map((cat) => {
+                                            const isSelected = selectedCategories.includes(cat.name)
+                                            return (
+                                                <button
+                                                    key={`${group.key}-${cat.name}`}
+                                                    onClick={() => toggleCategory(cat.name)}
+                                                    className="w-full text-left px-4 py-2.5 flex items-center justify-between text-sm font-medium text-brand-dark dark:text-dark-heading hover:bg-gray-50 dark:hover:bg-dark-border/30 rounded-lg transition-colors"
+                                                >
+                                                    <div className="flex items-center gap-3">
+                                                        {cat.icon_url ? (
+                                                            <img src={cat.icon_url} alt={cat.name} className="w-6 h-6 object-contain" />
+                                                        ) : (
+                                                            <span className="text-lg">{group.emoji}</span>
+                                                        )}
+                                                        <span>{cat.name}</span>
+                                                    </div>
+                                                    {isSelected && <Check className="w-4 h-4 text-brand-green" />}
+                                                </button>
+                                            )
+                                        })}
                                     </div>
-                                    {isSelected && <Check className="w-4 h-4 text-brand-green" />}
-                                </button>
-                            )
-                        })}
+                                ))
+                        ) : (
+                            activeCategoriesList.map((cat) => {
+                                const isSelected = selectedCategories.includes(cat.name)
+                                return (
+                                    <button
+                                        key={cat.name}
+                                        onClick={() => toggleCategory(cat.name)}
+                                        className="w-full text-left px-4 py-3 flex items-center justify-between text-sm font-medium text-brand-dark dark:text-dark-heading"
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            {cat.icon_url ? (
+                                                <img src={cat.icon_url} alt={cat.name} className="w-6 h-6 object-contain" />
+                                            ) : (
+                                                <span className="text-lg">📦</span>
+                                            )}
+                                            <span>{cat.name}</span>
+                                        </div>
+                                        {isSelected && <Check className="w-4 h-4 text-brand-green" />}
+                                    </button>
+                                )
+                            })
+                        )}
                     </div>
                 </DefaultModal>
             )}

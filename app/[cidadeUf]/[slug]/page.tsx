@@ -6,19 +6,9 @@ import { searchMarketplaceDirect } from '@/app/actions/marketplace/search'
 import ExplorarPage from '@/app/explorar/[[...slug]]/page'
 import { getStoreBySlug } from '@/app/actions/marketplace/stores'
 import { buildStoreCitySlug } from '@/app/actions/marketplace/stores-utils'
+import { resolveCityAndStateFromSlug } from '@/app/actions/marketplace/products'
+import { CATEGORY_SLUG_MAP } from '@/components/marketplace/explorar-constants'
 import { StorePage, generateStoreMetadata } from './store-page'
-
-const CATEGORY_SLUG_MAP: { [key: string]: string } = {
-  "alimentacao": "Alimentação",
-  "casa": "Casa",
-  "tecnologia": "Tecnologia",
-  "moda-e-beleza": "Moda e Beleza",
-  "saude": "Saúde",
-  "automotivo": "Automotivo",
-  "pets": "Pets",
-  "servicos": "Serviços",
-  "outros": "Outros"
-}
 
 const revalidate = 86400
 
@@ -54,28 +44,46 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return generateStoreMetadata(store, cidadeUf)
   }
 
-  const cityFormatted = cidadeUf.split('-').slice(0, -1).join(' ').replace(/\b\w/g, l => l.toUpperCase())
-  const stateFormatted = cidadeUf.split('-').pop()?.toUpperCase() || ''
-  const termFormatted = slug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+  const resolvedCity = await resolveCityAndStateFromSlug(cidadeUf)
+  const cityFormatted = resolvedCity?.city || cidadeUf.split('-').slice(0, -1).join(' ').replace(/\b\w/g, l => l.toUpperCase())
+  const stateFormatted = resolvedCity?.state || cidadeUf.split('-').pop()?.toUpperCase() || ''
+  const termFormatted = CATEGORY_SLUG_MAP[slug] || slug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
 
-  const query = `${slug.replace(/-/g, ' ')} ${cidadeUf}`
+  const query = slug.replace(/-/g, ' ')
   const results = await searchMarketplaceDirect(query, 'tudo', { geral: 1 })
-  const hasResults = results && results.length > 0
+  const hasResults = Boolean(CATEGORY_SLUG_MAP[slug]) || (results && results.length > 0)
 
   return {
-    title: `Encontre ${termFormatted} em ${cityFormatted} - ${stateFormatted}`,
-    description: `Resultados locais para ${termFormatted} na cidade de ${cityFormatted} (${stateFormatted}). Compare preços, veja avaliações e agende serviços locais sem taxas pela Dudit.`,
+    title: `${termFormatted} em ${cityFormatted} - ${stateFormatted} | Dudit`,
+    description: `Encontre ${termFormatted} em ${cityFormatted} (${stateFormatted}): produtos, serviços, lojas, vitrines e assinaturas locais na Dudit.`,
+    keywords: [
+      `${termFormatted} em ${cityFormatted}`,
+      `${termFormatted} em ${cityFormatted} ${stateFormatted}`,
+      `comprar ${termFormatted} em ${cityFormatted}`,
+      `lojas de ${termFormatted} em ${cityFormatted}`,
+      `serviços de ${termFormatted} em ${cityFormatted}`,
+      "dudit",
+    ],
     robots: {
       index: hasResults,
       follow: true,
+      googleBot: {
+        index: hasResults,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
     },
     alternates: {
-      canonical: `https://dudit.com.br/${cidadeUf.toLowerCase()}/${slug.toLowerCase()}`,
+      canonical: CATEGORY_SLUG_MAP[slug]
+        ? `https://dudit.com.br/explorar/${cidadeUf.toLowerCase()}/${slug.toLowerCase()}`
+        : `https://dudit.com.br/${cidadeUf.toLowerCase()}/${slug.toLowerCase()}`,
     },
     openGraph: {
-      title: `${termFormatted} em ${cityFormatted}`,
-      description: `Compre ou agende ${termFormatted} em ${cityFormatted} de forma rápida e segura.`,
-      url: `https://dudit.com.br/${cidadeUf}/${slug}`,
+      title: `${termFormatted} em ${cityFormatted} | Dudit`,
+      description: `Compre produtos, agende serviços e encontre lojas de ${termFormatted} em ${cityFormatted} pela Dudit.`,
+      url: `https://dudit.com.br/${cidadeUf.toLowerCase()}/${slug.toLowerCase()}`,
       type: 'website',
     }
   }

@@ -99,6 +99,16 @@ export async function StorePage({ storeData }: { storeData: any }) {
 
     const canonicalUrl = `https://dudit.com.br${getStoreUrl(storeData)}`
     const storeRating = Number(storeData.rating ?? 0)
+    const allOfferCategories = Array.from(new Set([...productCategories, ...serviceCategories]))
+    const storeKeywords = Array.from(
+        new Set([
+            partnerData.storeName,
+            ...(partnerData.city ? [`${partnerData.storeName} em ${partnerData.city}`, `loja em ${partnerData.city}`] : []),
+            ...allOfferCategories,
+            ...(partnerData.city ? allOfferCategories.slice(0, 6).map((cat) => `${cat} em ${partnerData.city}`) : []),
+            "dudit",
+        ])
+    ).filter(Boolean)
 
     const schemaJsonLd = {
         "@context": "https://schema.org",
@@ -106,7 +116,8 @@ export async function StorePage({ storeData }: { storeData: any }) {
         name: partnerData.storeName,
         url: canonicalUrl,
         image: partnerData.storeImageUrl || absoluteAsset("/images/Logo.png"),
-        description: partnerData.storeDescription || "",
+        description: partnerData.storeDescription || `Conheça ${partnerData.storeName}${partnerData.city ? ` em ${partnerData.city}` : ""} na Dudit.`,
+        ...(storeKeywords.length > 0 ? { keywords: storeKeywords.join(", ") } : {}),
         address: {
             "@type": "PostalAddress",
             streetAddress: partnerData.street || "",
@@ -115,6 +126,22 @@ export async function StorePage({ storeData }: { storeData: any }) {
             postalCode: partnerData.zipCode || "",
             addressCountry: "BR",
         },
+        ...(partnerData.city ? {
+            areaServed: {
+                "@type": "City",
+                name: partnerData.state ? `${partnerData.city}, ${partnerData.state}` : partnerData.city,
+            },
+        } : {}),
+        ...(allOfferCategories.length > 0 ? {
+            hasOfferCatalog: {
+                "@type": "OfferCatalog",
+                name: `Catálogo de ${partnerData.storeName}`,
+                itemListElement: allOfferCategories.slice(0, 12).map((catName) => ({
+                    "@type": "OfferCatalog",
+                    name: catName,
+                })),
+            },
+        } : {}),
         ...(partnerData.phone ? { telephone: partnerData.phone } : {}),
         ...(partnerData.lat && partnerData.lng ? {
             geo: {
@@ -171,16 +198,40 @@ export async function generateStoreMetadata(store: any, cidadeUf?: string): Prom
         ? `${baseUrl}${standardStoreUrl}`
         : `${baseUrl}${cidadeUf ? `/${cidadeUf}/${store.slug}` : `/${store.slug}`}`
 
+    const locationSuffix = city ? ` em ${city}${state ? `, ${state}` : ""}` : ""
+    const title = `${storeName}${locationSuffix} | Dudit`
+    const description = storeDescription
+        ? `${storeDescription}${city ? ` — ${city}${state ? `, ${state}` : ""}.` : ""} Veja produtos, serviços e avaliações na Dudit.`.slice(0, 160)
+        : `Conheça ${storeName}${locationSuffix} na Dudit. Veja produtos, serviços, avaliações e compre direto da loja.`
+
     return {
-        title: `${storeName} | Dudit`,
-        description: storeDescription || `Conheça ${storeName} na Dudit. Veja produtos, serviços e avaliações.`,
+        title,
+        description,
+        keywords: [
+            storeName,
+            ...(city ? [`${storeName} em ${city}`, `lojas em ${city}`, `vitrine ${storeName} ${city}`] : []),
+            "dudit",
+        ],
+        robots: {
+            index: true,
+            follow: true,
+            googleBot: {
+                index: true,
+                follow: true,
+                "max-image-preview": "large",
+                "max-snippet": -1,
+                "max-video-preview": -1,
+            },
+        },
         alternates: {
             canonical: canonicalUrl,
         },
         openGraph: {
-            title: `${storeName}${city ? ` - ${city}` : ""} | Dudit`,
-            description: storeDescription || `Conheça ${storeName} na Dudit.`,
+            title,
+            description,
             url: canonicalUrl,
+            siteName: "Dudit",
+            locale: "pt_BR",
             type: "website",
             ...(store.logo_url || partner?.store_image_url
                 ? { images: [{ url: store.logo_url || partner?.store_image_url }] }

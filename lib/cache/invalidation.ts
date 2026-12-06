@@ -11,7 +11,7 @@ export async function getCacheVersion(): Promise<number> {
 
 export async function incrementCacheVersion(): Promise<number> {
   localCacheVersion++
-  invalidateInMemoryVersionCache()
+  await invalidateInMemoryVersionCache()
   return localCacheVersion
 }
 
@@ -79,9 +79,10 @@ export async function invalidateStoreCache(
   options?: { silent?: boolean }
 ) {
   console.log(`[CACHE] INVALIDATING store:${storeId} (partner:${partnerId}) slug:${slug}`)
-  if (!options?.silent) {
-    await incrementCacheVersion()
-  }
+  // Search cache entries include store names, status, and marketplace visibility.
+  // Bump the shared search version even for silent mutations; silent only skips
+  // optional remote index work.
+  await incrementCacheVersion()
 
   try {
     const { revalidateTag, revalidatePath } = await import('next/cache')
@@ -130,11 +131,11 @@ export async function invalidateServiceCache(
   options?: { silent?: boolean }
 ) {
   console.log(`[CACHE] INVALIDATING service:${serviceId} (partner:${partnerId}) action:${action} silent:${!!options?.silent}`)
-  if (options?.silent) {
-    // Silent updates don't touch Redis - they rely on Next.js tag revalidation below
-  } else {
-    await incrementCacheVersion()
+  // Search cache entries are shared across app instances, so every service
+  // mutation invalidates them. Silent only skips optional Redis index sync.
+  await incrementCacheVersion()
 
+  if (!options?.silent) {
     try {
       if (action === 'delete') {
         await removeFromExploreRedis(serviceId, "servico", true)
@@ -177,9 +178,7 @@ export async function invalidateRecurringPlanCache(
   options?: { silent?: boolean }
 ) {
   console.log(`[CACHE] INVALIDATING recurring_plan:${planId} (partner:${partnerId}) action:${action} silent:${!!options?.silent}`)
-  if (!options?.silent) {
-    await incrementCacheVersion()
-  }
+  await incrementCacheVersion()
 
   try {
     const { revalidateTag, revalidatePath } = await import('next/cache')

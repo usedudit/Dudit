@@ -24,17 +24,37 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     const p = plan.partners || {}
     const storeAddress = (plan as any)?.stores?.addresses?.[0] || p?.addresses?.[0] || {}
     const city = (p as any)?.city || storeAddress?.city || "Brasil"
+    const state = (p as any)?.state || storeAddress?.state || ""
+    const locationLabel = city !== "Brasil" && state ? `${city}, ${state}` : city
 
     const planUrl = `https://dudit.com.br${getPlanUrl(plan)}`
 
-    const title = `${plan.name} | Assinatura em ${city}`
-    const description = `${plan.description || `Assine ${plan.name} em ${city}. Cancele a qualquer momento na Dudit!`}`
+    const title = `${plan.name} | Assinatura em ${locationLabel} | Dudit`
+    const description = `${plan.description || `Assine ${plan.name} em ${locationLabel}. Cancele a qualquer momento na Dudit!`}`.slice(0, 160)
 
     const imgUrl = (plan.images && plan.images[0]) || p?.store_image_url || absoluteAsset('/images/Logo.png')
 
     return {
         title,
         description,
+        keywords: [
+            plan.name,
+            `assinatura ${plan.name}`,
+            `${plan.name} em ${city}`,
+            `assinaturas em ${city}`,
+            "dudit",
+        ],
+        robots: {
+            index: true,
+            follow: true,
+            googleBot: {
+                index: true,
+                follow: true,
+                "max-image-preview": "large",
+                "max-snippet": -1,
+                "max-video-preview": -1,
+            },
+        },
         alternates: { canonical: planUrl },
         openGraph: {
             title,
@@ -112,19 +132,31 @@ export default async function PlanDetailsPage({
     const detailAd = detailAds[0] ?? null
 
     // Schema.org JSON-LD for Product/Service/Plan
+    const storeAddr = (plan as any)?.stores?.addresses?.[0] || partner?.addresses?.[0] || {}
+    const planCity = (partner as any)?.city || storeAddr?.city || "Brasil"
+    const planState = (partner as any)?.state || storeAddr?.state || ""
+    const planStoreName = (plan as any)?.stores?.name || partner?.store_name || "Dudit"
+
     const schemaJsonLd = {
         '@context': 'https://schema.org',
         '@type': 'Product',
         name: plan.name,
-        description: plan.description || `Plano de assinatura ${plan.name} disponível na Dudit.`,
+        description: plan.description || `Plano de assinatura ${plan.name} disponível em ${planCity} na Dudit.`,
         image: (plan.images && plan.images[0]) || partner?.store_image_url || absoluteAsset('/images/Logo.png'),
+        keywords: `${plan.name}, assinatura em ${planCity}, planos em ${planCity}, dudit`,
         offers: {
-            '@type': 'AggregateOffer',
+            '@type': 'Offer',
             url: `https://dudit.com.br${getPlanUrl(plan)}`,
             priceCurrency: 'BRL',
-            lowPrice: plan.price,
-            highPrice: plan.price,
-            offerCount: '1',
+            price: plan.price,
+            availability: 'https://schema.org/InStock',
+            areaServed: planCity === 'Brasil'
+                ? { '@type': 'Country', name: 'Brasil' }
+                : { '@type': 'City', name: planState ? `${planCity}, ${planState}` : planCity },
+            seller: {
+                '@type': 'Organization',
+                name: planStoreName,
+            },
         },
     }
 

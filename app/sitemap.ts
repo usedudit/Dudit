@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next'
 import { getAdminClient } from "@/lib/supabase/admin"
-import { getStoreUrl, getProductUrl, getServiceUrl } from "@/lib/utils/url-generator"
+import { getStoreUrl, getProductUrl, getServiceUrl, getPlanUrl } from "@/lib/utils/url-generator"
 import { getProductDisplayImages, PLACEHOLDER } from "@/lib/utils/product-display-images"
+import { CATEGORY_SLUG_MAP } from "@/components/marketplace/explorar-constants"
 import { helpCategories } from "@/lib/help-data"
 import { BLOG_CATEGORIES } from "@/lib/blog/categories"
 import { getPublishedBlogSlugs } from "@/lib/blog/queries"
@@ -28,16 +29,44 @@ function sanitizeSitemap(entries: MetadataRoute.Sitemap): MetadataRoute.Sitemap 
     }))
 }
 
-const CATEGORY_SLUGS = [
-    // Produtos
-    "alimentacao", "casa", "tecnologia", "moda-e-beleza", "saude",
-    "automotivo", "pets", "servicos", "outros",
-    // Serviços
-    "reformas-e-manutencao", "assistencia-tecnica", "beleza-e-estetica",
-    "fretes-e-profissionais", "outros-servicos",
-    // Lojas / vitrines
-    "varejo", "construcao-e-casa", "profissional-consultoria", "educacao",
-]
+const CATEGORY_SLUGS = Object.keys(CATEGORY_SLUG_MAP)
+
+const NORMALIZED_CATEGORY_TO_SLUG = new Map<string, string>()
+for (const [slug, label] of Object.entries(CATEGORY_SLUG_MAP)) {
+    const normLabel = label
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+    NORMALIZED_CATEGORY_TO_SLUG.set(slug, slug)
+    if (normLabel) NORMALIZED_CATEGORY_TO_SLUG.set(normLabel, slug)
+}
+
+function resolveCategorySlug(raw: unknown): string | null {
+    if (typeof raw !== "string" || !raw.trim()) return null
+    const norm = raw
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+    return NORMALIZED_CATEGORY_TO_SLUG.get(norm) || null
+}
+
+function toCitySlug(city?: string | null, state?: string | null): string | null {
+    if (!city || !state) return null
+    const normalizedCity = city
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9\s-]/g, "")
+        .trim()
+        .replace(/\s+/g, "-")
+    const stateCode = state.trim().toLowerCase()
+    if (!normalizedCity || stateCode.length !== 2) return null
+    return `${normalizedCity}-${stateCode}`
+}
 
 const ESTADOS = [
     "ac", "al", "ap", "am", "ba", "ce", "df", "es", "go", "ma",
@@ -158,11 +187,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (!supabase) return sanitizeSitemap(baseUrls)
 
     try {
-        const [storesResponse, productsResponse, servicesResponse, citiesResponse] = await Promise.all([
+        const [storesResponse, productsResponse, servicesResponse, plansResponse, citiesResponse] = await Promise.all([
             // Active stores (excluding admin showcase-suspended stores)
             supabase
                 .from("stores")
-                .select("id, short_id, name, slug, logo_url, updated_at, created_at, showcase_suspended_at, showcase_suspended_until, partners!inner(showcase_suspended_at, showcase_suspended_until), addresses(city, state)")
+                .select("id, short_id, name, slug, logo_url, updated_at, created_at, showcase_suspended_at, showcase_suspended_until, partners!inner(showcase_suspended_at, showcase_suspended_until, category:marketplace_partner_categories!category_id(name, slug, parent:marketplace_partner_categories!parent_id(name, slug))), addresses(city, state)")
                 .eq("is_active", true)
                 .is("showcase_suspended_at", null)
                 .is("partners.showcase_suspended_at", null)
@@ -181,6 +210,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
                 .order("created_at", { ascending: false })
                 .limit(2500),
 
+            // Active public recurring plans (assinaturas - menor prioridade que produtos/serviços/lojas)
+            supabase
+                .from("recurring_plans")
+                .select("id, short_id, name, images, updated_at, created_at, stores!inner(id, is_active, showcase_suspended_at, addresses!store_id!left(city, state))")
+                .eq("status", "active")
+                .eq("show_in_marketplace", true)
+                .eq("stores.is_active", true)
+                .is("stores.showcase_suspended_at", null)
+                .order("updated_at", { ascending: false, nullsFirst: false })
+                .limit(1000),
+
             // Distinct cities from active stores
             supabase
                 .from("stores")
@@ -193,6 +233,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (storesResponse.error) console.error("Sitemap stores error:", storesResponse.error)
         if (productsResponse.error) console.error("Sitemap products error:", productsResponse.error)
         if (servicesResponse.error) console.error("Sitemap services error:", servicesResponse.error)
+        if (plansResponse.error) console.error("Sitemap plans error:", plansResponse.error)
         if (citiesResponse.error) console.error("Sitemap cities error:", citiesResponse.error)
 
         // --- Products ---
@@ -250,32 +291,80 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
                 : {}),
         }))
 
+        // --- Recurring Plans (Assinaturas) ---
+        const plans = plansResponse.data || []
+        const plansSitemap: MetadataRoute.Sitemap = plans.map((plan: any) => {
+            const store = Array.isArray(plan.stores) ? plan.stores[0] : plan.stores
+            const addr = Array.isArray(store?.addresses) ? store.addresses[0] : store?.addresses
+            const imgs = (Array.isArray(plan.images) ? plan.images : []).filter(
+                (img: any): img is string => typeof img === "string" && img.startsWith("http") && img !== PLACEHOLDER
+            )
+            return {
+                url: `https://dudit.com.br${getPlanUrl(plan, {
+                    city: addr?.city,
+                    state: addr?.state,
+                    addresses: addr ? [addr] : [],
+                })}`,
+                lastModified: new Date(plan.updated_at || plan.created_at),
+                changeFrequency: "weekly",
+                priority: 0.6,
+                ...(imgs.length > 0 ? { images: imgs.slice(0, 2) } : {}),
+            }
+        })
+
         // --- City pages from DB: /explorar/{cidade-uf} ---
         const seenCities = new Set<string>()
         const citiesSitemap: MetadataRoute.Sitemap = []
+        const seenCityCategories = new Set<string>()
+        const cityCategorySitemap: MetadataRoute.Sitemap = []
+
+        const registerCityCategory = (citySlug: string | null, rawCategory: unknown) => {
+            if (!citySlug) return
+            const catSlug = resolveCategorySlug(rawCategory)
+            if (!catSlug) return
+            const key = `${citySlug}/${catSlug}`
+            if (seenCityCategories.has(key)) return
+            seenCityCategories.add(key)
+            cityCategorySitemap.push({
+                url: `https://dudit.com.br/explorar/${citySlug}/${catSlug}`,
+                lastModified: now,
+                changeFrequency: "daily",
+                priority: 0.75,
+            })
+        }
 
         const citiesData = (citiesResponse.data || []) as any[]
         for (const store of citiesData) {
             const addr = Array.isArray(store.addresses) ? store.addresses[0] : store.addresses
-            if (addr?.city && addr?.state) {
-                const normalizedCity = addr.city
-                    .toLowerCase()
-                    .normalize("NFD")
-                    .replace(/[\u0300-\u036f]/g, "")
-                    .replace(/\s+/g, "-")
-                const stateCode = addr.state.toLowerCase()
-                const citySlug = `${normalizedCity}-${stateCode}`
-
-                if (!seenCities.has(citySlug)) {
-                    seenCities.add(citySlug)
-                    citiesSitemap.push({
-                        url: `https://dudit.com.br/explorar/${citySlug}`,
-                        lastModified: now,
-                        changeFrequency: "daily",
-                        priority: 0.8,
-                    })
-                }
+            const citySlug = toCitySlug(addr?.city, addr?.state)
+            if (citySlug && !seenCities.has(citySlug)) {
+                seenCities.add(citySlug)
+                citiesSitemap.push({
+                    url: `https://dudit.com.br/explorar/${citySlug}`,
+                    lastModified: now,
+                    changeFrequency: "daily",
+                    priority: 0.8,
+                })
             }
+        }
+
+        // Derive active local city × category pages (e.g. /explorar/lucelia-sp/alimentacao)
+        for (const prod of products) {
+            const citySlug = toCitySlug(prod.store_city, prod.store_state)
+            registerCityCategory(citySlug, prod.category_name || prod.marketplace_category_name || prod.category)
+        }
+        for (const srv of services) {
+            const citySlug = toCitySlug(srv.store_city, srv.store_state)
+            registerCityCategory(citySlug, srv.category_name || srv.marketplace_category_name || srv.category || srv.service_category)
+        }
+        for (const s of stores as any[]) {
+            const addr = Array.isArray(s.addresses) ? s.addresses[0] : s.addresses
+            const citySlug = toCitySlug(addr?.city, addr?.state)
+            const partner = Array.isArray(s.partners) ? s.partners[0] : s.partners
+            const cat = Array.isArray(partner?.category) ? partner.category[0] : partner?.category
+            const parentCat = Array.isArray(cat?.parent) ? cat.parent[0] : cat?.parent
+            registerCityCategory(citySlug, cat?.slug || cat?.name)
+            registerCityCategory(citySlug, parentCat?.slug || parentCat?.name)
         }
 
         const completeSitemap: MetadataRoute.Sitemap = [
@@ -283,7 +372,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             ...productsSitemap,
             ...servicesSitemap,
             ...storesSitemap,
+            ...plansSitemap,
             ...citiesSitemap,
+            ...cityCategorySitemap,
         ]
 
         return sanitizeSitemap(completeSitemap)

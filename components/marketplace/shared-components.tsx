@@ -212,6 +212,7 @@ export const HeroBanner: React.FC<{ height?: number; href?: string }> = ({ href 
 interface VitrineCardProps {
     vitrine: any
     hideCity?: boolean
+    hideCategory?: boolean
     className?: string
     locationContext?: LocationContext | null
     userCoords?: { lat: number; lng: number } | null
@@ -220,7 +221,7 @@ interface VitrineCardProps {
     priority?: boolean
 }
 
-export const VitrineCard: React.FC<VitrineCardProps> = memo(({ vitrine, hideCity = false, className = "w-[280px] md:w-[320px]", locationContext = null, userCoords = null, preferCityLabel = false, locationOnly = false, priority = false }) => {
+export const VitrineCard: React.FC<VitrineCardProps> = memo(({ vitrine, hideCity = false, hideCategory = false, className = "w-[280px] md:w-[320px]", locationContext = null, userCoords = null, preferCityLabel = false, locationOnly = false, priority = false }) => {
     // Resolve partner object (handle array or object)
     const rawPartner = Array.isArray(vitrine.partners) ? vitrine.partners[0] : vitrine.partners
     const partner = rawPartner || {}
@@ -245,7 +246,7 @@ export const VitrineCard: React.FC<VitrineCardProps> = memo(({ vitrine, hideCity
         neighborhood: neighborhood || null,
         distance_km_formatted: partner?.distance_km_formatted || vitrine.distance_km_formatted || null,
     }
-    const category = vitrine.category || null
+    const category = hideCategory ? null : (vitrine.category || null)
     const reviewsCount = vitrine.reviewsCount ?? 0
     const showRating = (vitrine.rating ?? 0) > 0
     const isBroadScope = locationContext?.scope === "country" || locationContext?.scope === "state"
