@@ -31,6 +31,7 @@ export default async function MyOrdersPage({ searchParams }: { searchParams?: Pr
     partner_id, store_id, buyer_id, mp_payment_id, return_policy_snapshot, payment_expires_at,
     mp_date_approved, notes, order_source, exchange_parent_order_id, exchange_return_request_id, recurring_subscription_id,
     nfe_number, nfe_series, nfe_access_key, nfe_issued_at,
+    buyer_confirmed_delivery_at, driver_confirmed_delivery_at, delivery_confirmation_source,
     partners(id, is_active, deposit_balance_manual_enabled, partner_integrations(provider_slug, status, account_id, connected_at, config, metadata), addresses(city, state)),
     stores!left(id, short_id, name, slug, logo_url, banner_url, description, phone, addresses!store_id!left(id, zip_code, street, number, complement, neighborhood, city, state)),
     return_requests!order_id(id, request_type, status, reason, desired_resolution, approved_resolution, refund_amount, refund_payment_method, store_credit_amount, customer_message, seller_notes, eligibility_status, sla_status, sla_due_at, sla_expired_at, reported_to_dudit_at, dudit_report_id, policy_snapshot, exchange_order_id, exchange_substatus, exchange_shortfall_amount, exchange_surplus_amount, exchange_balance_resolution, exchange_items_snapshot, reverse_logistics_method, reverse_logistics_status, return_freight_payer, reverse_logistics_tracking_code, reverse_logistics_notes, created_at, updated_at, deleted_at, return_items!return_items_return_request_id_fkey(id, order_item_id, product_id, variant_id, product_name_snapshot, sku_snapshot, unit_price_snapshot, net_item_value_snapshot, ordered_quantity, quantity, condition, reason), return_evidence(id, file_url, file_key, file_name, file_type, thumbnail_url)),
@@ -328,20 +329,33 @@ export default async function MyOrdersPage({ searchParams }: { searchParams?: Pr
       console.error("[MY_ORDERS_PAGE] Error hydrating delivery drivers:", e)
     }
 
-    // Hydrate delivery confirmation OTPs for buyer's orders requiring OTP
+    // Hydrate delivery confirmation OTPs ONLY for active, non-terminal deliveries
+    // (skip already delivered/completed/cancelled/refunded/unpaid/pickup orders
+    // to avoid firing 5+ DB queries per historical order on /pedidos).
     try {
-      const { getCustomerDeliveryOtp } = await import("@/lib/services/delivery-otp.service")
-      const eligibleOrders = orders.filter((o: any) => o.situation !== "cancelled" && o.delivery_type !== "pickup")
-      await Promise.all(
-        eligibleOrders.map(async (ord: any) => {
-          try {
-            const otpRes = await getCustomerDeliveryOtp({ orderId: ord.id, userId: user.id, adminClient })
-            if (otpRes.success && otpRes.data?.requiresOtp) {
-              ord.delivery_otp = otpRes.data
-            }
-          } catch {}
-        })
-      )
+      const TERMINAL_SITUATIONS = new Set(["cancelled", "refunded", "completed", "pending", "payment_failed"])
+      const TERMINAL_DELIVERY_STATUSES = new Set(["delivered", "completed", "cancelled", "delivery_failed"])
+      const eligibleOrders = orders.filter((o: any) => {
+        if (o.delivery_type === "pickup") return false
+        const sit = String(o.situation || "").toLowerCase()
+        const deliv = String(o.delivery_status || "").toLowerCase()
+        if (TERMINAL_SITUATIONS.has(sit)) return false
+        if (TERMINAL_DELIVERY_STATUSES.has(deliv)) return false
+        return true
+      })
+      if (eligibleOrders.length > 0) {
+        const { getCustomerDeliveryOtp } = await import("@/lib/services/delivery-otp.service")
+        await Promise.all(
+          eligibleOrders.map(async (ord: any) => {
+            try {
+              const otpRes = await getCustomerDeliveryOtp({ orderId: ord.id, userId: user.id, adminClient })
+              if (otpRes.success && otpRes.data?.requiresOtp) {
+                ord.delivery_otp = otpRes.data
+              }
+            } catch {}
+          })
+        )
+      }
     } catch (e) {
       console.error("[MY_ORDERS_PAGE] Error hydrating delivery OTPs:", e)
     }

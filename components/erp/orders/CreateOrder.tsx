@@ -63,6 +63,7 @@ import { FadeIn } from "@/components/animations/FadeIn"
 import { formatCurrency, formatDeliveryDaysRange } from "@/lib/utils"
 import { getCarrierBrandIcon } from "@/lib/utils/carrier-brand"
 import { formatPaymentMethodLabel } from "@/lib/utils/payment-method-label"
+import { getPromotionDisplayName } from "@/lib/utils/promotion-name"
 import { calculateOrderPricing, type PricingCoupon } from "@/lib/services/pricing-engine"
 import { cleanOrderNotes } from "@/lib/orders/order-utils"
 import { DELIVERY_STATUS_OPTIONS, PICKUP_STATUS_OPTIONS, getDeliveryStatusMeta } from "@/lib/orders/status"
@@ -559,7 +560,7 @@ export default function CreateOrder({
                         : savedPromos.reduce((s: number, p: any) => s + Math.max(0, Number(p?.discount_amount || 0)), 0),
                 )
                 setOriginalPromotionNames(
-                    savedPromos.map((p: any) => String(p?.name || "").trim()).filter(Boolean),
+                    savedPromos.map((p: any) => getPromotionDisplayName(p?.name)).filter(Boolean),
                 )
                 const hasCoupon = !!order.coupon_id && !!order.coupons;
                 const couponData = order.coupons;

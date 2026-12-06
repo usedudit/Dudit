@@ -38,6 +38,7 @@ import { calculateOrderPricing } from "@/lib/services/pricing-engine"
 import { getPartnerCapabilities } from "@/lib/services/partner-capabilities"
 import { resolveAppointmentCustomerIds } from "@/lib/erp/appointment-customer-resolution"
 import { formatCurrency, formatDateToBR } from "@/lib/utils/formatters"
+import { getPromotionDisplayName } from "@/lib/utils/promotion-name"
 
 export type AppointmentStatus =
   | "Reservado"
@@ -1460,7 +1461,7 @@ export async function createAppointmentsAction(payload: AppointmentInput[]) {
               entityType: "appointment",
               entityId: row.id,
               actionType: "created",
-              changeLines: [`Brinde da campanha "${promo.name}" temporariamente indisponível (sem estoque).`],
+              changeLines: [`Brinde da campanha "${getPromotionDisplayName(promo.name)}" temporariamente indisponível (sem estoque).`],
               source: "manual",
             })
           }

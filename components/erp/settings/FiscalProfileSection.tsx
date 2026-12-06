@@ -118,7 +118,7 @@ export function FiscalProfileSection({
           <InfoCard
             color="red"
             title="Informe o CNPJ"
-            message="Preencha o CNPJ na aba Geral. Sem ele a loja não pode ser publicada e não é possível emitir nota fiscal para clientes PJ."
+            message="Preencha o CNPJ na aba Geral"
           />
         )}
 

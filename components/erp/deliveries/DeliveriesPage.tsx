@@ -737,6 +737,15 @@ export default function DeliveriesPage({
                 description: res.error || "Não foi possível atualizar o status da entrega.",
                 variant: "destructive",
             })
+        } else if ((res as any).awaitingBuyerConfirmation) {
+            setStatusOverrides(prev => ({ ...prev, [deliveryId]: "sent" }))
+            toast({
+                title: "Entrega sinalizada",
+                description: "Entrega confirmada pela loja! Aguardando confirmação de recebimento pelo cliente (auto-confirmação em 48h).",
+            })
+            setDeliveryOtpInput("")
+            setBypassDeliveryOtp(false)
+            setBypassReasonInput("")
         } else {
             toast({
                 title: "Status atualizado",

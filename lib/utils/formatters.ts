@@ -797,7 +797,17 @@ export function humanizeTimelineChangeLine(line: string): string {
     return trimmed.replace(/^equipe dudit atualizou a solicitação de devolução/i, "Solicitação de devolução atualizada")
   }
 
-  // 1. Linhas de status de entrega
+  // 1. Linhas de status de envio da transportadora
+  if (
+    (lower.includes("status de envio") || lower.includes("status da transportadora")) &&
+    (lower.includes("transportadora") || lower.includes("envio"))
+  ) {
+    const quoted = trimmed.match(/para\s+"([^"]+)"/i)?.[1]?.trim()
+    if (quoted) return `Status da transportadora: ${quoted}.`
+    return "Status de envio da transportadora atualizado."
+  }
+
+  // 2. Linhas de status de entrega
   if (lower.includes("status de entrega") || lower.includes("status da entrega")) {
     const target = (
       trimmed.includes("->") || trimmed.includes("→")
@@ -810,7 +820,7 @@ export function humanizeTimelineChangeLine(line: string): string {
     if (target.includes("retirada") || target.includes("disponível") || target.includes("disponivel") || target === "ready_for_pickup") return "Pedido pronto para retirada."
     if (target.includes("retirado") || target === "picked_up") return "Pedido retirado pelo cliente."
     if (target.includes("falha") || target.includes("não entregue") || target.includes("nao entregue") || target === "failed") return "Tentativa de entrega não realizada."
-    if (target.includes("preparando") || target.includes("preparação") || target.includes("preparacao") || target.includes("separação") || target.includes("separacao") || target === "preparing") return "Pedido em separação."
+    if (target.includes("preparando") || target.includes("preparação") || target.includes("preparacao") || target.includes("separação") || target.includes("separacao") || target === "preparing") return "Pedido em preparação."
     if (target.includes("cancelado") || target === "cancelled" || target === "canceled") return "Entrega do pedido cancelada."
     if (target.includes("não enviado") || target.includes("nao enviado") || target.includes("pendente") || target === "not_sent" || target === "pending") return "Pedido aguardando envio."
     if (target.includes("enviado") || target === "shipped" || target === "sent") return "Pedido enviado para entrega."

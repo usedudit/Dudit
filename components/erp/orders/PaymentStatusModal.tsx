@@ -10,6 +10,7 @@ import {
   Badge,
   AlertModal,
   DefaultModal,
+  FormDropdown,
   FormTextarea,
   Tooltip,
 } from "@/components/reusable";
@@ -55,7 +56,10 @@ import { DepositReceiptsSection } from "@/components/erp/payments/shared/Deposit
 import { BalancePaymentCollector } from "@/components/erp/payments/BalancePaymentCollector";
 import { formatCurrency, formatDate, formatTime } from "@/lib/utils";
 import { formatPaymentMethodToFullLabel, normalizePaymentMethodKey } from "@/components/erp/payments/shared/payment-utils";
-import { isStoreCreditMethod } from "@/lib/payments/payment-method";
+import {
+  isStoreCreditMethod,
+  stripStoreCreditFromMethodLabel,
+} from "@/lib/payments/payment-method";
 import { useModalLayer } from "@/lib/modal-stack";
 import type { PaymentBreakdownLeg } from "@/components/erp/payments/shared/payment-utils";
 import { UserProfileImage } from "@/lib/utils/UserProfileImage";
@@ -111,26 +115,79 @@ const SuccessActionCard = React.memo(
 );
 
 function normalizeBreakdown(order: any): PaymentBreakdownLeg[] {
-  const paidAmount = Number(order.paid_amount ?? order.paidAmount ?? 0);
+  const paidAmount = Math.max(0, Number(order.paid_amount ?? order.paidAmount ?? 0));
   if (
     Array.isArray(order.payment_breakdown) &&
     order.payment_breakdown.length > 0
   ) {
-    const normalized = normalizeOrderPaymentBreakdown(
-      order.payment_breakdown,
-      paidAmount,
-    );
-    if (normalized.length > 0) {
-      return normalized as PaymentBreakdownLeg[];
-    }
-    const rawLegs = order.payment_breakdown.filter(
-      (leg: any) => leg?.method && !leg?.checkoutPricing,
-    );
-    if (rawLegs.length > 0 && paidAmount <= 0.009) {
-      return rawLegs.map((leg: any) => ({
-        ...leg,
-        amountReceived: 0,
-      })) as PaymentBreakdownLeg[];
+    const validLegs = order.payment_breakdown.filter((leg: any) => Boolean(leg?.method));
+    if (validLegs.length > 0) {
+      const deduped: any[] = [];
+      const seenKeys = new Map<string, number>();
+
+      for (const leg of validLegs) {
+        const key = leg.mpPaymentId
+          ? `mp:${String(leg.mpPaymentId)}`
+          : leg.id
+            ? `id:${String(leg.id)}`
+            : null;
+        if (key && seenKeys.has(key)) {
+          const existingIdx = seenKeys.get(key)!;
+          const existing = deduped[existingIdx];
+          const existingRec = Number(existing.amountReceived ?? 0);
+          const legRec = Number(leg.amountReceived ?? 0);
+          if (legRec > existingRec + 0.009) {
+            deduped[existingIdx] = { ...existing, ...leg };
+          }
+          continue;
+        }
+        if (key) {
+          seenKeys.set(key, deduped.length);
+        }
+        deduped.push({ ...leg });
+      }
+
+      const explicitPaid = deduped.reduce((sum, leg) => {
+        if (isStoreCreditMethod(leg.method)) {
+          const applied = Math.max(
+            0,
+            Number(leg.amountReceived ?? leg.effectiveAmount ?? leg.amount ?? 0),
+          );
+          return sum + applied;
+        }
+        if (leg.amountReceived != null) {
+          return sum + Math.max(0, Number(leg.amountReceived || 0));
+        }
+        return sum;
+      }, 0);
+
+      let unallocatedPaid = Math.max(0, Number((paidAmount - explicitPaid).toFixed(2)));
+
+      return deduped.map((leg) => {
+        const legAmount = Math.max(0, Number(leg.effectiveAmount ?? leg.amount ?? 0));
+        let received: number;
+
+        if (isStoreCreditMethod(leg.method)) {
+          received =
+            leg.amountReceived != null
+              ? Math.max(0, Number(leg.amountReceived || 0))
+              : legAmount;
+        } else if (leg.amountReceived != null) {
+          received = Math.max(0, Number(leg.amountReceived || 0));
+        } else if (unallocatedPaid > 0.009) {
+          received = Number(Math.min(legAmount, unallocatedPaid).toFixed(2));
+          unallocatedPaid = Math.max(0, Number((unallocatedPaid - received).toFixed(2)));
+        } else {
+          received = 0;
+        }
+
+        return {
+          ...leg,
+          amount: Number(leg.amount ?? legAmount),
+          effectiveAmount: legAmount,
+          amountReceived: received,
+        } as PaymentBreakdownLeg;
+      });
     }
   }
   return [
@@ -318,6 +375,7 @@ export default function PaymentStatusModal({
   const isDriver = Boolean(driverMode || userRole === "delivery");
   const canChangePaymentMethod = !isDriver && ["owner", "admin", "manager"].includes(userRole);
   const [isChangingMethod, setIsChangingMethod] = useState(false);
+  const [selectedLegIndexToChange, setSelectedLegIndexToChange] = useState(0);
   const [showChangeReasonModal, setShowChangeReasonModal] = useState(false);
   const [changeMethodReason, setChangeMethodReason] = useState("");
   const [changeReasonError, setChangeReasonError] = useState("");
@@ -353,6 +411,7 @@ export default function PaymentStatusModal({
       setShowConfirmSinalModal(false);
       setConfirmingSinal(false);
       setIsChangingMethod(false);
+      setSelectedLegIndexToChange(0);
       setShowChangeReasonModal(false);
       setChangeMethodReason("");
       setChangeReasonError("");
@@ -646,18 +705,29 @@ export default function PaymentStatusModal({
 
   const isOnlineOrder = isOnlineMarketplaceOrder(targetOrder?.order_source);
   const orderPaymentMethod = targetOrder?.payment_method;
-  const isMethodPlaceholder = !orderPaymentMethod || UNDEFINED_PAYMENT_PLACEHOLDERS.includes(String(orderPaymentMethod).trim().toLowerCase());
-  const isCustomerChosenMarketplaceMethod = isOnlineOrder && !isMethodPlaceholder && !depositSummary?.usesDeposit;
+  const strippedOrderPaymentMethod = useMemo(
+    () => stripStoreCreditFromMethodLabel(orderPaymentMethod),
+    [orderPaymentMethod],
+  );
+  const isMethodPlaceholder =
+    !strippedOrderPaymentMethod ||
+    UNDEFINED_PAYMENT_PLACEHOLDERS.includes(
+      strippedOrderPaymentMethod.trim().toLowerCase(),
+    );
 
   const unpaidRealLegs = useMemo(() => {
     return breakdown.filter((leg) => {
       const norm = String(leg.method || "").trim().toLowerCase();
-      if (!norm || UNDEFINED_PAYMENT_PLACEHOLDERS.includes(norm) || norm.includes("não definido") || norm.includes("metodo nao definido")) {
+      if (
+        !norm ||
+        UNDEFINED_PAYMENT_PLACEHOLDERS.includes(norm) ||
+        norm.includes("não definido") ||
+        norm.includes("metodo nao definido")
+      ) {
         return false;
       }
       if (isStoreCreditMethod(leg.method)) {
-        const applied = Number(leg.amountReceived ?? leg.effectiveAmount ?? leg.amount ?? 0);
-        if (applied > 0.009) return false;
+        return false;
       }
       const legAmount = Number(leg.effectiveAmount ?? leg.amount ?? 0);
       const legReceived = Number(leg.amountReceived || 0);
@@ -665,12 +735,42 @@ export default function PaymentStatusModal({
     });
   }, [breakdown]);
 
+  const isCustomerChosenMarketplaceMethod =
+    isOnlineOrder &&
+    !depositSummary?.usesDeposit &&
+    (unpaidRealLegs.length > 0 || !isMethodPlaceholder);
+
   const customerChosenRemainingMethod = useMemo(() => {
     if (unpaidRealLegs.length === 1) {
       return unpaidRealLegs[0].method;
     }
-    return targetOrder?.payment_method || null;
-  }, [unpaidRealLegs, targetOrder?.payment_method]);
+    if (unpaidRealLegs.length > 1) {
+      return null;
+    }
+    return !isMethodPlaceholder ? strippedOrderPaymentMethod : null;
+  }, [unpaidRealLegs, isMethodPlaceholder, strippedOrderPaymentMethod]);
+
+  const customerChosenDisplayLabel = useMemo(() => {
+    if (unpaidRealLegs.length > 0) {
+      return unpaidRealLegs
+        .map((leg) => {
+          const baseLabel = formatPaymentMethodToFullLabel(leg.method);
+          const instCount = Number(leg.installmentNumber || 1);
+          return instCount > 1 ? `${baseLabel} (${instCount}x)` : baseLabel;
+        })
+        .join(" + ");
+    }
+    if (customerChosenRemainingMethod) {
+      return formatPaymentMethodToFullLabel(customerChosenRemainingMethod);
+    }
+    return "Não informado";
+  }, [unpaidRealLegs, customerChosenRemainingMethod]);
+
+  const targetLegToChange = useMemo(() => {
+    if (unpaidRealLegs.length === 0) return null;
+    if (unpaidRealLegs.length === 1) return unpaidRealLegs[0];
+    return unpaidRealLegs[selectedLegIndexToChange] || unpaidRealLegs[0];
+  }, [unpaidRealLegs, selectedLegIndexToChange]);
 
   const driverLockedMethod = useMemo(() => {
     if (!isDriver) return null;
@@ -681,24 +781,30 @@ export default function PaymentStatusModal({
       return null; // Multiple predefined legs: driver selects one in DepositReceiptsSection
     }
     if (!isMethodPlaceholder) {
-      return targetOrder.payment_method;
+      return strippedOrderPaymentMethod;
     }
     return null;
-  }, [isDriver, unpaidRealLegs, isMethodPlaceholder, targetOrder?.payment_method]);
+  }, [isDriver, unpaidRealLegs, isMethodPlaceholder, strippedOrderPaymentMethod]);
 
-  const driverLockedInstallments = useMemo(() => {
-    if (!isDriver) return null;
-    if (unpaidRealLegs.length === 1 && unpaidRealLegs[0].installmentNumber && unpaidRealLegs[0].installmentNumber > 1) {
+  const lockedInstallments = useMemo(() => {
+    if (
+      unpaidRealLegs.length === 1 &&
+      unpaidRealLegs[0].installmentNumber &&
+      unpaidRealLegs[0].installmentNumber > 1 &&
+      (isDriver || (isCustomerChosenMarketplaceMethod && !isChangingMethod))
+    ) {
       return unpaidRealLegs[0].installmentNumber;
     }
     return null;
-  }, [isDriver, unpaidRealLegs]);
+  }, [isDriver, isCustomerChosenMarketplaceMethod, isChangingMethod, unpaidRealLegs]);
 
   const driverHideMethodSelection = isDriver && unpaidRealLegs.length > 1;
+  const hideMethodSelection =
+    driverHideMethodSelection ||
+    (isCustomerChosenMarketplaceMethod && !isChangingMethod && unpaidRealLegs.length > 1);
   const lockedMethod = isCustomerChosenMarketplaceMethod && !isChangingMethod
     ? customerChosenRemainingMethod
     : driverLockedMethod;
-  const lockedInstallments = driverLockedInstallments;
 
   const pendingNewAmount = useMemo(
     () =>
@@ -906,8 +1012,14 @@ export default function PaymentStatusModal({
   //   been confirmed by webhook yet, show a confirmation modal before saving manually.
   const handleSaveReceipt = async () => {
     if (isChangingMethod) {
+      const originalMethodForChange =
+        targetLegToChange?.method ||
+        customerChosenRemainingMethod ||
+        strippedOrderPaymentMethod ||
+        targetOrder?.payment_method ||
+        "";
       const originalLabel = formatPaymentMethodToFullLabel(
-        customerChosenRemainingMethod || targetOrder?.payment_method || "",
+        originalMethodForChange,
       ).trim().toLowerCase();
       const chosenLabel = resolveChosenMethodLabel().trim().toLowerCase();
       if (chosenLabel && chosenLabel !== originalLabel) {
@@ -942,6 +1054,12 @@ export default function PaymentStatusModal({
         newPaymentMethod: newMethodLabel,
         newPaymentMethodId: newMethodId,
         reason: trimmedReason,
+        ...(targetLegToChange
+          ? {
+              targetMethod: targetLegToChange.method,
+              targetPaymentMethodId: targetLegToChange.paymentMethodId || null,
+            }
+          : {}),
       });
 
       if (!changeRes.success) {
@@ -1358,34 +1476,66 @@ export default function PaymentStatusModal({
                 >
                   <div className="flex flex-col gap-4">
                     {isCustomerChosenMarketplaceMethod && !isFullyPaid && (
-                      <ListItem
-                        icon={<MoneyIcon />}
-                        title="Método escolhido pelo cliente no checkout"
-                        description={formatPaymentMethodToFullLabel(customerChosenRemainingMethod || targetOrder?.payment_method || "Não informado")}
-                        className="px-4 py-3"
-                        right={
-                          canChangePaymentMethod ? (
-                            <Button
-                              variant="link"
-                              size="sm"
-                              onClick={() => {
-                                setIsChangingMethod((prev) => !prev);
+                      <div className="flex flex-col gap-3">
+                        <ListItem
+                          icon={<MoneyIcon />}
+                          title="Método escolhido pelo cliente no checkout"
+                          description={customerChosenDisplayLabel}
+                          className="px-4 py-3"
+                          right={
+                            canChangePaymentMethod ? (
+                              <Button
+                                variant="link"
+                                size="sm"
+                                onClick={() => {
+                                  setIsChangingMethod((prev) => !prev);
+                                  setSelectedLegIndexToChange(0);
+                                  setPendingLegs([]);
+                                  setCanSubmitBalance(false);
+                                }}
+                                className="shrink-0 h-9"
+                              >
+                                {isChangingMethod ? "Manter método" : "Alterar método"}
+                              </Button>
+                            ) : (
+                              <Tooltip text="Apenas Proprietário, Administrador ou Gerente podem alterar o método mediante solicitação">
+                                <span className="text-xs text-brand-inactive-text cursor-not-allowed">
+                                  Fixo pelo cliente
+                                </span>
+                              </Tooltip>
+                            )
+                          }
+                        />
+                        {isChangingMethod && unpaidRealLegs.length > 1 && (
+                          <div className="rounded-xl border border-brand-border dark:border-dark-border bg-brand-gray/40 dark:bg-dark-border/20 p-3.5 space-y-2">
+                            <label className="block text-xs font-semibold text-brand-dark dark:text-dark-heading">
+                              Qual método deseja alterar?
+                            </label>
+                            <FormDropdown
+                              value={String(selectedLegIndexToChange)}
+                              setValue={(val) => {
+                                setSelectedLegIndexToChange(Number(val) || 0);
                                 setPendingLegs([]);
                                 setCanSubmitBalance(false);
                               }}
-                              className="shrink-0 h-9"
-                            >
-                              {isChangingMethod ? "Manter método" : "Alterar método"}
-                            </Button>
-                          ) : (
-                            <Tooltip text="Apenas Proprietário, Administrador ou Gerente podem alterar o método mediante solicitação">
-                              <span className="text-xs text-brand-inactive-text cursor-not-allowed">
-                                Fixo pelo cliente
-                              </span>
-                            </Tooltip>
-                          )
-                        }
-                      />
+                              options={unpaidRealLegs.map((leg, idx) => {
+                                const baseLabel = formatPaymentMethodToFullLabel(leg.method);
+                                const instCount = Number(leg.installmentNumber || 1);
+                                const legRem = Math.max(
+                                  0,
+                                  Number(leg.effectiveAmount ?? leg.amount ?? 0) -
+                                    Number(leg.amountReceived || 0),
+                                );
+                                return {
+                                  value: String(idx),
+                                  label: `${baseLabel}${instCount > 1 ? ` (${instCount}x)` : ""} — ${formatCurrency(legRem)}`,
+                                };
+                              })}
+                              placeholder="Selecione o método a alterar"
+                            />
+                          </div>
+                        )}
+                      </div>
                     )}
                     {frozen && !collectorHeader.canGoBack && (
                       <InfoCard
@@ -1822,7 +1972,9 @@ export default function PaymentStatusModal({
                       onSelectLeg={
                         manualBalanceAllowed &&
                           !isMpPaymentPendingInline &&
-                          !isCustomerChosenMarketplaceMethod
+                          (!isCustomerChosenMarketplaceMethod ||
+                            unpaidRealLegs.length > 1 ||
+                            isChangingMethod)
                           ? handleSelectLeg
                           : undefined
                       }
@@ -1858,7 +2010,7 @@ export default function PaymentStatusModal({
                       storeName={driverStoreName}
                       storePixKey={driverStorePixKey}
                       storePixKeyType={driverStorePixKeyType}
-                      hideMethodSelection={driverHideMethodSelection}
+                      hideMethodSelection={hideMethodSelection}
                     />
                   ) : isFullyPaid ? (
                     <div className="my-auto py-10">
@@ -2172,7 +2324,7 @@ export default function PaymentStatusModal({
           <InfoCard
             color="blue"
             title="Método escolhido pelo cliente no checkout"
-            message={`O cliente escolheu "${formatPaymentMethodToFullLabel(customerChosenRemainingMethod || targetOrder?.payment_method || "Não informado")}" e você selecionou "${resolveChosenMethodLabel() || "outro método"}". Informe o motivo da alteração para registrar no histórico do pedido e concluir o recebimento.`}
+            message={`O cliente escolheu "${formatPaymentMethodToFullLabel(targetLegToChange?.method || customerChosenRemainingMethod || strippedOrderPaymentMethod || "Não informado")}" e você selecionou "${resolveChosenMethodLabel() || "outro método"}". Informe o motivo da alteração para registrar no histórico do pedido e concluir o recebimento.`}
           />
           <div>
             <label className="block text-sm font-semibold text-brand-dark dark:text-dark-heading mb-1.5">

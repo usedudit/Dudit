@@ -1,5 +1,41 @@
 import { cache } from "react"
+import { unstable_cache } from "next/cache"
 import { getSupabaseServerClient } from "@/lib/supabase/request-client"
+import { getAdminClient } from "@/lib/supabase/admin"
+import { TAGS } from "@/lib/utils/revalidation-tags"
+
+const IS_PARTNER_MEM_TTL_MS = 60_000
+const IS_PARTNER_MEM_MAX = 1000
+const isPartnerMemCache = new Map<string, { value: boolean; expiresAt: number }>()
+
+const getCachedIsUserPartnerStatic = (userId: string) => unstable_cache(
+    async (): Promise<boolean> => {
+        const admin = getAdminClient()
+        const [partnerRes, partnerUserRes] = await Promise.all([
+            admin.from("partners").select("id").eq("user_id", userId).limit(1),
+            admin.from("partner_users").select("id").eq("user_id", userId).limit(1),
+        ])
+        return !!(partnerRes.data?.length || partnerUserRes.data?.length)
+    },
+    [`user-is-partner-${userId}`],
+    {
+        tags: [TAGS.userAccess(userId)],
+        revalidate: 300, // 5 minutes (invalidated on partner/invite changes via userAccess tag)
+    }
+)
+
+async function getCachedIsUserPartner(userId: string): Promise<boolean> {
+    const now = Date.now()
+    const mem = isPartnerMemCache.get(userId)
+    if (mem && now < mem.expiresAt) return mem.value
+
+    const isPartner = await getCachedIsUserPartnerStatic(userId)()
+    if (isPartnerMemCache.size >= IS_PARTNER_MEM_MAX) {
+        isPartnerMemCache.clear()
+    }
+    isPartnerMemCache.set(userId, { value: isPartner, expiresAt: now + IS_PARTNER_MEM_TTL_MS })
+    return isPartner
+}
 
 type MarketplaceSessionData = {
     profile: {
@@ -76,15 +112,11 @@ export const getMarketplaceHomeSessionData = cache(async (userId: string) => {
 
 export const getUserSessionData = cache(async (userId: string) => {
     console.log(`[SUPABASE CALL] getUserSessionData(${userId})`)
-    const supabase = await getSupabaseServerClient()
 
-    const [core, partnerRes, partnerUserRes] = await Promise.all([
+    const [core, isPartner] = await Promise.all([
         getMarketplaceSessionCore(userId, "getUserSessionData/core"),
-        supabase.from("partners").select("id").eq("user_id", userId).limit(1),
-        supabase.from("partner_users").select("id").eq("user_id", userId).limit(1),
+        getCachedIsUserPartner(userId),
     ])
-
-    const isPartner = !!(partnerRes.data?.length || partnerUserRes.data?.length)
 
     const result = {
         ...core,

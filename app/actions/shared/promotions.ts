@@ -17,6 +17,7 @@ import {
   areCachedPartnersCampaignIneligible,
 } from "@/lib/marketplace-capabilities"
 import { traceRequestPhase } from "@/lib/observability/request-trace"
+import { getPromotionDisplayName } from "@/lib/utils/promotion-name"
 
 // ---------------------------------------------------------------------------
 // Schemas
@@ -99,7 +100,7 @@ async function checkPromotionOverlap(
       promotion_type,
       apply_scope,
       campaign_id,
-      campaigns!inner(is_active, starts_at, ends_at),
+      campaigns!inner(name, is_active, starts_at, ends_at),
       promotion_products(product_id),
       promotion_categories(category_id),
       promotion_services(service_id)
@@ -225,7 +226,7 @@ async function checkPromotionOverlap(
         data.promotionType === "gift" ? "brinde" :
         data.promotionType === "free_shipping" ? "frete grátis" : "Leve X Pague Y"
 
-      return `O item/escopo selecionado já possui uma promoção de ${typeLabel} ativa no mesmo período (Campanha: "${promo.name || "Existente"}").`
+      return `O item/escopo selecionado já possui uma promoção de ${typeLabel} ativa no mesmo período (Campanha: "${getPromotionDisplayName(promo.name, promo.campaigns?.name) || "Existente"}").`
     }
   }
 
@@ -1048,7 +1049,7 @@ export async function listActivePromotionsForMarketplaceAction(
   // Fetch campaigns that are active and current
   let campaignsQuery = supabase
     .from("campaigns")
-    .select("id, customer_scope")
+    .select("id, name, customer_scope")
     .eq("partner_id", canonicalPartnerId)
     .eq("is_active", true)
     .or(`starts_at.is.null,starts_at.lte.${now}`)
@@ -1062,6 +1063,10 @@ export async function listActivePromotionsForMarketplaceAction(
   if (campError || !campaigns || campaigns.length === 0) {
     return []
   }
+
+  const campaignNames = new Map<string, string | null>(
+    campaigns.map((c: any) => [String(c.id), c.name ? String(c.name) : null]),
+  )
 
   // Handle specific customer filtration
   const activeCampaignIds: string[] = []
@@ -1138,8 +1143,9 @@ export async function listActivePromotionsForMarketplaceAction(
     activePromos.push({
       id: promo.id,
       campaignId: promo.campaign_id,
+      campaignName: campaignNames.get(promo.campaign_id) ?? null,
       partnerId: promo.partner_id,
-      name: promo.name,
+      name: getPromotionDisplayName(promo.name, campaignNames.get(promo.campaign_id)),
       promotionType: promo.promotion_type as PromotionType,
       discountType: promo.discount_type as DiscountType | null,
       discountValue: promo.discount_value ? Number(promo.discount_value) : null,
@@ -1219,7 +1225,7 @@ async function loadActivePromotionsForPartners(partnerIds: string[]): Promise<Ma
       .from("promotions")
       .select(`
         *,
-        campaigns!inner(id, customer_scope, is_active, starts_at, ends_at),
+        campaigns!inner(id, name, customer_scope, is_active, starts_at, ends_at),
         promotion_products(product_id),
         promotion_categories(category_id),
         promotion_services(service_id)
@@ -1261,8 +1267,9 @@ async function loadActivePromotionsForPartners(partnerIds: string[]): Promise<Ma
     promoMap.get(pid)!.push({
       id: promo.id,
       campaignId: promo.campaign_id,
+      campaignName: promo.campaigns?.name ?? null,
       partnerId: promo.partner_id,
-      name: promo.name,
+      name: getPromotionDisplayName(promo.name, promo.campaigns?.name),
       promotionType: promo.promotion_type as PromotionType,
       discountType: promo.discount_type as DiscountType | null,
       discountValue: promo.discount_value ? Number(promo.discount_value) : null,
@@ -1448,7 +1455,7 @@ export async function listActivePromotionsInBatch(partnerIds: string[], customer
   // 1. Fetch campaigns that are active and current for all partners
   let campaignsQuery = supabase
     .from("campaigns")
-    .select("id, partner_id, customer_scope")
+    .select("id, partner_id, name, customer_scope")
     .in("partner_id", eligiblePartnerIds)
     .eq("is_active", true)
     .or(`starts_at.is.null,starts_at.lte.${now}`)
@@ -1458,6 +1465,10 @@ export async function listActivePromotionsInBatch(partnerIds: string[], customer
   if (campError || !campaigns || campaigns.length === 0) {
     return {}
   }
+
+  const campaignNames = new Map<string, string | null>(
+    campaigns.map((c: any) => [String(c.id), c.name ? String(c.name) : null]),
+  )
 
   // Handle specific customer filtration
   const activeCampaignIds: string[] = []
@@ -1556,8 +1567,9 @@ export async function listActivePromotionsInBatch(partnerIds: string[], customer
     result[partnerId].push({
       id: promo.id,
       campaignId: promo.campaign_id,
+      campaignName: campaignNames.get(promo.campaign_id) ?? null,
       partnerId: promo.partner_id,
-      name: promo.name,
+      name: getPromotionDisplayName(promo.name, campaignNames.get(promo.campaign_id)),
       promotionType: promo.promotion_type as PromotionType,
       discountType: promo.discount_type as DiscountType | null,
       discountValue: promo.discount_value ? Number(promo.discount_value) : null,

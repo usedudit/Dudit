@@ -12,6 +12,7 @@ import {
 } from "@/lib/icons"
 
 import { DELIVERY_STATUS_OPTIONS, PICKUP_STATUS_OPTIONS, MIXED_STATUS_OPTIONS } from "@/lib/orders/status"
+import { CARRIER_SHIPMENT_STATUS_OPTIONS } from "@/lib/services/shipping/superfrete"
 import { STANDARD_PAYMENT_METHODS } from "@/lib/finance-utils"
 import DefaultModal from "./DefaultModal"
 import { isGifFile } from "@/lib/security/file-validator"
@@ -69,6 +70,7 @@ interface BulkEditActionsModalProps {
         deliveredCount: number
         cancelledCount: number
         totalCount: number
+        carrierCount?: number
         deliveryTypes?: string[]
     }
     serviceOrderSelectionGuards?: {
@@ -218,6 +220,12 @@ export const BulkEditActionsModal: React.FC<BulkEditActionsModalProps> = ({
     const serviceOrderSelectableCount = Math.max(0, (serviceOrderSelectionGuards?.totalCount || 0) - ignoredByRuleCount)
     const financialSelectableCount = Math.max(0, (financialSelectionGuards?.totalCount || 0) - financialIgnoredCount)
 
+    const carrierOrderCount = orderSelectionGuards?.carrierCount || 0
+    const totalOrderCount = orderSelectionGuards?.totalCount || 0
+    const hasCarrierOrders = carrierOrderCount > 0
+    const isAllCarrierSelected = totalOrderCount > 0 && carrierOrderCount === totalOrderCount
+    const isCarrierStatusSelected = orderStatusConfig.startsWith("carrier:")
+
     const isOrderPaymentFullyBlocked = targetType === "order"
         && (orderSelectionGuards?.totalCount || 0) > 0
         && selectableCount === 0
@@ -363,7 +371,7 @@ export const BulkEditActionsModal: React.FC<BulkEditActionsModalProps> = ({
                                     <BulkActionCard icon={MoneyIcon} label="Status de Pagamento" onClick={() => { setView('order_payment'); setOrderStatusConfig('paid') }} />
                                 </div>
                                 <div className={isOrderDeliveryFullyBlocked ? "opacity-50 pointer-events-none" : ""}>
-                                    <BulkActionCard icon={Package} label="Status de Envio" onClick={() => { setView('order_delivery'); setOrderStatusConfig('preparing') }} />
+                                    <BulkActionCard icon={Package} label="Status de Envio" onClick={() => { setView('order_delivery'); setOrderStatusConfig(isAllCarrierSelected ? 'carrier:released' : 'preparing') }} />
                                 </div>
                             </>
                         )}
@@ -582,12 +590,24 @@ export const BulkEditActionsModal: React.FC<BulkEditActionsModalProps> = ({
                     { value: 'pending', label: 'Pendente' },
                     { value: 'paid', label: 'Pago' },
                 ] : (() => {
+                    const carrierOptions = CARRIER_SHIPMENT_STATUS_OPTIONS.map((option) => ({
+                        value: `carrier:${option.value}`,
+                        label: `Transportadora: ${option.label}`,
+                    }))
+                    if (isAllCarrierSelected) return carrierOptions
+
                     const types = orderSelectionGuards?.deliveryTypes || []
                     const hasDelivery = types.some(t => t === "delivery" || !t)
                     const hasPickup = types.some(t => t === "pickup")
-                    if (hasDelivery && hasPickup) return MIXED_STATUS_OPTIONS
-                    if (hasPickup) return PICKUP_STATUS_OPTIONS
-                    return DELIVERY_STATUS_OPTIONS
+                    let baseOptions: { value: string; label: string }[]
+                    if (hasDelivery && hasPickup) baseOptions = MIXED_STATUS_OPTIONS
+                    else if (hasPickup) baseOptions = PICKUP_STATUS_OPTIONS
+                    else baseOptions = DELIVERY_STATUS_OPTIONS
+
+                    // Mixed selections: the server applies each status only to
+                    // the matching group (carrier vs. own delivery) and reports
+                    // the orders that were skipped.
+                    return hasCarrierOrders ? [...baseOptions, ...carrierOptions] : baseOptions
                 })()
                 return (
                     <div className="space-y-3 pt-2">
@@ -605,6 +625,16 @@ export const BulkEditActionsModal: React.FC<BulkEditActionsModalProps> = ({
                                 message={view === "order_payment"
                                     ? "Todos os pedidos selecionados já estão pagos. Não é possível alterar o status de pagamento."
                                     : "Todos os pedidos selecionados já estão entregues. Não é possível alterar o status de entrega."}
+                                color="orange"
+                                className="px-4"
+                            />
+                        )}
+                        {view === "order_delivery" && hasCarrierOrders && !isAllCarrierSelected && (
+                            <InfoCard
+                                title="Pedidos com transportadora"
+                                message={isCarrierStatusSelected
+                                    ? "O status escolhido é da transportadora. Os pedidos de entrega própria da seleção serão ignorados."
+                                    : "O status escolhido é de entrega própria. Os pedidos com transportadora serão ignorados; selecione um status \"Transportadora: ...\" para atualizá-los."}
                                 color="orange"
                                 className="px-4"
                             />

@@ -53,6 +53,7 @@ import {
 import { getPaymentStatusMeta } from "@/lib/orders/status";
 import { FadeIn } from "@/components/animations/FadeIn";
 import { formatPaymentMethodLabel } from "@/lib/utils/payment-method-label";
+import { getPromotionDisplayName } from "@/lib/utils/promotion-name";
 import { PaymentMethodIndicator } from "@/components/erp/transactions/PaymentMethodIndicator";
 import { hasMinimumPlan } from "@/lib/subscription/plan-tier";
 import { useStore } from "@/lib/store-context";
@@ -751,7 +752,7 @@ export default function OrderDetailView({
   })();
   const appliedPromotionNames = Array.isArray(order.promotions_applied)
     ? order.promotions_applied
-        .map((p: any) => String(p?.name || "").trim())
+        .map((p: any) => getPromotionDisplayName(p?.name))
         .filter(Boolean)
     : [];
   const paymentMethodDiscountAmount = Math.max(

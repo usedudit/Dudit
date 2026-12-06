@@ -39,6 +39,7 @@ export enum ApplyScope {
 export interface PricingPromotion {
     id: string
     campaignId: string
+    campaignName?: string | null
     partnerId: string
     name: string
     promotionType: PromotionType

@@ -8,6 +8,7 @@ import {
   getOrderDeliveryOtpStatus,
   type DeliveryOtpResult,
 } from "@/lib/services/delivery-otp.service"
+import { evaluateDeliveryConfirmationMode } from "@/lib/services/delivery-confirmation.service"
 import { getAdminClient } from "@/lib/supabase/admin"
 
 /**
@@ -47,16 +48,27 @@ export async function checkOrderDeliveryOtpRequirementAction(params: {
   isConfirmed: boolean
   confirmedAt?: string | null
   isLocked?: boolean
+  requiresMutualConfirmation?: boolean
+  buyerConfirmedAt?: string | null
+  driverConfirmedAt?: string | null
+  autoConfirmAt?: string | null
   error?: string
 }> {
   try {
-    const status = await getOrderDeliveryOtpStatus(params.orderId)
+    const [status, mutualEval] = await Promise.all([
+      getOrderDeliveryOtpStatus(params.orderId),
+      evaluateDeliveryConfirmationMode(params.orderId),
+    ])
     return {
       success: true,
       requiresOtp: status.requiresOtp,
       isConfirmed: status.isConfirmed,
       confirmedAt: status.confirmedAt,
       isLocked: status.isLocked,
+      requiresMutualConfirmation: mutualEval.mode === "mutual" && !mutualEval.buyerConfirmedAt && mutualEval.deliveryStatus !== "delivered",
+      buyerConfirmedAt: mutualEval.buyerConfirmedAt,
+      driverConfirmedAt: mutualEval.driverConfirmedAt,
+      autoConfirmAt: mutualEval.autoConfirmAt,
     }
   } catch (err: any) {
     return {
@@ -77,6 +89,8 @@ export async function checkDeliveryOtpRequirementAction(params: {
   success: boolean
   requiresOtp: boolean
   otpOrderCount: number
+  requiresMutualConfirmation?: boolean
+  mutualOrderCount?: number
   orderNumber?: string | null
   customerName?: string | null
   error?: string
@@ -87,7 +101,7 @@ export async function checkDeliveryOtpRequirementAction(params: {
     const [linksRes, deliveryRes, groupAssignmentRes] = await Promise.all([
       admin
         .from("delivery_orders")
-        .select("order_id, orders(id, order_number, customer_name, total_amount, situation, delivery_status, delivery_type, delivery_breakdown, partner_id, buyer_id, customer_id, order_source)")
+        .select("order_id, orders(id, order_number, customer_name, total_amount, situation, delivery_status, delivery_type, delivery_breakdown, partner_id, buyer_id, customer_id, order_source, buyer_confirmed_delivery_at, driver_confirmed_delivery_at)")
         .eq("delivery_id", params.deliveryId),
       admin
         .from("deliveries")
@@ -125,38 +139,58 @@ export async function checkDeliveryOtpRequirementAction(params: {
         const orderId = String(link?.order_id || "")
         if (!orderId) return null
         const order = Array.isArray(link.orders) ? link.orders[0] : link.orders
-        const status = await getOrderDeliveryOtpStatus(orderId, {
-          adminClient: admin,
-          orderData: order || undefined,
-          deliveryId: params.deliveryId,
-          deliveryData,
-          hasDeliveryGroupAssignment: Boolean(groupAssignment),
-          deliveryGroupAssignmentDriverId: groupAssignment?.driver_id ?? null,
-          deliverySettingsThreshold: threshold,
-        })
-        if (status.requiresOtp && !status.isConfirmed) {
-          return {
-            orderId,
-            orderNumber: order?.order_number || null,
-            customerName: order?.customer_name || null,
-          }
+        const [status, mutualEval] = await Promise.all([
+          getOrderDeliveryOtpStatus(orderId, {
+            adminClient: admin,
+            orderData: order || undefined,
+            deliveryId: params.deliveryId,
+            deliveryData,
+            hasDeliveryGroupAssignment: Boolean(groupAssignment),
+            deliveryGroupAssignmentDriverId: groupAssignment?.driver_id ?? null,
+            deliverySettingsThreshold: threshold,
+          }),
+          evaluateDeliveryConfirmationMode(orderId, {
+            adminClient: admin,
+            orderData: order || undefined,
+            deliveryId: params.deliveryId,
+            deliveryData,
+            hasDeliveryGroupAssignment: Boolean(groupAssignment),
+            deliveryGroupAssignmentDriverId: groupAssignment?.driver_id ?? null,
+            deliverySettingsThreshold: threshold,
+          }),
+        ])
+        return {
+          orderId,
+          orderNumber: order?.order_number || null,
+          customerName: order?.customer_name || null,
+          pendingOtp: Boolean(status.requiresOtp && !status.isConfirmed),
+          pendingMutual: Boolean(
+            mutualEval.mode === "mutual" &&
+            !mutualEval.buyerConfirmedAt &&
+            mutualEval.deliveryStatus !== "delivered"
+          ),
         }
-        return null
       }),
     )
 
-    const pendingOtpOrders = checks.filter(Boolean) as Array<{
+    const validChecks = checks.filter(Boolean) as Array<{
       orderId: string
       orderNumber: string | null
       customerName: string | null
+      pendingOtp: boolean
+      pendingMutual: boolean
     }>
+    const pendingOtpOrders = validChecks.filter((c) => c.pendingOtp)
+    const pendingMutualOrders = validChecks.filter((c) => c.pendingMutual)
 
     return {
       success: true,
       requiresOtp: pendingOtpOrders.length > 0,
       otpOrderCount: pendingOtpOrders.length,
-      orderNumber: pendingOtpOrders[0]?.orderNumber || null,
-      customerName: pendingOtpOrders[0]?.customerName || null,
+      requiresMutualConfirmation: pendingMutualOrders.length > 0,
+      mutualOrderCount: pendingMutualOrders.length,
+      orderNumber: pendingOtpOrders[0]?.orderNumber || pendingMutualOrders[0]?.orderNumber || null,
+      customerName: pendingOtpOrders[0]?.customerName || pendingMutualOrders[0]?.customerName || null,
     }
   } catch (err: any) {
     return {

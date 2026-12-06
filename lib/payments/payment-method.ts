@@ -81,3 +81,20 @@ export function formatPaymentMethodLabel(value?: string | null): string {
   return String(value || "").trim()
 }
 
+/**
+ * Removes store credit / vale-compra prefixes from composite payment method
+ * labels such as "Vale-compra (R$ 20,90) + Cartão de Crédito (6x)" so that
+ * only the remaining payable method(s) are surfaced in payment modals.
+ */
+export function stripStoreCreditFromMethodLabel(value?: string | null): string {
+  const raw = String(value || "").trim()
+  if (!raw) return ""
+  const parts = raw
+    .split("+")
+    .map((part) => part.trim())
+    .filter(Boolean)
+  const nonStoreCreditParts = parts.filter((part) => !isStoreCreditMethod(part))
+  return nonStoreCreditParts.join(" + ")
+}
+
+

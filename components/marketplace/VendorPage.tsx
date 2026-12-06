@@ -44,6 +44,7 @@ import {
     type ExploreFilterState,
 } from "./explorar-filters"
 import { getProductDisplayImages } from "@/lib/utils/product-display-images"
+import { getPromotionDisplayName } from "@/lib/utils/promotion-name"
 import { usePathname } from "next/navigation"
 import { toCanonicalPaymentType } from "@/lib/payments/payment-method"
 import { listActivePromotionsForMarketplaceAction } from "@/app/actions/shared/promotions"
@@ -2937,7 +2938,7 @@ export function VendorPageClient({ partner, products, services, plans = [], revi
                                         const items = bestCampaignSection.items.slice(0, 20)
                                         return (
                                             <div key={promo.id} className="mb-10 w-full rounded-2xl p-4 bg-brand-green text-brand-dark animate-fade-in shadow-md">
-                                                <CampaignSection name={promo.name} onSeeAll={() => openCategory(`campaign-${promo.id}`)}>
+                                                <CampaignSection name={promo.campaignName?.trim() || getPromotionDisplayName(promo.name)} onSeeAll={() => openCategory(`campaign-${promo.id}`)}>
                                                     {items.map((item: any) => (
                                                         <div key={item.id} className="snap-start shrink-0">
                                                             <ItemCard

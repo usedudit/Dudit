@@ -1,4 +1,5 @@
 export { Input } from "./Input"
+export { IEInput } from "./IEInput"
 export { FormRadioGroup } from "./FormRadioGroup"
 export { FormCurrencyInput } from "./FormCurrencyInput"
 export { MoneyInput } from "./Inputs/MoneyInput"

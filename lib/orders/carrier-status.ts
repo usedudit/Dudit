@@ -55,3 +55,41 @@ export function getDeliveryStatusForCarrier(status?: string | null): string {
     if (!status) return "not_sent"
     return CARRIER_STATUS_TO_DELIVERY_STATUS[status] || "not_sent"
 }
+
+/**
+ * Shipments that represent an outbound carrier label. Reverse-logistics
+ * (`kind === "return"`) labels must never mark the order as carrier-bound.
+ */
+export function getOutboundShipments(order: any): any[] {
+    const shipments = Array.isArray(order?.order_shipments) ? order.order_shipments : []
+    return shipments.filter((shipment: any) => shipment && shipment.kind !== "return")
+}
+
+const CARRIER_TERMINAL_SHIPMENT_STATUSES = new Set(["delivered", "cancelled", "failed"])
+
+/**
+ * True whenever the order is fulfilled by a carrier (SuperFrete). Used for
+ * display/status routing, so it keeps considering cancelled labels so the
+ * order still shows the carrier history.
+ */
+export function isCarrierOrder(order: any): boolean {
+    if (order?.delivery_breakdown?.source === "superfrete") return true
+    return getOutboundShipments(order).length > 0
+}
+
+/**
+ * Whether the order still belongs to the carrier flow for the purpose of
+ * creating a local delivery. A stale cancelled/failed/delivered label must
+ * not keep an order blocked forever: only an active outbound label (or an
+ * order with a carrier breakdown but no label generated yet) counts.
+ */
+export function isCarrierBoundForLocalDelivery(order: any): boolean {
+    const shipments = getOutboundShipments(order)
+    const hasActiveShipment = shipments.some(
+        (shipment: any) =>
+            !CARRIER_TERMINAL_SHIPMENT_STATUSES.has(String(shipment?.status || "").toLowerCase()),
+    )
+    if (hasActiveShipment) return true
+    if (shipments.length === 0 && order?.delivery_breakdown?.source === "superfrete") return true
+    return false
+}

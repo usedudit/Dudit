@@ -77,10 +77,10 @@ export function useNotifications() {
       return result.count ?? 0
     },
     enabled: Boolean(user?.id),
-    staleTime: 60_000,
-    refetchOnWindowFocus: true,
+    staleTime: 2 * 60_000,
+    refetchOnWindowFocus: false,
     refetchOnReconnect: true,
-    refetchInterval: 120_000,
+    refetchInterval: 5 * 60_000,
     refetchIntervalInBackground: false,
   })
 

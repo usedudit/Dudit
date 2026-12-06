@@ -464,6 +464,23 @@ export function BuyerReturnRequestTab({
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                             {evidenceList.map((ev: any, idx: number) => {
                                 const isPdf = String(ev.type || "").includes("pdf") || String(ev.name || "").toLowerCase().endsWith(".pdf")
+                                const isVideo = String(ev.type || "").startsWith("video/") || /\.(mp4|webm|mov)$/i.test(String(ev.name || ""))
+                                if (isVideo) {
+                                    return (
+                                        <div
+                                            key={ev.id || idx}
+                                            className="relative aspect-square rounded-xl overflow-hidden border border-brand-border dark:border-dark-border bg-black flex items-center justify-center"
+                                        >
+                                            <video
+                                                src={ev.url}
+                                                controls
+                                                playsInline
+                                                preload="metadata"
+                                                className="w-full h-full object-cover"
+                                            />
+                                        </div>
+                                    )
+                                }
                                 return (
                                     <a
                                         key={ev.id || idx}

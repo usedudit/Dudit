@@ -15,6 +15,7 @@ import {
     ShoppingCart01Icon,
     Shield01Icon,
     Tag01Icon,
+    StoreManagement01Icon,
     User02Icon,
     UserMultiple02Icon,
     ColumnInsertIcon,
@@ -316,6 +317,7 @@ export const CrownIcon = CreateIcon(CrownIcon01)
 
 export const Store = CreateIcon(Store01Icon)
 export const StoreIcon = CreateIcon(Store01Icon)
+export const StoreManagementIcon = CreateIcon(StoreManagement01Icon)
 export const MarketplaceIcon = CreateIcon(Store01Icon)
 
 export const ShoppingCartIcon = CreateIcon(ShoppingCart01Icon)

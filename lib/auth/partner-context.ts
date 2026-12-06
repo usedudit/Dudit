@@ -599,30 +599,66 @@ export const getAllUserStoreAccess = cache(async (resolvedUser?: any): Promise<S
     return records
 })
 
-const checkRealTimePartnerAccess = (partnerId: string, userId: string) => unstable_cache(
-    async () => {
-        try {
-            const admin = createAdminClient()
-            const { data: stillHasAccess, error: accessError } = await admin.rpc("user_has_partner_access", {
-                p_partner_id: partnerId,
-                p_user_id: userId,
-            })
-            if (accessError) {
-                console.error("[checkRealTimePartnerAccess] RPC error:", accessError)
-                return { stillHasAccess: false, hasError: true }
-            }
-            return { stillHasAccess: stillHasAccess === true, hasError: false }
-        } catch (err) {
-            console.error("[checkRealTimePartnerAccess] unexpected error:", err)
-            return { stillHasAccess: false, hasError: true }
+const REALTIME_ACCESS_MEM_TTL_MS = 30_000
+const REALTIME_ACCESS_MEM_MAX = 1000
+const realtimeAccessValidUntil = new Map<string, number>()
+const inFlightRealtimeAccess = new Map<string, Promise<{ stillHasAccess: boolean; hasError: boolean }>>()
+
+const checkRealTimePartnerAccess = (partnerId: string, userId: string) => {
+    const cacheKey = `${userId}:${partnerId}`
+    return async (): Promise<{ stillHasAccess: boolean; hasError: boolean }> => {
+        const now = Date.now()
+        const validUntil = realtimeAccessValidUntil.get(cacheKey)
+        if (validUntil !== undefined && now < validUntil) {
+            return { stillHasAccess: true, hasError: false }
         }
-    },
-    [`realtime-access-${userId}-${partnerId}`],
-    {
-        tags: [`realtime-access-${userId}-${partnerId}`],
-        revalidate: 30 // 30 seconds
+
+        const existing = inFlightRealtimeAccess.get(cacheKey)
+        if (existing) return existing
+
+        const run = unstable_cache(
+            async () => {
+                try {
+                    const admin = createAdminClient()
+                    const { data: stillHasAccess, error: accessError } = await admin.rpc("user_has_partner_access", {
+                        p_partner_id: partnerId,
+                        p_user_id: userId,
+                    })
+                    if (accessError) {
+                        console.error("[checkRealTimePartnerAccess] RPC error:", accessError)
+                        return { stillHasAccess: false, hasError: true }
+                    }
+                    return { stillHasAccess: stillHasAccess === true, hasError: false }
+                } catch (err) {
+                    console.error("[checkRealTimePartnerAccess] unexpected error:", err)
+                    return { stillHasAccess: false, hasError: true }
+                }
+            },
+            [`realtime-access-${userId}-${partnerId}`],
+            {
+                tags: [`realtime-access-${userId}-${partnerId}`],
+                revalidate: 30 // 30 seconds
+            }
+        )().then((res) => {
+            if (res.stillHasAccess && !res.hasError) {
+                if (realtimeAccessValidUntil.size >= REALTIME_ACCESS_MEM_MAX) {
+                    realtimeAccessValidUntil.clear()
+                }
+                realtimeAccessValidUntil.set(cacheKey, Date.now() + REALTIME_ACCESS_MEM_TTL_MS)
+            } else {
+                realtimeAccessValidUntil.delete(cacheKey)
+            }
+            return res
+        }).finally(() => {
+            if (inFlightRealtimeAccess.get(cacheKey) === run) {
+                inFlightRealtimeAccess.delete(cacheKey)
+            }
+        })
+
+        inFlightRealtimeAccess.set(cacheKey, run)
+        return run
     }
-)
+}
 
 const resolveDefaultStoreIdStatic = (partnerId: string) => unstable_cache(
     async (): Promise<string | null> => {

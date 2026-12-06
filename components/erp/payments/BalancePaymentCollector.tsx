@@ -15,6 +15,7 @@ import QRCode from "qrcode"
 import {
   buildAvailableMethodTypes,
   CardPaymentView,
+  formatPaymentMethodToFullLabel,
   getTargetViewForMethodType,
   MethodGridForPartnerMethods,
   MoneyPaymentView,
@@ -139,7 +140,10 @@ export function BalancePaymentCollector({
 
   const getCollectorTitle = useCallback(() => {
     if (isLocked) {
-      return `Receber saldo (${selectedMethod?.name || lockedMethodLabel})`
+      const displayMethod = formatPaymentMethodToFullLabel(
+        selectedMethod?.name || lockedMethodLabel || "",
+      )
+      return `Receber saldo (${displayMethod || selectedMethod?.name || lockedMethodLabel})`
     }
     if (view === "methods") return "Receber saldo"
     if (view === "method_type_select") return "Selecionar Método"
@@ -217,6 +221,7 @@ export function BalancePaymentCollector({
     if (!lockedMethodLabel || isLoading) return
     const normalizedLabel = normalizePaymentMethodLabel(lockedMethodLabel)
     const methodType = normalizeMethodType(normalizedLabel)
+    if (methodType === "store_credit") return
     const matches = activeMethods.filter((m: PartnerPaymentMethod) => {
       if (normalizeMethodType(m.type) === methodType) return true
       if (normalizePaymentMethodLabel(m.name) === normalizedLabel) return true
@@ -227,7 +232,7 @@ export function BalancePaymentCollector({
     } else {
       const fallback: PartnerPaymentMethod = {
         id: "",
-        name: lockedMethodLabel,
+        name: formatPaymentMethodToFullLabel(lockedMethodLabel) || lockedMethodLabel,
         type: methodType,
         is_active: true,
       }

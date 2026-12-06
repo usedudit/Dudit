@@ -23,6 +23,7 @@ import { pickBestPaymentMethod } from "@/lib/services/payment-method.service"
 import { validateCoupon } from "@/lib/services/coupons"
 import { calculateOrderPricing } from "@/lib/services/pricing-engine"
 import { computeOrderPreparationEstimate } from "@/lib/utils/order-preparation"
+import { getPromotionDisplayName } from "@/lib/utils/promotion-name"
 import { quoteDeliveryFeeAction } from "@/app/actions/shared/delivery"
 import {
   quoteCarrierFreightFee,
@@ -1590,7 +1591,7 @@ export async function checkoutCartAction(
     const p = promotionsData.find(promo => promo.id === id)
     return {
       id,
-      name: p?.name || "Promoção",
+      name: getPromotionDisplayName(p?.name) || "Promoção",
       type: p?.promotionType,
       discount_amount: p?.promotionType === "discount" || p?.promotionType === "buy_x_pay_y" ? pricingResult.promotionDiscountAmount : 0,
     }

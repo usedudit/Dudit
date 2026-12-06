@@ -4,6 +4,7 @@ import React from "react"
 import { ArrowLeftIcon, TagIcon, BoxIcon, SparklesIcon, CheckCircleIcon, XIcon } from "@/lib/icons"
 import { Button, Badge } from "@/components/reusable"
 import { formatCurrency } from "@/lib/utils/formatters"
+import { getPromotionDisplayName } from "@/lib/utils/promotion-name"
 
 const Div = (props: any) => React.createElement("div", props)
 const H2 = (props: any) => React.createElement("h2", props)
@@ -46,7 +47,7 @@ export default function PromotionDetailPage({
                         <ArrowLeftIcon className="h-5 w-5" />
                     </Button>
                     <Div>
-                        <H2 className="text-xl font-bold text-brand-dark dark:text-dark-heading">{promotion.name}</H2>
+                        <H2 className="text-xl font-bold text-brand-dark dark:text-dark-heading">{getPromotionDisplayName(promotion.name, campaign?.name)}</H2>
                         <P className="text-xs text-brand-inactive-text">Detalhes e regras de execução da promoção</P>
                     </Div>
                 </Div>

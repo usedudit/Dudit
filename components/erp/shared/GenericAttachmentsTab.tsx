@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react"
 import { Button, Spinner, DefaultModal, IconPlaceholder, AlertModal, FormSection, ListItem } from "@/components/reusable"
-import { UploadIcon, TrashIcon, FileIcon, XIcon } from "@/lib/icons"
+import { UploadIcon, TrashIcon, FileIcon, XIcon, VideoIcon } from "@/lib/icons"
 import { useToast } from "@/hooks/use-toast"
 import { usePermissions } from "@/lib/permission-context"
 import { hasMinimumPlan, getPlanImageAttachmentLimit } from "@/lib/subscription/plan-tier"
@@ -12,7 +12,8 @@ import { formatFileSize } from "@/components/erp/orders/OrderAttachmentsTab"
 import ProductImagesSection from "@/components/erp/product/ProductImagesSection"
 import ImageCropperModal from "@/components/ImageCropperModal"
 import { dataUrlToFile } from "@/lib/utils/image-resize"
-import { R2_PREFIXES } from "@/lib/r2/config"
+import { R2_PREFIXES, MIN_VIDEO_DURATION_SECONDS, MAX_VIDEO_DURATION_SECONDS } from "@/lib/r2/config"
+import { validateVideoFile } from "@/lib/video/client"
 
 
 // Import order actions
@@ -64,6 +65,12 @@ import { getR2ImageUrl } from "@/lib/utils/get-r2-image-url"
 
 export type AttachmentEntityType = "order" | "service_order" | "stock_movement" | "transaction" | "return"
 
+export interface StagedVideoFile {
+    file: File
+    duration: number
+    previewUrl: string
+}
+
 interface GenericAttachmentsTabProps {
     entityId?: string
     partnerId: string
@@ -73,10 +80,13 @@ interface GenericAttachmentsTabProps {
     isEditing?: boolean
     readOnly?: boolean
     isNew?: boolean
+    allowVideos?: boolean
     stagedFiles?: File[]
     onStagedFilesChange?: (files: File[]) => void
     stagedImages?: (string | File)[]
     onStagedImagesChange?: (images: (string | File)[]) => void
+    stagedVideos?: StagedVideoFile[]
+    onStagedVideosChange?: (videos: StagedVideoFile[]) => void
     onMutation?: () => void
 }
 
@@ -143,6 +153,15 @@ const isImageFile = (att: any) => {
     )
 }
 
+const isVideoFile = (att: any) => {
+    const type = String(att.file_type || att.file?.type || "").toLowerCase()
+    const name = String(att.file_name || att.name || "").toLowerCase()
+    return (
+        type.startsWith("video/") ||
+        /\.(mp4|webm|mov)$/i.test(name)
+    )
+}
+
 export function GenericAttachmentsTab({
     entityId,
     partnerId,
@@ -152,23 +171,30 @@ export function GenericAttachmentsTab({
     isEditing = true,
     readOnly = false,
     isNew: isNewProp,
+    allowVideos: allowVideosProp,
     stagedFiles: externalStagedFiles,
     onStagedFilesChange,
     stagedImages: externalStagedImages,
     onStagedImagesChange,
+    stagedVideos: externalStagedVideos,
+    onStagedVideosChange,
     onMutation
 }: GenericAttachmentsTabProps) {
     const isNewMode = isNewProp ?? (!entityId || entityId.startsWith("draft-"))
+    const allowVideos = allowVideosProp ?? (entityType === "return")
     const canEdit = isEditing && !readOnly
     const { toast } = useToast()
     const { planSlug } = usePermissions()
     const { openPlanUpgrade } = usePlanUpgrade()
     const fileInputRef = useRef<HTMLInputElement>(null)
+    const videoInputRef = useRef<HTMLInputElement>(null)
     const dropZoneRef = useRef<HTMLDivElement>(null)
 
     const [attachments, setAttachments] = useState<any[]>([])
     const [imageUrlMap, setImageUrlMap] = useState<Record<string, string>>({})
+    const [videoUrlMap, setVideoUrlMap] = useState<Record<string, string>>({})
     const [loading, setLoading] = useState(false)
+    const [isValidatingVideo, setIsValidatingVideo] = useState(false)
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([])
 
@@ -180,6 +206,7 @@ export function GenericAttachmentsTab({
     // Local staged states when not controlled by parent
     const [internalStagedFiles, setInternalStagedFiles] = useState<File[]>([])
     const [internalStagedImages, setInternalStagedImages] = useState<(string | File)[]>([])
+    const [internalStagedVideos, setInternalStagedVideos] = useState<StagedVideoFile[]>([])
 
     const currentStagedFiles = externalStagedFiles !== undefined ? externalStagedFiles : internalStagedFiles
     const updateStagedFiles = (newFiles: File[]) => {
@@ -199,6 +226,15 @@ export function GenericAttachmentsTab({
         }
     }
 
+    const currentStagedVideos = externalStagedVideos !== undefined ? externalStagedVideos : internalStagedVideos
+    const updateStagedVideos = (newVideos: StagedVideoFile[]) => {
+        if (onStagedVideosChange) {
+            onStagedVideosChange(newVideos)
+        } else {
+            setInternalStagedVideos(newVideos)
+        }
+    }
+
     const [deleteModalOpen, setDeleteModalOpen] = useState(false)
     const [deletingId, setDeletingId] = useState<string | null>(null)
 
@@ -211,6 +247,7 @@ export function GenericAttachmentsTab({
         if (!entityId || isNewMode) {
             setAttachments([])
             setImageUrlMap({})
+            setVideoUrlMap({})
             return
         }
         setLoading(true)
@@ -219,8 +256,9 @@ export function GenericAttachmentsTab({
             if (res.success && res.data) {
                 setAttachments(res.data)
 
-                // Imagens ficam em buckets privados: resolve uma URL assinada para exibir.
+                // Imagens e vídeos ficam em buckets privados: resolve URL assinada para exibir.
                 const imageRows = res.data.filter(isImageFile)
+                const videoRows = res.data.filter(isVideoFile)
                 if (imageRows.length > 0) {
                     const entries = await Promise.all(
                         imageRows.map(async (att: any) => {
@@ -236,6 +274,23 @@ export function GenericAttachmentsTab({
                     setImageUrlMap(Object.fromEntries(entries.filter(([, url]) => Boolean(url))))
                 } else {
                     setImageUrlMap({})
+                }
+
+                if (videoRows.length > 0) {
+                    const videoEntries = await Promise.all(
+                        videoRows.map(async (att: any) => {
+                            if (!att?.file_key) return [att?.id, ""] as const
+                            try {
+                                const urlRes = await actions.url(entityId, att.file_key, partnerId)
+                                return [att.id, urlRes.success ? (urlRes.downloadUrl || "") : ""] as const
+                            } catch {
+                                return [att.id, ""] as const
+                            }
+                        }),
+                    )
+                    setVideoUrlMap(Object.fromEntries(videoEntries.filter(([, url]) => Boolean(url))))
+                } else {
+                    setVideoUrlMap({})
                 }
             } else {
                 toast({ description: `Erro ao carregar anexos de ${entityType}.` })
@@ -273,6 +328,22 @@ export function GenericAttachmentsTab({
 
     const confirmDeleteDoc = async () => {
         if (!deletingId || !canEdit) return
+
+        // Check if deleting a staged video
+        if (deletingId.startsWith("staged-video-")) {
+            const indexStr = deletingId.replace("staged-video-", "")
+            const index = parseInt(indexStr, 10)
+            if (!isNaN(index)) {
+                const target = currentStagedVideos[index]
+                if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl)
+                const nextVideos = currentStagedVideos.filter((_, i) => i !== index)
+                updateStagedVideos(nextVideos)
+                toast({ description: "Vídeo pendente removido." })
+            }
+            setDeleteModalOpen(false)
+            setDeletingId(null)
+            return
+        }
 
         // Check if deleting a staged file
         if (deletingId.startsWith("staged-doc-")) {
@@ -402,9 +473,52 @@ export function GenericAttachmentsTab({
         setPendingFiles([])
     }
 
-    // Image section handling via ProductImagesSection
+    // Image, Video & Document section handling
     const dbImageAttachments = (attachments || []).filter(isImageFile)
-    const dbDocAttachments = (attachments || []).filter((att) => !isImageFile(att))
+    const dbVideoAttachments = (attachments || []).filter(isVideoFile)
+    const dbDocAttachments = (attachments || []).filter((att) => !isImageFile(att) && !isVideoFile(att))
+
+    const handleVideoInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (!canEdit || !allowVideos) return
+        const files = e.target.files
+        if (!files || files.length === 0) return
+
+        const selected = Array.from(files)
+        if (videoInputRef.current) videoInputRef.current.value = ""
+
+        const maxVideos = Math.max(1, planLimit || 5)
+        const currentTotalVideos = dbVideoAttachments.length + currentStagedVideos.length
+        const remaining = Math.max(0, maxVideos - currentTotalVideos)
+        if (remaining <= 0) {
+            toast({ description: `Você atingiu o limite de ${maxVideos} vídeo(s) para o seu plano.` })
+            return
+        }
+
+        setIsValidatingVideo(true)
+        try {
+            const validated: StagedVideoFile[] = []
+            for (const file of selected.slice(0, remaining)) {
+                try {
+                    const { duration } = await validateVideoFile(file)
+                    validated.push({
+                        file,
+                        duration,
+                        previewUrl: URL.createObjectURL(file),
+                    })
+                } catch (err: any) {
+                    toast({
+                        description: err?.message || `O vídeo "${file.name}" deve ter entre ${MIN_VIDEO_DURATION_SECONDS} e ${MAX_VIDEO_DURATION_SECONDS} segundos.`,
+                    })
+                }
+            }
+            if (validated.length > 0) {
+                updateStagedVideos([...currentStagedVideos, ...validated])
+                toast({ description: `${validated.length} vídeo(s) adicionado(s). Eles serão enviados ao salvar o registro.` })
+            }
+        } finally {
+            setIsValidatingVideo(false)
+        }
+    }
 
     const allImages: (string | File)[] = [
         ...dbImageAttachments.map(att => imageUrlMap[att.id] || att.file_key),
@@ -534,6 +648,136 @@ export function GenericAttachmentsTab({
                         </FormSection>
                     )}
 
+                    {/* Seção 1.5: Vídeos (apenas quando habilitado, ex.: evidências de devolução) */}
+                    {allowVideos && (canEdit || dbVideoAttachments.length > 0 || currentStagedVideos.length > 0) && (
+                        <FormSection
+                            title="Vídeos"
+                            description={`MP4, WebM ou MOV • Mínimo ${MIN_VIDEO_DURATION_SECONDS}s, máximo ${MAX_VIDEO_DURATION_SECONDS}s (até 100MB).`}
+                        >
+                            <input
+                                ref={videoInputRef}
+                                type="file"
+                                accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+                                multiple
+                                onChange={handleVideoInputChange}
+                                disabled={!canEdit || isValidatingVideo}
+                                className="hidden"
+                            />
+                            {dbVideoAttachments.length === 0 && currentStagedVideos.length === 0 ? (
+                                canEdit && (
+                                    <div className="flex flex-col items-center justify-center text-center py-8">
+                                        <IconPlaceholder
+                                            icon={VideoIcon}
+                                            title="Nenhum vídeo adicionado"
+                                            subtitle={`Adicione vídeos em MP4, WebM ou MOV de ${MIN_VIDEO_DURATION_SECONDS} a ${MAX_VIDEO_DURATION_SECONDS} segundos.`}
+                                            itemButton={{
+                                                text: isValidatingVideo ? "Validando vídeo..." : "Adicionar Vídeo",
+                                                action: () => videoInputRef.current?.click(),
+                                                variant: "outline",
+                                            }}
+                                        />
+                                    </div>
+                                )
+                            ) : (
+                                <div className="space-y-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        {dbVideoAttachments.map((att) => (
+                                            <div
+                                                key={att.id}
+                                                className="rounded-xl overflow-hidden border border-brand-border dark:border-dark-border bg-brand-gray/20 dark:bg-dark-border/20"
+                                            >
+                                                {videoUrlMap[att.id] ? (
+                                                    <video
+                                                        src={videoUrlMap[att.id]}
+                                                        controls
+                                                        playsInline
+                                                        preload="metadata"
+                                                        className="w-full h-44 object-cover bg-black"
+                                                    />
+                                                ) : (
+                                                    <div className="w-full h-44 flex items-center justify-center bg-black/80 text-white/70 text-xs">
+                                                        Carregando vídeo...
+                                                    </div>
+                                                )}
+                                                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+                                                    <div className="min-w-0">
+                                                        <p className="text-xs font-medium text-brand-dark dark:text-dark-heading truncate">
+                                                            {att.file_name || "Vídeo"}
+                                                        </p>
+                                                        <p className="text-[11px] text-brand-inactive-text dark:text-dark-body">
+                                                            {formatFileSize(att.file_size)}
+                                                        </p>
+                                                    </div>
+                                                    {canEdit && (
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghostred"
+                                                            size="icon"
+                                                            onClick={() => requestDeleteDoc(att.id)}
+                                                            title="Remover vídeo"
+                                                        >
+                                                            <TrashIcon className="w-4 h-4" />
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
+
+                                        {currentStagedVideos.map((vid, index) => (
+                                            <div
+                                                key={`staged-video-${index}`}
+                                                className="rounded-xl overflow-hidden border border-brand-border dark:border-dark-border bg-brand-gray/20 dark:bg-dark-border/20"
+                                            >
+                                                <video
+                                                    src={vid.previewUrl}
+                                                    controls
+                                                    playsInline
+                                                    preload="metadata"
+                                                    className="w-full h-44 object-cover bg-black"
+                                                />
+                                                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+                                                    <div className="min-w-0">
+                                                        <p className="text-xs font-medium text-brand-dark dark:text-dark-heading truncate">
+                                                            {vid.file.name}
+                                                        </p>
+                                                        <p className="text-[11px] text-brand-inactive-text dark:text-dark-body">
+                                                            {Math.round(vid.duration)}s • {formatFileSize(vid.file.size)} • Pendente de envio
+                                                        </p>
+                                                    </div>
+                                                    {canEdit && (
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghostred"
+                                                            size="icon"
+                                                            onClick={() => requestDeleteDoc(`staged-video-${index}`)}
+                                                            title="Remover vídeo pendente"
+                                                        >
+                                                            <TrashIcon className="w-4 h-4" />
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    {canEdit && (
+                                        <div className="flex justify-end pt-2">
+                                            <Button
+                                                type="button"
+                                                variant="link"
+                                                disabled={isValidatingVideo}
+                                                onClick={() => videoInputRef.current?.click()}
+                                                className="text-xs gap-1.5"
+                                            >
+                                                <VideoIcon className="w-4 h-4" />
+                                                {isValidatingVideo ? "Validando..." : "Adicionar Vídeo"}
+                                            </Button>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </FormSection>
+                    )}
+
                     {/* Seção 2: Anexos (Documentos) */}
                     {(canEdit || dbDocAttachments.length > 0 || currentStagedFiles.length > 0) && (
                         <FormSection title="Anexos" description="Documentos em PDF, Word, Excel, CSV, Zip, etc.">
@@ -628,7 +872,7 @@ export function GenericAttachmentsTab({
                         </FormSection>
                     )}
 
-                    {!canEdit && dbDocAttachments.length === 0 && currentStagedFiles.length === 0 && allImages.length === 0 && (
+                    {!canEdit && dbDocAttachments.length === 0 && currentStagedFiles.length === 0 && allImages.length === 0 && dbVideoAttachments.length === 0 && currentStagedVideos.length === 0 && (
                         <div className="flex flex-col items-center justify-center text-center py-8">
                             <IconPlaceholder
                                 icon={FileIcon}

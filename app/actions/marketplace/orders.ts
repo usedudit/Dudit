@@ -405,7 +405,7 @@ export async function confirmOrderFulfillmentAction(orderId: string) {
   // 1. Fetch order details with items
   const { data: order, error: fetchError } = await supabase
     .from("orders")
-    .select("id, buyer_id, customer_id, partner_id, delivery_status, situation, order_items(id, product_id, service_id, line_type, quantity)")
+    .select("id, buyer_id, customer_id, partner_id, delivery_status, delivery_type, delivery_breakdown, order_source, total_amount, situation, buyer_confirmed_delivery_at, driver_confirmed_delivery_at, order_items(id, product_id, service_id, line_type, quantity)")
     .eq("id", orderId)
     .single()
 
@@ -430,14 +430,6 @@ export async function confirmOrderFulfillmentAction(orderId: string) {
     const validDeliveryStates = ["sent", "shipped", "out_for_delivery", "delivered"]
     if (!validDeliveryStates.includes(order.delivery_status || "")) {
       return { error: "Os produtos ainda não foram enviados para entrega." }
-    }
-
-    const { doesOrderRequireDeliveryOtp } = await import("@/lib/services/delivery-otp.service")
-    const requirement = await doesOrderRequireDeliveryOtp(orderId, { adminClient: supabase, orderData: order })
-    if (requirement.requiresOtp && order.delivery_status !== "delivered") {
-      return {
-        error: "Este pedido exige validação pelo entregador através do código de confirmação de entrega. Forneça o código de 6 dígitos diretamente ao entregador.",
-      }
     }
   }
 
@@ -467,21 +459,25 @@ export async function confirmOrderFulfillmentAction(orderId: string) {
     }
   }
 
-  // 4. Update order delivery status
-  const { error: updateError } = await supabase
-    .from("orders")
-    .update({
-      delivery_status: "delivered",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", orderId)
+  // 4. Record buyer confirmation (mutual confirmation for non-OTP deliveries & carriers)
+  const { recordBuyerDeliveryConfirmation } = await import("@/lib/services/delivery-confirmation.service")
+  const confirmResult = await recordBuyerDeliveryConfirmation({
+    orderId,
+    buyerUserId: user.id,
+    orderData: order,
+    hasProducts,
+    hasServices,
+    adminClient: supabase,
+  })
 
-  if (updateError) {
-    return { error: updateError.message }
+  if (!confirmResult.success) {
+    return { error: confirmResult.error || "Não foi possível confirmar o recebimento." }
   }
 
-  // 5. Update active appointments status to 'Concluído' without touching financials
-  if (appointments && appointments.length > 0) {
+  const isFullyDelivered = confirmResult.status === "delivered"
+
+  // 5. Update active appointments status to 'Concluído' when fully completed
+  if (isFullyDelivered && appointments && appointments.length > 0) {
     const activeAppts = appointments.filter(
       (appt: any) => appt.status !== "Concluído" && appt.status !== "Cancelado"
     )
@@ -497,26 +493,38 @@ export async function confirmOrderFulfillmentAction(orderId: string) {
     }
   }
 
-  // 6. Log audit event with order history
-  let logMessage = "Cliente confirmou a conclusão do pedido."
-  if (hasProducts && hasServices) {
-    logMessage = "Cliente confirmou o recebimento dos produtos e a execução dos serviços."
-  } else if (hasProducts) {
-    logMessage = "Cliente confirmou o recebimento dos produtos."
-  } else if (hasServices) {
-    logMessage = "Cliente confirmou a execução dos serviços."
+  // 6. Log audit event with order history (avoid duplicate log if buyer already confirmed)
+  if (!confirmResult.alreadyConfirmed) {
+    let logMessage = "Cliente confirmou a conclusão do pedido."
+    if (!isFullyDelivered) {
+      logMessage =
+        confirmResult.modality === "carrier"
+          ? "Cliente confirmou o recebimento dos produtos. Aguardando confirmação da transportadora."
+          : "Cliente confirmou o recebimento dos produtos. Aguardando confirmação do entregador/loja."
+    } else if (hasProducts && hasServices) {
+      logMessage = "Cliente confirmou o recebimento dos produtos e a execução dos serviços."
+    } else if (hasProducts) {
+      logMessage = "Cliente confirmou o recebimento dos produtos."
+    } else if (hasServices) {
+      logMessage = "Cliente confirmou a execução dos serviços."
+    }
+
+    await logAuditEvent({
+      partnerId: order.partner_id,
+      actorUserId: user.id,
+      entityType: "order",
+      entityId: orderId,
+      actionType: "received",
+      changeLines: [logMessage],
+      source: "marketplace",
+    })
   }
 
-  await logAuditEvent({
-    partnerId: order.partner_id,
-    actorUserId: user.id,
-    entityType: "order",
-    entityId: orderId,
-    actionType: "received",
-    changeLines: [logMessage],
-    source: "marketplace",
-  })
-
   revalidateOrdersCache()
-  return { success: true }
+  return {
+    success: true,
+    status: confirmResult.status,
+    modality: confirmResult.modality,
+    alreadyConfirmed: confirmResult.alreadyConfirmed,
+  }
 }

@@ -5,7 +5,7 @@ import { useState, useMemo, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Button } from "@/components/reusable"
+import { Button, IEInput } from "@/components/reusable"
 import { Input, PhoneInput, EmailInput, CpfCnpjInput, CepInput, StateComboBox, InfoCard } from "@/components/reusable"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -486,15 +486,15 @@ state: supplier?.state || "",
                     {cnpjLoading && <p className="text-xs text-blue-500">Carregando dados...</p>}
                   </div>
 
-                  <div className="grid gap-2">
-                    <Label htmlFor="inscricaoEstadual">Inscrição Estadual</Label>
-                    <Input
-                      id="inscricaoEstadual"
-                      name="inscricaoEstadual"
-                      value={formData.inscricaoEstadual}
-                      onChange={(e) => setFormData({ ...formData, inscricaoEstadual: e.target.value })}
-                    />
-                  </div>
+                  <IEInput
+                    label="Inscrição Estadual"
+                    placeholder="Número da IE"
+                    value={formData.inscricaoEstadual}
+                    onChange={(val) => setFormData({ ...formData, inscricaoEstadual: val })}
+                    isExempt={formData.ieIsento}
+                    onExemptChange={(exempt) => setFormData({ ...formData, ieIsento: exempt })}
+                    name="inscricaoEstadual"
+                  />
 
                   <div className="grid gap-2">
                     <Label htmlFor="crt">CRT (Código de Regime Tributário)*</Label>
@@ -513,22 +513,6 @@ state: supplier?.state || "",
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id="ieIsento"
-                      checked={formData.ieIsento}
-                      onChange={(e) => {
-                        setFormData({ ...formData, ieIsento: e.target.checked })
-                        if (e.target.checked) setFormData((prev) => ({ ...prev, inscricaoEstadual: "" }))
-                      }}
-                      className="rounded border-gray-300"
-                    />
-                    <Label htmlFor="ieIsento" className="text-sm font-medium cursor-pointer">
-                      Inscrição Estadual isenta (IE Isento)
-                    </Label>
                   </div>
 
                   <div className="grid gap-2">

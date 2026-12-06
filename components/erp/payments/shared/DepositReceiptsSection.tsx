@@ -185,9 +185,15 @@ export function DepositReceiptsSection({
                 }
                 description={
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-brand-green font-semibold">
-                      {formatCurrency(received)}
-                    </span>
+                    {isUnpaidLeg && baseForInstallment > 0.009 ? (
+                      <span className="text-brand-orange font-semibold">
+                        A receber: {formatCurrency(baseForInstallment)}
+                      </span>
+                    ) : (
+                      <span className="text-brand-green font-semibold">
+                        {formatCurrency(received)}
+                      </span>
+                    )}
                     {installmentSubtitle && (
                       <span className="text-xs font-normal text-brand-inactive-text dark:text-dark-body">
                         • {installmentSubtitle}

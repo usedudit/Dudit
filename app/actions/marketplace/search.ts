@@ -21,6 +21,11 @@ import { recordMarketplaceSearchTelemetry } from "@/lib/services/analytics.servi
 import { getVariantFinalPrice } from "@/lib/services/variant-pricing"
 import { traceRequestPhase } from "@/lib/observability/request-trace"
 
+const FTS_RPC_CACHE_TTL_MS = 60_000
+const FTS_RPC_CACHE_MAX = 300
+const ftsRpcCache = new Map<string, { data: any[]; expiresAt: number }>()
+const inFlightFtsRpc = new Map<string, Promise<{ data: any; error: any; usedFallback: boolean }>>()
+
 function extractFirstVariantFallback(variants: any[] | null | undefined, basePrice?: number) {
     if (!variants || variants.length === 0) return { fallback_variant_image: null, fallback_variant_price: null }
     const activeVariants = variants.filter((v: any) => v.is_active !== false)
@@ -762,6 +767,25 @@ const SEARCH_REDIS_DEPLOYMENT_NAMESPACE = process.env.RAILWAY_DEPLOYMENT_ID || "
 const SEARCH_REDIS_NAMESPACE = `${SEARCH_REDIS_DATABASE_NAMESPACE}:${SEARCH_REDIS_ENVIRONMENT_NAMESPACE}:${SEARCH_REDIS_DEPLOYMENT_NAMESPACE}`
 const SEARCH_REDIS_VERSION_KEY = `dudit:marketplace-search:v1:${SEARCH_REDIS_DATABASE_NAMESPACE}:version`
 const SEARCH_REDIS_TIMEOUT_MS = 150
+const SEARCH_REDIS_MAX_CONCURRENT_CACHE_OPS = 3
+const SEARCH_REDIS_CACHE_QUEUE_TIMEOUT_MS = 50
+const SEARCH_REDIS_MAX_CACHE_QUEUE = 6
+
+class SearchRedisBusyError extends Error {
+    constructor() {
+        super("Marketplace Redis cache queue is saturated")
+        this.name = "SearchRedisBusyError"
+    }
+}
+
+type SearchRedisWaiter = {
+    grant: () => void
+    reject: (error: Error) => void
+    timer: ReturnType<typeof setTimeout>
+}
+
+let activeSearchRedisCacheOps = 0
+const queuedSearchRedisCacheOps: SearchRedisWaiter[] = []
 
 function withSearchRedisTimeout<T>(operation: Promise<T>, label: string): Promise<T> {
     let timeout: ReturnType<typeof setTimeout> | undefined
@@ -771,6 +795,40 @@ function withSearchRedisTimeout<T>(operation: Promise<T>, label: string): Promis
     return Promise.race([operation, timeoutPromise]).finally(() => {
         if (timeout) clearTimeout(timeout)
     })
+}
+
+async function withSearchRedisCacheSlot<T>(operation: () => Promise<T>, label: string): Promise<T> {
+    if (activeSearchRedisCacheOps >= SEARCH_REDIS_MAX_CONCURRENT_CACHE_OPS) {
+        if (queuedSearchRedisCacheOps.length >= SEARCH_REDIS_MAX_CACHE_QUEUE) {
+            throw new SearchRedisBusyError()
+        }
+        await new Promise<void>((resolve, reject) => {
+            const waiter: SearchRedisWaiter = {
+                grant: resolve,
+                reject,
+                timer: setTimeout(() => {
+                    const index = queuedSearchRedisCacheOps.indexOf(waiter)
+                    if (index !== -1) queuedSearchRedisCacheOps.splice(index, 1)
+                    reject(new SearchRedisBusyError())
+                }, SEARCH_REDIS_CACHE_QUEUE_TIMEOUT_MS),
+            }
+            queuedSearchRedisCacheOps.push(waiter)
+        })
+    } else {
+        activeSearchRedisCacheOps++
+    }
+
+    try {
+        return await withSearchRedisTimeout(operation(), label)
+    } finally {
+        const next = queuedSearchRedisCacheOps.shift()
+        if (next) {
+            clearTimeout(next.timer)
+            next.grant()
+        } else {
+            activeSearchRedisCacheOps = Math.max(0, activeSearchRedisCacheOps - 1)
+        }
+    }
 }
 
 let localGlobalVersion = 0
@@ -1093,8 +1151,8 @@ async function _searchMarketplaceCore(
         if (versionInfo.distributed) {
             const sharedCacheStartedAt = performance.now()
             try {
-                const sharedHit = await withSearchRedisTimeout(
-                    redis.get<{ results: any[]; filteredIds: string[] }>(cacheKey),
+                const sharedHit = await withSearchRedisCacheSlot(
+                    () => redis.get<{ results: any[]; filteredIds: string[] }>(cacheKey),
                     "result read"
                 )
                 if (sharedHit && Array.isArray(sharedHit.results) && Array.isArray(sharedHit.filteredIds)) {
@@ -1114,8 +1172,13 @@ async function _searchMarketplaceCore(
                     await traceRequestPhase("search.distributed_cache", sharedCacheStartedAt, { status: "miss" })
                 }
             } catch (error) {
-                await traceRequestPhase("search.distributed_cache", sharedCacheStartedAt, { status: "error" })
-                console.warn("[MarketplaceSearch] Shared cache read failed; querying Postgres", error)
+                const queueSaturated = error instanceof SearchRedisBusyError
+                await traceRequestPhase("search.distributed_cache", sharedCacheStartedAt, {
+                    status: queueSaturated ? "skipped_busy" : "error",
+                })
+                if (!queueSaturated) {
+                    console.warn("[MarketplaceSearch] Shared cache read failed; querying Postgres", error)
+                }
             }
         }
     }
@@ -1149,8 +1212,13 @@ async function _searchMarketplaceCore(
                 try {
                     const entryBytes = Buffer.byteLength(JSON.stringify(cacheEntry))
                     if (entryBytes <= SEARCH_REDIS_MAX_ENTRY_BYTES) {
-                        void redis.set(cacheKey, cacheEntry, { ex: SEARCH_REDIS_ENTRY_TTL_SECONDS }).catch((error) => {
-                            console.warn("[MarketplaceSearch] Shared cache write failed", error)
+                        void withSearchRedisCacheSlot(
+                            () => redis.set(cacheKey, cacheEntry, { ex: SEARCH_REDIS_ENTRY_TTL_SECONDS }),
+                            "result write"
+                        ).catch((error) => {
+                            if (!(error instanceof SearchRedisBusyError)) {
+                                console.warn("[MarketplaceSearch] Shared cache write failed", error)
+                            }
                         })
                     }
                 } catch (error) {
@@ -1528,24 +1596,57 @@ async function searchMarketplacePostgresFTS(
                 ? { ...baseParams, p_extra_store_terms: extraStoreTerms }
                 : baseParams
         const rpcStartedAt = performance.now()
+        const ftsCacheKey = `${rpcName}:${JSON.stringify(rpcParams)}`
         let usedRpcFallback = false
-        let { data: hits, error } = await supabase.rpc(rpcName, rpcParams)
+        let hits: any = null
+        let error: any = null
 
-        // Fallback while the PostgREST schema cache catches up after the new RPC migration.
-        if (productOnlyRpc && error?.code === "PGRST202") {
-            rpcName = "search_marketplace_products_fts"
-            usedRpcFallback = true
-            const fallbackRes = await supabase.rpc(rpcName, productOnlyParams)
-            hits = fallbackRes.data
-            error = fallbackRes.error
-        }
+        const cachedFts = ftsRpcCache.get(ftsCacheKey)
+        if (cachedFts && Date.now() < cachedFts.expiresAt) {
+            hits = cachedFts.data
+        } else {
+            let pendingFts = inFlightFtsRpc.get(ftsCacheKey)
+            if (!pendingFts) {
+                pendingFts = (async () => {
+                    let localUsedFallback = false
+                    let res = await supabase.rpc(rpcName, rpcParams)
 
-        // Fallback seguro caso o app seja deployado antes da migration 20261126_search_scale_and_quality_upgrade.sql
-        if (!productOnlyRpc && error && hasExtraTerms && (error.code === "PGRST202" || /p_extra_store_terms/i.test(error.message || ""))) {
-            usedRpcFallback = true
-            const fallbackRes = await supabase.rpc("search_marketplace_fts", baseParams)
-            hits = fallbackRes.data
-            error = fallbackRes.error
+                    // Fallback while the PostgREST schema cache catches up after the new RPC migration.
+                    if (productOnlyRpc && res.error?.code === "PGRST202") {
+                        rpcName = "search_marketplace_products_fts"
+                        localUsedFallback = true
+                        res = await supabase.rpc(rpcName, productOnlyParams)
+                    }
+
+                    // Fallback seguro caso o app seja deployado antes da migration 20261126_search_scale_and_quality_upgrade.sql
+                    if (!productOnlyRpc && res.error && hasExtraTerms && (res.error.code === "PGRST202" || /p_extra_store_terms/i.test(res.error.message || ""))) {
+                        localUsedFallback = true
+                        res = await supabase.rpc("search_marketplace_fts", baseParams)
+                    }
+
+                    if (!res.error && Array.isArray(res.data)) {
+                        if (ftsRpcCache.size >= FTS_RPC_CACHE_MAX) {
+                            ftsRpcCache.clear()
+                        }
+                        ftsRpcCache.set(ftsCacheKey, {
+                            data: res.data,
+                            expiresAt: Date.now() + FTS_RPC_CACHE_TTL_MS,
+                        })
+                    }
+
+                    return { data: res.data, error: res.error, usedFallback: localUsedFallback }
+                })().finally(() => {
+                    if (inFlightFtsRpc.get(ftsCacheKey) === pendingFts) {
+                        inFlightFtsRpc.delete(ftsCacheKey)
+                    }
+                })
+                inFlightFtsRpc.set(ftsCacheKey, pendingFts)
+            }
+
+            const resolved = await pendingFts
+            hits = resolved.data
+            error = resolved.error
+            usedRpcFallback = resolved.usedFallback
         }
 
         if (error) {

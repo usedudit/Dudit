@@ -24,6 +24,7 @@ import {
     FormSection,
     FormDropdown,
     SidebarCard,
+    IEInput,
 } from "@/components/reusable"
 import { BusinessHoursSelector } from "@/components/BusinessHoursSelector"
 import { updatePartnerAction } from "@/app/actions/marketplace/partners"
@@ -965,32 +966,21 @@ export const BusinessDataSubPage = ({
                                                                 />
                                                             </div>
                                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                                                <div className="flex-1 w-full">
-                                                                    <Input
-                                                                        label="Inscrição Estadual (IE)"
-                                                                        placeholder="Ex: 110.042.490.114"
-                                                                        value={fiscalInfo.inscricaoEstadual}
-                                                                        onChange={(e) => setFiscalInfo({ ...fiscalInfo, inscricaoEstadual: e.target.value })}
-                                                                    />
-                                                                </div>
-                                                                <div className="flex-1 w-full">
-                                                                    <Input
-                                                                        label="Inscrição Municipal (IM)"
-                                                                        placeholder="Ex: 123456"
-                                                                        value={fiscalInfo.inscricaoMunicipal}
-                                                                        onChange={(e) => setFiscalInfo({ ...fiscalInfo, inscricaoMunicipal: e.target.value })}
-                                                                    />
-                                                                </div>
-                                                            </div>
-                                                            <div className="flex items-center gap-3 pt-1">
-                                                                <Checkbox
-                                                                    id="ieIsento"
-                                                                    checked={fiscalInfo.ieIsento}
-                                                                    onChange={(e) => setFiscalInfo({ ...fiscalInfo, ieIsento: e })}
+                                                                <IEInput
+                                                                    label="Inscrição Estadual (IE)"
+                                                                    placeholder="Ex: 110.042.490.114"
+                                                                    value={fiscalInfo.inscricaoEstadual}
+                                                                    onChange={(val) => setFiscalInfo({ ...fiscalInfo, inscricaoEstadual: val })}
+                                                                    isExempt={fiscalInfo.ieIsento}
+                                                                    onExemptChange={(exempt) => setFiscalInfo({ ...fiscalInfo, ieIsento: exempt })}
+                                                                    name="inscricaoEstadual"
                                                                 />
-                                                                <label htmlFor="ieIsento" className="text-sm font-medium text-brand-dark dark:text-dark-heading cursor-pointer select-none">
-                                                                    Inscrição Estadual isenta (IE Isento)
-                                                                </label>
+                                                                <Input
+                                                                    label="Inscrição Municipal (IM)"
+                                                                    placeholder="Ex: 123456"
+                                                                    value={fiscalInfo.inscricaoMunicipal}
+                                                                    onChange={(e) => setFiscalInfo({ ...fiscalInfo, inscricaoMunicipal: e.target.value })}
+                                                                />
                                                             </div>
                                                         </motion.div>
                                                     )}

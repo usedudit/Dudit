@@ -162,29 +162,46 @@ export async function applySuperFreteShipmentStatus(params: {
   // delivery status - only outbound labels (store -> buyer) do.
   // Preenche os mesmos campos do fluxo de delivery padrão da Dudit
   // (delivery_departure_at / delivery_arrived_at / delivery_completed_at).
+  // Quando a transportadora sinaliza "delivered", aplica confirmação mútua:
+  // se o cliente tem conta Dudit e ainda não confirmou, registra driver_confirmed_delivery_at
+  // e aguarda o cliente (auto-confirmação em 48h).
+  let orderActuallyDelivered = false
   if (deliveryStatus && shipment.kind !== "return") {
     const { data: orderRow } = await supabase
       .from("orders")
-      .select("delivery_status, delivery_departure_at, delivery_arrived_at, delivery_completed_at")
+      .select("id, partner_id, buyer_id, customer_id, order_source, total_amount, situation, delivery_type, delivery_breakdown, delivery_status, delivery_departure_at, delivery_arrived_at, delivery_completed_at, buyer_confirmed_delivery_at, driver_confirmed_delivery_at")
       .eq("id", shipment.order_id)
       .eq("partner_id", shipment.partner_id)
       .maybeSingle()
 
-    if (canMoveDeliveryStatus(orderRow?.delivery_status, deliveryStatus)) {
+    if (shipmentStatus === "delivered" && orderRow) {
+      if (orderRow.delivery_status === "delivered") {
+        orderActuallyDelivered = true
+      } else {
+        const { recordCounterpartyDeliveryConfirmation } = await import(
+          "@/lib/services/delivery-confirmation.service"
+        )
+        const confirmRes = await recordCounterpartyDeliveryConfirmation({
+          orderId: shipment.order_id,
+          partnerId: shipment.partner_id,
+          actorSource: "carrier",
+          deliveredAt: data.deliveredAt || nowIso,
+          orderData: orderRow,
+          adminClient: supabase,
+        })
+        if (confirmRes.success) {
+          updated = true
+          orderChanged = true
+          orderActuallyDelivered = confirmRes.status === "delivered"
+        }
+      }
+    } else if (canMoveDeliveryStatus(orderRow?.delivery_status, deliveryStatus)) {
       const orderPatch: Record<string, unknown> = {}
       if (deliveryStatus !== orderRow?.delivery_status) {
         orderPatch.delivery_status = deliveryStatus
       }
       if (shipmentStatus === "posted" && !orderRow?.delivery_departure_at) {
         orderPatch.delivery_departure_at = data.postedAt || nowIso
-      }
-      if (shipmentStatus === "delivered") {
-        if (!orderRow?.delivery_arrived_at) {
-          orderPatch.delivery_arrived_at = data.deliveredAt || nowIso
-        }
-        if (!orderRow?.delivery_completed_at) {
-          orderPatch.delivery_completed_at = data.deliveredAt || nowIso
-        }
       }
       if (Object.keys(orderPatch).length > 0) {
         await supabase
@@ -212,7 +229,7 @@ export async function applySuperFreteShipmentStatus(params: {
       }).catch(() => {})
     }
 
-    if (shipmentStatus === "delivered") {
+    if (shipmentStatus === "delivered" && orderActuallyDelivered) {
       import("@/lib/services/integrations/tiny/tiny-integration").then(({ updateTinyOrderStatus }) => {
         updateTinyOrderStatus({
           orderId: String(shipment.order_id),

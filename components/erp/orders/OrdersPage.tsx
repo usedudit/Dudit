@@ -67,7 +67,7 @@ import { BulkEditActionsModal, BulkActionPayload } from "@/components/reusable/B
 import NotesSheet from "@/components/erp/shared/NotesSheet"
 import { updateOrderNotesAction, updateOrdersStatusInBatchAction, getERPOrdersPageAction, getOrderDetailsAction, getOrderCancelRefundContextAction, type ERPOrderListCursor } from "@/app/actions/erp/orders"
 import { getDeliveryStatusMeta, getDeliveryStatusLabelForType, DELIVERY_STATUS_OPTIONS, PICKUP_STATUS_OPTIONS, MIXED_STATUS_OPTIONS, getDeliveryStatusLabel, canonicalDeliveryStatus, DELIVERY_STATUS_FILTER_OPTIONS, getFulfillmentModeLabel } from "@/lib/orders/status"
-import { getCarrierStatusLabel, getCarrierStatusVariant, getDeliveryStatusForCarrier } from "@/lib/orders/carrier-status"
+import { getCarrierStatusLabel, getCarrierStatusVariant, getDeliveryStatusForCarrier, getOutboundShipments, isCarrierOrder, isCarrierBoundForLocalDelivery } from "@/lib/orders/carrier-status"
 import { formatPaymentMethodLabel } from "@/lib/utils/payment-method-label"
 import { getCarrierBrandIcon } from "@/lib/utils/carrier-brand"
 import { CARRIER_SHIPMENT_STATUS_OPTIONS } from "@/lib/services/shipping/superfrete"
@@ -343,6 +343,7 @@ export default function OrdersPage({
     const [bypassDeliveryOtp, setBypassDeliveryOtp] = useState(false)
     const [bypassReasonInput, setBypassReasonInput] = useState("")
     const [orderRequiresOtp, setOrderRequiresOtp] = useState(false)
+    const [orderRequiresMutualConfirmation, setOrderRequiresMutualConfirmation] = useState(false)
     const [checkingOtpRequirement, setCheckingOtpRequirement] = useState(false)
     const [paymentStatusModal, setPaymentStatusModal] = useState<{ open: boolean; order: Order | null }>({ open: false, order: null })
     const [paymentStatusValue, setPaymentStatusValue] = useState("pending")
@@ -538,9 +539,7 @@ export default function OrdersPage({
                     ? o.customer_name
                     : (cust?.name || cust?.email || o.buyer_email || o.customer_name || "Consumidor final")
 
-                const shipments = Array.isArray(o.order_shipments)
-                    ? o.order_shipments.filter((s: any) => s.kind !== "return")
-                    : []
+                const shipments = getOutboundShipments(o)
                 shipments.sort((a: any, b: any) =>
                     new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime(),
                 )
@@ -549,7 +548,7 @@ export default function OrdersPage({
                 const carrierBreakdown = (o.delivery_breakdown as any)?.source === "superfrete"
                     ? (o.delivery_breakdown as any)
                     : null
-                const isCarrierDelivery = Boolean(carrierBreakdown) || shipments.length > 0
+                const isCarrierDelivery = isCarrierOrder(o)
                 const latestShipment = shipments[0] || null
                 const carrierStatus = isCarrierDelivery
                     ? (latestShipment?.status || "awaiting_label")
@@ -843,12 +842,16 @@ export default function OrdersPage({
         setBypassDeliveryOtp(false)
         setBypassReasonInput("")
         setOrderRequiresOtp(false)
+        setOrderRequiresMutualConfirmation(false)
         setCheckingOtpRequirement(true)
 
         checkOrderDeliveryOtpRequirementAction({ orderId: order.originalId })
             .then((res) => {
                 if (res.success && res.requiresOtp && !res.isConfirmed) {
                     setOrderRequiresOtp(true)
+                }
+                if (res.success && res.requiresMutualConfirmation) {
+                    setOrderRequiresMutualConfirmation(true)
                 }
             })
             .catch(() => {})
@@ -887,7 +890,13 @@ export default function OrdersPage({
             })
             if (result.success) {
                 afterMutation(targetOrder.originalId)
-                toast({ title: "Sucesso", description: "Status de entrega atualizado." })
+                const warningMsg = Array.isArray((result as any).warnings) && (result as any).warnings.length > 0
+                    ? (result as any).warnings[0]
+                    : null
+                toast({
+                    title: warningMsg ? "Entrega sinalizada" : "Sucesso",
+                    description: warningMsg || "Status de entrega atualizado.",
+                })
             } else {
                 toast({ title: "Erro", description: result.error, variant: "destructive" })
             }
@@ -1143,9 +1152,11 @@ export default function OrdersPage({
 
     const selectedOrdersForBulkActions = useMemo(() => {
         const selectedIds = selection.ids
-        if (selectedIds.size === 0) return [] as Order[]
-        return filteredOrders.filter((order) => selectedIds.has(order.originalId))
-    }, [filteredOrders, selection.ids])
+        if (selectedIds.size === 0) return [] as any[]
+        // Use the full loaded list (not the filtered view) so guards and bulk
+        // actions reflect every selected order, even after changing filters.
+        return (effectiveOrders || []).filter((order: any) => selectedIds.has(order.id))
+    }, [effectiveOrders, selection.ids])
 
     const openNotesSheet = (order: { originalId?: string; id?: string; notes?: string | null }) => {
         const orderId = order.originalId || order.id || null
@@ -1230,14 +1241,26 @@ export default function OrdersPage({
     }
 
     const handleCreateDeliveryFromSelected = useCallback(() => {
-        const selected = filteredOrders.filter((o: Order) => selection.ids.has(o.originalId))
+        // Use the full loaded list instead of `filteredOrders`: selecting orders
+        // and then changing a filter/tab used to silently drop them here.
+        const selected = (effectiveOrders || []).filter((o: any) => selection.ids.has(o.id))
         if (selected.length === 0) return
 
-        const eligible = selected.filter((o: Order) => {
-            if (o.situation === "cancelled") return false
+        const eligible = selected.filter((o: any) => {
+            if (!o?.id) return false
+            const situation = String(o.situation || "").toLowerCase()
+            if (situation === "cancelled" || situation === "refunded") return false
             if (o.delivery_type === "pickup") return false
-            if (o.isCarrierDelivery) return false
-            if (o.hasOnlyServices) return false
+            if (isCarrierBoundForLocalDelivery(o)) return false
+
+            const items = Array.isArray(o.order_items) ? o.order_items : []
+            if (items.length === 0) return false
+            const hasOnlyServices =
+                o.order_source === "admin_service_order" ||
+                o.order_source === "Ordem de Serviço" ||
+                items.every((item: any) => item?.service_id || item?.line_type === "service_booking")
+            if (hasOnlyServices) return false
+
             const dStatus = String(o.delivery_status || "").toLowerCase()
             return dStatus === "not_sent" || dStatus === "preparing" || dStatus === "pending" || !dStatus
         })
@@ -1255,13 +1278,13 @@ export default function OrdersPage({
         if (ignoredCount > 0) {
             toast({
                 title: "Pedidos filtrados",
-                description: `${eligible.length} pedido(s) selecionado(s) para entrega. ${ignoredCount} pedido(s) foram ignorados por não atenderem aos critérios (retirada, transportadora ou já despachados).`,
+                description: `${eligible.length} pedido(s) selecionado(s) para entrega. ${ignoredCount} pedido(s) foram ignorados por não atenderem aos critérios (retirada, transportadora, cancelados ou já despachados).`,
             })
         }
 
-        const orderIds = eligible.map((o: Order) => o.originalId).join(",")
+        const orderIds = eligible.map((o: any) => String(o.id)).join(",")
         router.push(`/erp/entregas?create=true&orders=${orderIds}`)
-    }, [filteredOrders, selection.ids, router, toast])
+    }, [effectiveOrders, selection.ids, router, toast])
 
     const confirmBulk = async (action: 'cancel', explicitIds?: string[]) => {
         const ids = explicitIds?.length ? explicitIds : (singleCancelId ? [singleCancelId] : Array.from(selection.ids))
@@ -1898,6 +1921,7 @@ export default function OrdersPage({
                     paidCount: selectedOrdersForBulkActions.filter((order) => order.situation === "paid").length,
                     deliveredCount: selectedOrdersForBulkActions.filter((order) => order.delivery_status === "delivered").length,
                     cancelledCount: selectedOrdersForBulkActions.filter((order) => order.situation === "cancelled").length,
+                    carrierCount: selectedOrdersForBulkActions.filter((order) => isCarrierOrder(order)).length,
                     deliveryTypes: selectedOrdersForBulkActions.map((order) => order.delivery_type || "delivery"),
                 }}
                 onApply={handleBulkEditApply}
@@ -2018,6 +2042,38 @@ export default function OrdersPage({
                                 />
                                 <label htmlFor="erp-bypass-otp-orders" className="text-xs font-medium text-brand-dark dark:text-dark-heading cursor-pointer">
                                     Bypassar código (Autorização de Administrador)
+                                </label>
+                            </div>
+                        </div>
+                    )}
+
+                    {deliveryStatusValue === "delivered" && !orderRequiresOtp && orderRequiresMutualConfirmation && (
+                        <div className="flex flex-col gap-3 p-3 bg-brand-primary/5 dark:bg-brand-primary/10 rounded-lg border border-brand-primary/20">
+                            <div className="flex items-center gap-2 text-sm font-semibold text-brand-primary">
+                                <ShieldIcon size={18} />
+                                <span>Confirmação dupla (Loja + Cliente)</span>
+                            </div>
+                            <p className="text-xs text-brand-inactive-text dark:text-dark-body">
+                                Ao salvar, a entrega será sinalizada e aguardará a confirmação de recebimento do cliente (auto-confirmação automática em 48h).
+                            </p>
+                            {bypassDeliveryOtp && (
+                                <Input
+                                    label="Motivo da conclusão forçada (Admin)"
+                                    placeholder="Ex: Cliente confirmou por WhatsApp / telefone"
+                                    value={bypassReasonInput}
+                                    onChange={(e) => setBypassReasonInput(e.target.value)}
+                                />
+                            )}
+                            <div className="flex items-center gap-2 pt-1 border-t border-brand-border/40 dark:border-dark-border/40">
+                                <input
+                                    type="checkbox"
+                                    id="erp-bypass-mutual-orders"
+                                    checked={bypassDeliveryOtp}
+                                    onChange={(e) => setBypassDeliveryOtp(e.target.checked)}
+                                    className="rounded border-gray-300 text-brand-primary focus:ring-brand-primary h-4 w-4"
+                                />
+                                <label htmlFor="erp-bypass-mutual-orders" className="text-xs font-medium text-brand-dark dark:text-dark-heading cursor-pointer">
+                                    Forçar conclusão agora sem aguardar cliente (Autorização de Administrador)
                                 </label>
                             </div>
                         </div>

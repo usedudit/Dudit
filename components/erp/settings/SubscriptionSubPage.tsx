@@ -1042,7 +1042,7 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
                 <div ref={scrollContainerRef} onScroll={handleScroll} className="flex-1 overflow-y-auto w-full relative pb-24 md:pb-8 scroll-smooth no-scrollbar">
 
                     {/* Sticky Header */}
-                    <div className="sticky top-0 z-30 w-full max-w-[1300px] mx-auto bg-white dark:bg-dark-surface transition-all duration-500 ease-in-out">
+                    <div className="sticky top-0 z-30 w-full max-w-[1300px] mx-auto bg-white dark:bg-dark-surface border-b transition-all duration-500 ease-in-out">
                         <div className="max-w-[1300px] mx-auto relative px-4 md:px-6">
 
                             {/* Back button - desktop only */}
@@ -1087,406 +1087,406 @@ export const SubscriptionSubPage = ({ partnerId, onBack }: { partnerId?: string;
                         {activeSectionTab === "referrals" ? (
                             <ReferralProgramCard />
                         ) : (
-                        <>
+                            <>
 
-                        {subData?.subscription?.status === "past_due" && (
-                            <InfoCard
-                                title="Pagamento da assinatura em atraso"
-                                message={
-                                    `${(subData.subscription.grace_days_left ?? 0) > 0
-                                        ? `Regularize em até ${subData.subscription.grace_days_left} dia${subData.subscription.grace_days_left === 1 ? "" : "s"} para não perder os recursos do plano.`
-                                        : "Regularize agora para reativar os recursos do plano."
-                                    }${subData.subscription.grace_period_ends_at
-                                        ? ` Prazo: ${formatDate(subData.subscription.grace_period_ends_at)}.`
-                                        : ""
-                                    }`
-                                }
-                                color="red"
-                                bottomElement={<Button
-                                    variant="link"
-                                    onClick={handleGenerateManualPayment}
-                                    disabled={manualPaymentModal.loading}
-                                    isLoading={manualPaymentModal.loading}
-                                >
-                                    Pagar agora
-                                </Button>}
-                                className="mb-4"
-                            />
-                        )}
-
-                        {isPendingPayment && (
-                            <InfoCard
-                                title="Assinatura aguardando pagamento"
-                                message={pendingChange
-                                    ? `Plano ${pendingChange.plan_name}${pendingChange.amount > 0 ? ` — ${formatCurrency(pendingChange.amount)}` : ""}${pendingInvoiceDate ? `, vencimento em ${formatDate(pendingInvoiceDate)}` : ""}. Seu plano atual continua ativo até a confirmação do pagamento.`
-                                    : "O pagamento da troca de plano ainda não foi confirmado."}
-                                color="orange"
-                                bottomElement={<Button
-                                    variant="link"
-                                    onClick={handlePayPending}
-                                    disabled={manualPaymentModal.loading}
-                                    isLoading={manualPaymentModal.loading}
-                                >
-                                    Pagar agora
-                                </Button>}
-                                className="mb-4"
-                            />
-                        )}
-
-                        {hasScheduledChange && (
-                            <InfoCard
-                                title="Troca de plano agendada"
-                                message={scheduledPlanIsFree
-                                    ? `Seu acesso ao plano ${getHardcodedPlan(scheduledPlan!.slug).name} (gratuito) começa em ${formatDate(subData!.subscription!.current_period_end!)}. Após essa data, não será mais cobrado.`
-                                    : `Seu plano passa para ${scheduledPlan!.name} (${formatCurrency(Number(scheduledPlan!.price))}/mês) a partir de ${formatDate(subData!.subscription!.current_period_end!)}.`}
-                                color="blue"
-                                className="mb-4"
-                            />
-                        )}
-
-                        {/* Top 2 Cards: Current Plan & Next Invoices (Equal Size & Side-by-Side) */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10 items-stretch">
-
-                            {/* Card 1: Current Plan */}
-                            <div className={`rounded-2xl p-6 bg-white dark:bg-dark-surface border flex flex-col justify-between relative transition-all duration-300 ${planTheme.border}`}>
-                                <div>
-                                    <div className="flex items-center justify-between mb-4 h-9">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-xs font-bold uppercase tracking-wider text-brand-inactive-text dark:text-dark-body">
-                                                Plano atual
-                                            </span>
-                                        </div>
-                                        <Dropdown
-                                            trigger={
-                                                <Button variant="outline" className="w-9 h-9 p-0 flex items-center justify-center">
-                                                    <ThreeDotsIcon className="w-4 h-4 text-brand-inactive-text dark:text-dark-heading" />
-                                                </Button>
-                                            }
-                                            align="right"
-                                            showChevron={false}
-                                            fullWidth={false}
+                                {subData?.subscription?.status === "past_due" && (
+                                    <InfoCard
+                                        title="Pagamento da assinatura em atraso"
+                                        message={
+                                            `${(subData.subscription.grace_days_left ?? 0) > 0
+                                                ? `Regularize em até ${subData.subscription.grace_days_left} dia${subData.subscription.grace_days_left === 1 ? "" : "s"} para não perder os recursos do plano.`
+                                                : "Regularize agora para reativar os recursos do plano."
+                                            }${subData.subscription.grace_period_ends_at
+                                                ? ` Prazo: ${formatDate(subData.subscription.grace_period_ends_at)}.`
+                                                : ""
+                                            }`
+                                        }
+                                        color="red"
+                                        bottomElement={<Button
+                                            variant="link"
+                                            onClick={handleGenerateManualPayment}
+                                            disabled={manualPaymentModal.loading}
+                                            isLoading={manualPaymentModal.loading}
                                         >
-                                            {hasActivePaidSub && !isScheduledToCancel && subData?.subscription?.status !== "past_due" && (
-                                                <DropdownItem onClick={() => {
-                                                    setCancelReason("")
-                                                    setCancelCustomReason("")
-                                                    setCancelModal(true)
-                                                }}>
-                                                    <CancelIcon size={18} /> Cancelar Plano
-                                                </DropdownItem>
-                                            )}
-                                            {hasActivePaidSub && !activeRefund && displayPlanPrice > 0 && displayPlanSlug !== "free" && (
-                                                <DropdownItem
-                                                    onClick={handleOpenRefundModal}
-                                                    disabled={loadingRefund}
-                                                >
-                                                    <ReturnIcon size={18} /> Solicitar Reembolso
-                                                </DropdownItem>
-                                            )}
-                                            {activeRefund && (
-                                                <DropdownItem onClick={handleOpenRefundPortal}>
-                                                    <EyeIcon size={18} /> {openingRefundLink ? "Gerando link..." : "Acompanhar solicitação"}
-                                                </DropdownItem>
-                                            )}
-                                            {displayPlanSlug !== "free" && (
-                                                <DropdownItem onClick={() => setPlansOpen(true)}>
-                                                    <EditIcon size={18} /> Alterar Plano
-                                                </DropdownItem>
-                                            )}
-                                        </Dropdown>
-                                    </div>
+                                            Pagar agora
+                                        </Button>}
+                                        className="mb-4"
+                                    />
+                                )}
 
-                                    <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-                                        <h2 className="text-2xl md:text-3xl font-bold text-brand-dark dark:text-dark-heading">
-                                            {subData ? `Plano ${getHardcodedPlan(displayPlanSlug).name}` : "Carregando..."}
-                                        </h2>
-                                        <div className="flex items-baseline gap-1">
-                                            <span className="text-2xl md:text-3xl font-bold text-brand-dark dark:text-dark-heading">
-                                                {subData ? (displayPlanPrice > 0 ? formatCurrency(displayPlanPrice) : "Grátis") : "..."}
-                                            </span>
-                                            {displayPlanPrice > 0 && (
-                                                <span className="text-xs text-brand-inactive-text font-normal">/mês</span>
-                                            )}
-                                        </div>
-                                    </div>
+                                {isPendingPayment && (
+                                    <InfoCard
+                                        title="Assinatura aguardando pagamento"
+                                        message={pendingChange
+                                            ? `Plano ${pendingChange.plan_name}${pendingChange.amount > 0 ? ` — ${formatCurrency(pendingChange.amount)}` : ""}${pendingInvoiceDate ? `, vencimento em ${formatDate(pendingInvoiceDate)}` : ""}. Seu plano atual continua ativo até a confirmação do pagamento.`
+                                            : "O pagamento da troca de plano ainda não foi confirmado."}
+                                        color="orange"
+                                        bottomElement={<Button
+                                            variant="link"
+                                            onClick={handlePayPending}
+                                            disabled={manualPaymentModal.loading}
+                                            isLoading={manualPaymentModal.loading}
+                                        >
+                                            Pagar agora
+                                        </Button>}
+                                        className="mb-4"
+                                    />
+                                )}
 
-                                    <p className="text-xs md:text-sm text-brand-inactive-text dark:text-dark-body leading-relaxed mb-6">
-                                        {subData ? getHardcodedPlan(displayPlanSlug).objective || "Recursos essenciais para gerenciar e impulsionar seu negócio." : "..."}
-                                    </p>
-                                </div>
+                                {hasScheduledChange && (
+                                    <InfoCard
+                                        title="Troca de plano agendada"
+                                        message={scheduledPlanIsFree
+                                            ? `Seu acesso ao plano ${getHardcodedPlan(scheduledPlan!.slug).name} (gratuito) começa em ${formatDate(subData!.subscription!.current_period_end!)}. Após essa data, não será mais cobrado.`
+                                            : `Seu plano passa para ${scheduledPlan!.name} (${formatCurrency(Number(scheduledPlan!.price))}/mês) a partir de ${formatDate(subData!.subscription!.current_period_end!)}.`}
+                                        color="blue"
+                                        className="mb-4"
+                                    />
+                                )}
 
-                                <div className="pt-4 border-t border-brand-border dark:border-dark-border mt-auto">
-                                    <div className="mb-4">
-                                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                                            {getHardcodedPlan(displayPlanSlug).limits.slice(0, 4).map((limit, i) => (
-                                                <li key={i} className="flex items-center gap-2 text-brand-dark/80 dark:text-dark-body font-medium">
-                                                    <CheckCircleIcon size={14} className="text-brand-green shrink-0" />
-                                                    <span className="truncate">{limit}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </div>
+                                {/* Top 2 Cards: Current Plan & Next Invoices (Equal Size & Side-by-Side) */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10 items-stretch">
 
-                                    <div className="pt-4 border-t border-brand-border dark:border-dark-border flex items-center justify-between gap-3">
-                                        <span className="text-xs text-brand-inactive-text dark:text-dark-body font-medium">
-                                            {displayPlanSlug === "escalar"
-                                                ? "Acesso a todos os recursos liberados"
-                                                : "Precisa de limites maiores?"}
-                                        </span>
-                                        <div className="flex items-center gap-2">
-                                            {hasActivePaidSub && !isScheduledToCancel && subData?.subscription?.status === "past_due" && (
-                                                <Button
-                                                    variant="destructive"
-                                                    className="h-10"
-                                                    onClick={handleGenerateManualPayment}
-                                                    disabled={manualPaymentModal.loading}
-                                                    isLoading={manualPaymentModal.loading}
-                                                >
-                                                    Pagar fatura
-                                                </Button>
-                                            )}
-
-                                            {displayPlanSlug !== "escalar" ? (
-                                                <Button
-                                                    variant="default"
-                                                    className="h-10"
-                                                    onClick={() => setPlansOpen(true)}
-                                                    leftIcon={<ArrowUpIcon size={16} />}
-                                                >
-                                                    Fazer upgrade
-                                                </Button>
-                                            ) : (
-                                                <Button
-                                                    variant="outline"
-                                                    className="h-10"
-                                                    onClick={() => setPlansOpen(true)}
-                                                >
-                                                    Ver outros planos
-                                                </Button>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Card 2: Cobrança / Renovação */}
-                            <div className="rounded-2xl p-6 bg-white dark:bg-dark-surface border border-brand-border dark:border-dark-border flex flex-col justify-between relative transition-all duration-300">
-                                <div>
-                                    <div className="flex items-center justify-between mb-4 h-9">
-                                        <span className="text-xs font-bold uppercase tracking-wider text-brand-inactive-text dark:text-dark-body">
-                                            {isPendingPayment
-                                                ? "Upgrade pendente"
-                                                : isPastDue
-                                                    ? "Renovação em atraso"
-                                                    : isScheduledToCancel
-                                                        ? "Status da assinatura"
-                                                        : hasActivePaidSub
-                                                            ? "Próxima renovação"
-                                                            : "Faturamento & Cobranças"}
-                                        </span>
-                                        {isScheduledToCancel ? (
-                                            <Badge variant="gray" icon={null}>
-                                                Cancelamento agendado
-                                            </Badge>
-                                        ) : isPendingPayment ? (
-                                            <Badge variant="orange" icon={null}>
-                                                Aguardando pagamento
-                                            </Badge>
-                                        ) : isPastDue ? (
-                                            <Badge variant="red" icon={null}>
-                                                Tolerância ativa
-                                            </Badge>
-                                        ) : hasScheduledChange ? (
-                                            <Badge variant="blue" icon={null}>
-                                                Troca agendada
-                                            </Badge>
-                                        ) : !hasBillingInfo ? (
-                                            <Badge variant="gray" icon={null}>
-                                                Sem mensalidade
-                                            </Badge>
-                                        ) : (
-                                            <Badge variant="green" icon={null}>
-                                                Renovação automática
-                                            </Badge>
-                                        )}
-                                    </div>
-
-                                    <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-                                        <h2 className="text-2xl md:text-3xl font-bold text-brand-dark dark:text-dark-heading">
-                                            {subData ? (
-                                                (!hasBillingInfo || isScheduledToCancel)
-                                                    ? "R$ 0,00"
-                                                    : formatCurrency(shownAmount)
-                                            ) : "..."}
-                                        </h2>
-                                    </div>
-
-                                    <p className="text-xs md:text-sm text-brand-inactive-text dark:text-dark-body leading-relaxed mb-6">
-                                        {isPendingPayment ? (
-                                            `Solicitação de upgrade para o Plano ${shownPlanName}. Expira em até 3 dias se não for confirmada.`
-                                        ) : isPastDue ? (
-                                            subData?.subscription?.grace_days_left != null ? (
-                                                `Tentativa de cobrança recusada. Você está no período de tolerância de 3 dias (restam ${subData.subscription.grace_days_left} dia(s) de acesso).`
-                                            ) : (
-                                                "Tentativa de cobrança recusada. Regularize o pagamento para manter os recursos liberados."
-                                            )
-                                        ) : isScheduledToCancel ? (
-                                            "Sua assinatura não será renovada ao final deste ciclo. Nenhuma nova cobrança será realizada."
-                                        ) : !hasBillingInfo ? (
-                                            "Seu plano atual é gratuito e vitalício. Você não possui mensalidades ou cobranças automáticas."
-                                        ) : (
-                                            "Seu plano renova automaticamente a cada mês no cartão cadastrado."
-                                        )}
-                                    </p>
-                                </div>
-
-                                <div className="pt-6 border-t border-brand-border dark:border-dark-border mt-auto">
-                                    {isScheduledToCancel ? (
-                                        <div className="space-y-3">
-                                            <div className="flex items-center justify-between text-xs md:text-sm">
-                                                <span className="text-brand-inactive-text dark:text-dark-body font-medium">Acesso liberado até</span>
-                                                <span className="font-bold text-amber-600 dark:text-amber-400">
-                                                    {accessUntilDate ? formatDate(accessUntilDate) : "-"}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center justify-between text-xs md:text-sm">
-                                                <span className="text-brand-inactive-text dark:text-dark-body font-medium">Próximo plano</span>
-                                                <span className="font-bold text-brand-dark dark:text-dark-heading">
-                                                    {scheduledPlan ? getHardcodedPlan(scheduledPlan.slug).name : "Começar (Gratuito)"}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center justify-between text-xs md:text-sm">
-                                                <span className="text-brand-inactive-text dark:text-dark-body font-medium">Cobranças futuras</span>
-                                                <span className="font-bold text-brand-dark dark:text-dark-heading">
-                                                    Nenhuma
-                                                </span>
-                                            </div>
-                                        </div>
-                                    ) : !hasBillingInfo ? (
-                                        <div className="space-y-3">
-                                            <div className="flex items-center justify-between text-xs md:text-sm">
-                                                <span className="text-brand-inactive-text dark:text-dark-body font-medium">Cobrança futura</span>
-                                                <span className="font-bold text-brand-dark dark:text-dark-heading">
-                                                    Nenhuma cobrança agendada
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center justify-between text-xs md:text-sm">
-                                                <span className="text-brand-inactive-text dark:text-dark-body font-medium">Histórico</span>
-                                                <span className="font-bold text-brand-dark dark:text-dark-heading">
-                                                    Sem faturas pendentes
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center justify-between text-xs md:text-sm">
-                                                <span className="text-brand-inactive-text dark:text-dark-body font-medium">Tipo de acesso</span>
-                                                <span className="font-bold text-brand-green">
-                                                    Vitalício gratuito
-                                                </span>
-                                            </div>
-                                        </div>
-                                    ) : isPendingPayment ? (
-                                        <div className="space-y-3">
-                                            <div className="flex items-center justify-between text-xs md:text-sm">
-                                                <span className="text-brand-inactive-text dark:text-dark-body font-medium">Data do pedido</span>
-                                                <span className="font-bold text-brand-dark dark:text-dark-heading">
-                                                    {shownDueDate ? formatDate(shownDueDate) : "-"}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center justify-between text-xs md:text-sm">
-                                                <span className="text-brand-inactive-text dark:text-dark-body font-medium">Status</span>
-                                                <span className="font-bold text-brand-orange">
-                                                    Expira em 3 dias se não pago
-                                                </span>
-                                            </div>
-
-                                            <div className="pt-2 flex flex-col gap-2">
+                                    {/* Card 1: Current Plan */}
+                                    <div className={`rounded-2xl p-6 bg-white dark:bg-dark-surface border flex flex-col justify-between relative transition-all duration-300 ${planTheme.border}`}>
+                                        <div>
+                                            <div className="flex items-center justify-between mb-4 h-9">
                                                 <div className="flex items-center gap-2">
-                                                    <Button
-                                                        className="flex-1 h-10"
-                                                        onClick={handlePayPending}
-                                                        disabled={manualPaymentModal.loading || cancellingPendingUpgrade}
-                                                        isLoading={manualPaymentModal.loading}
-                                                    >
-                                                        Pagar agora
-                                                    </Button>
-                                                    <ActionsDropdown
-                                                        disabled={manualPaymentModal.loading || cancellingPendingUpgrade}
-                                                    >
+                                                    <span className="text-xs font-bold uppercase tracking-wider text-brand-inactive-text dark:text-dark-body">
+                                                        Plano atual
+                                                    </span>
+                                                </div>
+                                                <Dropdown
+                                                    trigger={
+                                                        <Button variant="outline" className="w-9 h-9 p-0 flex items-center justify-center">
+                                                            <ThreeDotsIcon className="w-4 h-4 text-brand-inactive-text dark:text-dark-heading" />
+                                                        </Button>
+                                                    }
+                                                    align="right"
+                                                    showChevron={false}
+                                                    fullWidth={false}
+                                                >
+                                                    {hasActivePaidSub && !isScheduledToCancel && subData?.subscription?.status !== "past_due" && (
+                                                        <DropdownItem onClick={() => {
+                                                            setCancelReason("")
+                                                            setCancelCustomReason("")
+                                                            setCancelModal(true)
+                                                        }}>
+                                                            <CancelIcon size={18} /> Cancelar Plano
+                                                        </DropdownItem>
+                                                    )}
+                                                    {hasActivePaidSub && !activeRefund && displayPlanPrice > 0 && displayPlanSlug !== "free" && (
                                                         <DropdownItem
-                                                            onClick={handleGeneratePendingManualPayment}
+                                                            onClick={handleOpenRefundModal}
+                                                            disabled={loadingRefund}
+                                                        >
+                                                            <ReturnIcon size={18} /> Solicitar Reembolso
+                                                        </DropdownItem>
+                                                    )}
+                                                    {activeRefund && (
+                                                        <DropdownItem onClick={handleOpenRefundPortal}>
+                                                            <EyeIcon size={18} /> {openingRefundLink ? "Gerando link..." : "Acompanhar solicitação"}
+                                                        </DropdownItem>
+                                                    )}
+                                                    {displayPlanSlug !== "free" && (
+                                                        <DropdownItem onClick={() => setPlansOpen(true)}>
+                                                            <EditIcon size={18} /> Alterar Plano
+                                                        </DropdownItem>
+                                                    )}
+                                                </Dropdown>
+                                            </div>
+
+                                            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                                                <h2 className="text-2xl md:text-3xl font-bold text-brand-dark dark:text-dark-heading">
+                                                    {subData ? `Plano ${getHardcodedPlan(displayPlanSlug).name}` : "Carregando..."}
+                                                </h2>
+                                                <div className="flex items-baseline gap-1">
+                                                    <span className="text-2xl md:text-3xl font-bold text-brand-dark dark:text-dark-heading">
+                                                        {subData ? (displayPlanPrice > 0 ? formatCurrency(displayPlanPrice) : "Grátis") : "..."}
+                                                    </span>
+                                                    {displayPlanPrice > 0 && (
+                                                        <span className="text-xs text-brand-inactive-text font-normal">/mês</span>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <p className="text-xs md:text-sm text-brand-inactive-text dark:text-dark-body leading-relaxed mb-6">
+                                                {subData ? getHardcodedPlan(displayPlanSlug).objective || "Recursos essenciais para gerenciar e impulsionar seu negócio." : "..."}
+                                            </p>
+                                        </div>
+
+                                        <div className="pt-4 border-t border-brand-border dark:border-dark-border mt-auto">
+                                            <div className="mb-4">
+                                                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                                    {getHardcodedPlan(displayPlanSlug).limits.slice(0, 4).map((limit, i) => (
+                                                        <li key={i} className="flex items-center gap-2 text-brand-dark/80 dark:text-dark-body font-medium">
+                                                            <CheckCircleIcon size={14} className="text-brand-green shrink-0" />
+                                                            <span className="truncate">{limit}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+
+                                            <div className="pt-4 border-t border-brand-border dark:border-dark-border flex items-center justify-between gap-3">
+                                                <span className="text-xs text-brand-inactive-text dark:text-dark-body font-medium">
+                                                    {displayPlanSlug === "escalar"
+                                                        ? "Acesso a todos os recursos liberados"
+                                                        : "Precisa de limites maiores?"}
+                                                </span>
+                                                <div className="flex items-center gap-2">
+                                                    {hasActivePaidSub && !isScheduledToCancel && subData?.subscription?.status === "past_due" && (
+                                                        <Button
+                                                            variant="destructive"
+                                                            className="h-10"
+                                                            onClick={handleGenerateManualPayment}
                                                             disabled={manualPaymentModal.loading}
+                                                            isLoading={manualPaymentModal.loading}
                                                         >
-                                                            <EnergyIcon size={18} /> Pagar via PIX
-                                                        </DropdownItem>
-                                                        <DropdownItem
-                                                            onClick={handleCancelPendingUpgrade}
-                                                            disabled={cancellingPendingUpgrade}
-                                                            className="text-brand-red"
+                                                            Pagar fatura
+                                                        </Button>
+                                                    )}
+
+                                                    {displayPlanSlug !== "escalar" ? (
+                                                        <Button
+                                                            variant="default"
+                                                            className="h-10"
+                                                            onClick={() => setPlansOpen(true)}
+                                                            leftIcon={<ArrowUpIcon size={16} />}
                                                         >
-                                                            <CancelIcon size={18} /> Cancelar upgrade
-                                                        </DropdownItem>
-                                                    </ActionsDropdown>
+                                                            Fazer upgrade
+                                                        </Button>
+                                                    ) : (
+                                                        <Button
+                                                            variant="outline"
+                                                            className="h-10"
+                                                            onClick={() => setPlansOpen(true)}
+                                                        >
+                                                            Ver outros planos
+                                                        </Button>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>
-                                    ) : isPastDue ? (
-                                        <div className="space-y-3">
-                                            <div className="flex items-center justify-between text-xs md:text-sm">
-                                                <span className="text-brand-inactive-text dark:text-dark-body font-medium">Vencimento da fatura</span>
-                                                <span className="font-bold text-brand-red">
-                                                    {shownDueDate ? formatDate(shownDueDate) : "-"}
+                                    </div>
+
+                                    {/* Card 2: Cobrança / Renovação */}
+                                    <div className="rounded-2xl p-6 bg-white dark:bg-dark-surface border border-brand-border dark:border-dark-border flex flex-col justify-between relative transition-all duration-300">
+                                        <div>
+                                            <div className="flex items-center justify-between mb-4 h-9">
+                                                <span className="text-xs font-bold uppercase tracking-wider text-brand-inactive-text dark:text-dark-body">
+                                                    {isPendingPayment
+                                                        ? "Upgrade pendente"
+                                                        : isPastDue
+                                                            ? "Renovação em atraso"
+                                                            : isScheduledToCancel
+                                                                ? "Status da assinatura"
+                                                                : hasActivePaidSub
+                                                                    ? "Próxima renovação"
+                                                                    : "Faturamento & Cobranças"}
                                                 </span>
+                                                {isScheduledToCancel ? (
+                                                    <Badge variant="gray" icon={null}>
+                                                        Cancelamento agendado
+                                                    </Badge>
+                                                ) : isPendingPayment ? (
+                                                    <Badge variant="orange" icon={null}>
+                                                        Aguardando pagamento
+                                                    </Badge>
+                                                ) : isPastDue ? (
+                                                    <Badge variant="red" icon={null}>
+                                                        Tolerância ativa
+                                                    </Badge>
+                                                ) : hasScheduledChange ? (
+                                                    <Badge variant="blue" icon={null}>
+                                                        Troca agendada
+                                                    </Badge>
+                                                ) : !hasBillingInfo ? (
+                                                    <Badge variant="gray" icon={null}>
+                                                        Sem mensalidade
+                                                    </Badge>
+                                                ) : (
+                                                    <Badge variant="green" icon={null}>
+                                                        Renovação automática
+                                                    </Badge>
+                                                )}
                                             </div>
 
-                                            <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                                <Button
-                                                    className="w-full h-10 text-xs"
-                                                    onClick={handleGenerateManualPayment}
-                                                    disabled={manualPaymentModal.loading}
-                                                    isLoading={manualPaymentModal.loading}
-                                                    leftIcon={<EnergyIcon size={16} />}
-                                                >
-                                                    Pagar via PIX (QR Code)
-                                                </Button>
-                                                <Button
-                                                    variant="outline"
-                                                    className="w-full h-10 text-xs"
-                                                    onClick={handlePayPending}
-                                                >
-                                                    Pagar com Cartão
-                                                </Button>
+                                            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                                                <h2 className="text-2xl md:text-3xl font-bold text-brand-dark dark:text-dark-heading">
+                                                    {subData ? (
+                                                        (!hasBillingInfo || isScheduledToCancel)
+                                                            ? "R$ 0,00"
+                                                            : formatCurrency(shownAmount)
+                                                    ) : "..."}
+                                                </h2>
                                             </div>
+
+                                            <p className="text-xs md:text-sm text-brand-inactive-text dark:text-dark-body leading-relaxed mb-6">
+                                                {isPendingPayment ? (
+                                                    `Solicitação de upgrade para o Plano ${shownPlanName}. Expira em até 3 dias se não for confirmada.`
+                                                ) : isPastDue ? (
+                                                    subData?.subscription?.grace_days_left != null ? (
+                                                        `Tentativa de cobrança recusada. Você está no período de tolerância de 3 dias (restam ${subData.subscription.grace_days_left} dia(s) de acesso).`
+                                                    ) : (
+                                                        "Tentativa de cobrança recusada. Regularize o pagamento para manter os recursos liberados."
+                                                    )
+                                                ) : isScheduledToCancel ? (
+                                                    "Sua assinatura não será renovada ao final deste ciclo. Nenhuma nova cobrança será realizada."
+                                                ) : !hasBillingInfo ? (
+                                                    "Seu plano atual é gratuito e vitalício. Você não possui mensalidades ou cobranças automáticas."
+                                                ) : (
+                                                    "Seu plano renova automaticamente a cada mês no cartão cadastrado."
+                                                )}
+                                            </p>
                                         </div>
-                                    ) : (
-                                        <div className="space-y-3">
-                                            <div className="flex items-center justify-between text-xs md:text-sm">
-                                                <span className="text-brand-inactive-text dark:text-dark-body font-medium">Data da cobrança</span>
-                                                <span className="font-bold text-brand-dark dark:text-dark-heading">
-                                                    {shownDueDate ? formatDate(shownDueDate) : "-"}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center justify-between text-xs md:text-sm">
-                                                <span className="text-brand-inactive-text dark:text-dark-body font-medium">Forma de cobrança</span>
-                                                <span className="font-bold text-brand-dark dark:text-dark-heading">
-                                                    Cartão de Crédito
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center justify-between text-xs md:text-sm">
-                                                <span className="text-brand-inactive-text dark:text-dark-body font-medium">Frequência</span>
-                                                <span className="font-bold text-brand-dark dark:text-dark-heading">
-                                                    {subData?.subscription?.billing_cycle === "annually" ? "Anual (com desconto)" : "Mensal recorrente"}
-                                                </span>
-                                            </div>
+
+                                        <div className="pt-6 border-t border-brand-border dark:border-dark-border mt-auto">
+                                            {isScheduledToCancel ? (
+                                                <div className="space-y-3">
+                                                    <div className="flex items-center justify-between text-xs md:text-sm">
+                                                        <span className="text-brand-inactive-text dark:text-dark-body font-medium">Acesso liberado até</span>
+                                                        <span className="font-bold text-amber-600 dark:text-amber-400">
+                                                            {accessUntilDate ? formatDate(accessUntilDate) : "-"}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center justify-between text-xs md:text-sm">
+                                                        <span className="text-brand-inactive-text dark:text-dark-body font-medium">Próximo plano</span>
+                                                        <span className="font-bold text-brand-dark dark:text-dark-heading">
+                                                            {scheduledPlan ? getHardcodedPlan(scheduledPlan.slug).name : "Começar (Gratuito)"}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center justify-between text-xs md:text-sm">
+                                                        <span className="text-brand-inactive-text dark:text-dark-body font-medium">Cobranças futuras</span>
+                                                        <span className="font-bold text-brand-dark dark:text-dark-heading">
+                                                            Nenhuma
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            ) : !hasBillingInfo ? (
+                                                <div className="space-y-3">
+                                                    <div className="flex items-center justify-between text-xs md:text-sm">
+                                                        <span className="text-brand-inactive-text dark:text-dark-body font-medium">Cobrança futura</span>
+                                                        <span className="font-bold text-brand-dark dark:text-dark-heading">
+                                                            Nenhuma cobrança agendada
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center justify-between text-xs md:text-sm">
+                                                        <span className="text-brand-inactive-text dark:text-dark-body font-medium">Histórico</span>
+                                                        <span className="font-bold text-brand-dark dark:text-dark-heading">
+                                                            Sem faturas pendentes
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center justify-between text-xs md:text-sm">
+                                                        <span className="text-brand-inactive-text dark:text-dark-body font-medium">Tipo de acesso</span>
+                                                        <span className="font-bold text-brand-green">
+                                                            Vitalício gratuito
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            ) : isPendingPayment ? (
+                                                <div className="space-y-3">
+                                                    <div className="flex items-center justify-between text-xs md:text-sm">
+                                                        <span className="text-brand-inactive-text dark:text-dark-body font-medium">Data do pedido</span>
+                                                        <span className="font-bold text-brand-dark dark:text-dark-heading">
+                                                            {shownDueDate ? formatDate(shownDueDate) : "-"}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center justify-between text-xs md:text-sm">
+                                                        <span className="text-brand-inactive-text dark:text-dark-body font-medium">Status</span>
+                                                        <span className="font-bold text-brand-orange">
+                                                            Expira em 3 dias se não pago
+                                                        </span>
+                                                    </div>
+
+                                                    <div className="pt-2 flex flex-col gap-2">
+                                                        <div className="flex items-center gap-2">
+                                                            <Button
+                                                                className="flex-1 h-10"
+                                                                onClick={handlePayPending}
+                                                                disabled={manualPaymentModal.loading || cancellingPendingUpgrade}
+                                                                isLoading={manualPaymentModal.loading}
+                                                            >
+                                                                Pagar agora
+                                                            </Button>
+                                                            <ActionsDropdown
+                                                                disabled={manualPaymentModal.loading || cancellingPendingUpgrade}
+                                                            >
+                                                                <DropdownItem
+                                                                    onClick={handleGeneratePendingManualPayment}
+                                                                    disabled={manualPaymentModal.loading}
+                                                                >
+                                                                    <EnergyIcon size={18} /> Pagar via PIX
+                                                                </DropdownItem>
+                                                                <DropdownItem
+                                                                    onClick={handleCancelPendingUpgrade}
+                                                                    disabled={cancellingPendingUpgrade}
+                                                                    className="text-brand-red"
+                                                                >
+                                                                    <CancelIcon size={18} /> Cancelar upgrade
+                                                                </DropdownItem>
+                                                            </ActionsDropdown>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ) : isPastDue ? (
+                                                <div className="space-y-3">
+                                                    <div className="flex items-center justify-between text-xs md:text-sm">
+                                                        <span className="text-brand-inactive-text dark:text-dark-body font-medium">Vencimento da fatura</span>
+                                                        <span className="font-bold text-brand-red">
+                                                            {shownDueDate ? formatDate(shownDueDate) : "-"}
+                                                        </span>
+                                                    </div>
+
+                                                    <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                        <Button
+                                                            className="w-full h-10 text-xs"
+                                                            onClick={handleGenerateManualPayment}
+                                                            disabled={manualPaymentModal.loading}
+                                                            isLoading={manualPaymentModal.loading}
+                                                            leftIcon={<EnergyIcon size={16} />}
+                                                        >
+                                                            Pagar via PIX (QR Code)
+                                                        </Button>
+                                                        <Button
+                                                            variant="outline"
+                                                            className="w-full h-10 text-xs"
+                                                            onClick={handlePayPending}
+                                                        >
+                                                            Pagar com Cartão
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div className="space-y-3">
+                                                    <div className="flex items-center justify-between text-xs md:text-sm">
+                                                        <span className="text-brand-inactive-text dark:text-dark-body font-medium">Data da cobrança</span>
+                                                        <span className="font-bold text-brand-dark dark:text-dark-heading">
+                                                            {shownDueDate ? formatDate(shownDueDate) : "-"}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center justify-between text-xs md:text-sm">
+                                                        <span className="text-brand-inactive-text dark:text-dark-body font-medium">Forma de cobrança</span>
+                                                        <span className="font-bold text-brand-dark dark:text-dark-heading">
+                                                            Cartão de Crédito
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center justify-between text-xs md:text-sm">
+                                                        <span className="text-brand-inactive-text dark:text-dark-body font-medium">Frequência</span>
+                                                        <span className="font-bold text-brand-dark dark:text-dark-heading">
+                                                            {subData?.subscription?.billing_cycle === "annually" ? "Anual (com desconto)" : "Mensal recorrente"}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
-                                    )}
+                                    </div>
                                 </div>
-                            </div>
-                        </div>
 
-                        {/* Billing History Section */}
-                        <FormSection title="Histórico de Faturas" hasSeparator>
-                            <BillingPage initialPartnerId={effectivePartnerId} showTitle={false} />
-                        </FormSection>
-                        </>
+                                {/* Billing History Section */}
+                                <FormSection title="Histórico de Faturas" hasSeparator>
+                                    <BillingPage initialPartnerId={effectivePartnerId} showTitle={false} />
+                                </FormSection>
+                            </>
                         )}
                     </div>
                 </div>

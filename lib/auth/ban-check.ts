@@ -83,13 +83,48 @@ export const checkAndClearExpiredBan = cache(async (userId: string): Promise<boo
     return !!profile
 })
 
-export const getCachedBanStatus = (userId: string) => unstable_cache(
-    async () => {
-        return checkAndClearExpiredBan(userId)
-    },
-    [`user-ban-${userId}`],
-    {
-        tags: [`user-ban-${userId}`],
-        revalidate: 60 // 60 seconds TTL
+const NOT_BANNED_MEM_TTL_MS = 30_000
+const NOT_BANNED_MEM_MAX = 1000
+const notBannedUntilCache = new Map<string, number>()
+const inFlightBanCheck = new Map<string, Promise<boolean>>()
+
+export const getCachedBanStatus = (userId: string) => {
+    return async (): Promise<boolean> => {
+        const now = Date.now()
+        const cleanUntil = notBannedUntilCache.get(userId)
+        if (cleanUntil !== undefined && now < cleanUntil) {
+            return false
+        }
+
+        const existing = inFlightBanCheck.get(userId)
+        if (existing) return existing
+
+        const run = unstable_cache(
+            async () => {
+                return checkAndClearExpiredBan(userId)
+            },
+            [`user-ban-${userId}`],
+            {
+                tags: [`user-ban-${userId}`],
+                revalidate: 60 // 60 seconds TTL
+            }
+        )().then((isBanned) => {
+            if (!isBanned) {
+                if (notBannedUntilCache.size >= NOT_BANNED_MEM_MAX) {
+                    notBannedUntilCache.clear()
+                }
+                notBannedUntilCache.set(userId, Date.now() + NOT_BANNED_MEM_TTL_MS)
+            } else {
+                notBannedUntilCache.delete(userId)
+            }
+            return isBanned
+        }).finally(() => {
+            if (inFlightBanCheck.get(userId) === run) {
+                inFlightBanCheck.delete(userId)
+            }
+        })
+
+        inFlightBanCheck.set(userId, run)
+        return run
     }
-)
+}

@@ -20,8 +20,14 @@ export interface UseR2UploadOptions {
   onError?: (error: Error) => void
 }
 
+export interface UploadFileExtraMetadata {
+  contentType?: string
+  duration?: number
+  firstBytesBase64?: string
+}
+
 export interface UseR2UploadReturn {
-  uploadFile: (file: File) => Promise<SignedUrlResponse & { fileName: string }>
+  uploadFile: (file: File, extra?: UploadFileExtraMetadata) => Promise<SignedUrlResponse & { fileName: string }>
   cancelUpload: () => void
   isLoading: boolean
   error: Error | null
@@ -40,20 +46,21 @@ export function useR2Upload(options?: UseR2UploadOptions): UseR2UploadReturn {
     }
   }, [])
 
-  const uploadFile = useCallback(async (file: File) => {
+  const uploadFile = useCallback(async (file: File, extra?: UploadFileExtraMetadata) => {
     setIsLoading(true)
     setError(null)
     setProgress(0)
 
     try {
-      const resolvedKind = getUploadKindFromMimeType(file.type)
+      const effectiveType = extra?.contentType || file.type
+      const resolvedKind = getUploadKindFromMimeType(effectiveType)
       const rules = resolvedKind ? getUploadValidationRules(resolvedKind) : null
 
       const allowedTypes = (options?.allowedTypes || ALL_ALLOWED_MIME_TYPES) as readonly string[]
       const maxSize = options?.maxSize || rules?.maxSize || 5 * 1024 * 1024 // 5MB fallback
 
-      if (!allowedTypes.includes(file.type)) {
-        throw new Error(`Tipo de arquivo não permitido: ${file.type}.`)
+      if (!allowedTypes.includes(effectiveType)) {
+        throw new Error(`Tipo de arquivo não permitido: ${effectiveType || file.name}.`)
       }
 
       if (file.size > maxSize) {
@@ -75,7 +82,7 @@ export function useR2Upload(options?: UseR2UploadOptions): UseR2UploadReturn {
       if (endpoint.endsWith("get-signed-url")) {
         const queryObj: Record<string, string> = {
           fileName: file.name,
-          fileType: file.type,
+          fileType: effectiveType,
           fileSize: String(file.size),
         }
         if (options?.prefix) {
@@ -95,8 +102,10 @@ export function useR2Upload(options?: UseR2UploadOptions): UseR2UploadReturn {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             filename: file.name,
-            contentType: file.type,
+            contentType: effectiveType,
             fileSize: file.size,
+            ...(extra?.duration !== undefined ? { duration: extra.duration } : {}),
+            ...(extra?.firstBytesBase64 ? { firstBytesBase64: extra.firstBytesBase64 } : {}),
           }),
         })
       }
@@ -113,7 +122,7 @@ export function useR2Upload(options?: UseR2UploadOptions): UseR2UploadReturn {
 
       const res = await fetch(signedUrlData.uploadUrl, {
         method: "PUT",
-        headers: { "Content-Type": signedUrlData.contentType || file.type },
+        headers: { "Content-Type": signedUrlData.contentType || effectiveType },
         body: file,
       })
 

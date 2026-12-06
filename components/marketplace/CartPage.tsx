@@ -18,6 +18,7 @@ import { useNotification } from "@/hooks/use-notification"
 import { invalidateCartCache } from "@/hooks/use-cart"
 import { formatCurrency, formatDateToBR, formatDeliveryDaysRange } from "@/lib/utils"
 import { parseTimeToMinutes } from "@/lib/utils/opening-hours"
+import { getPromotionDisplayName } from "@/lib/utils/promotion-name"
 import { useTransitionDirection } from "@/providers/transition-provider"
 import { useCSRFToken, fetchCSRFTokenSingleton } from "@/hooks/use-csrf-token"
 import { computeItemDisplayPrice, findApplicableBuyXPayYPromotion } from "@/lib/services/pricing-engine"
@@ -263,7 +264,7 @@ export function CartPageClient({ itemsByPartner, userId, initialCartCount, initi
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center justify-between gap-2">
                                     <p className="text-sm font-bold text-brand-dark dark:text-dark-heading">
-                                        {promo.name}
+                                        {getPromotionDisplayName(promo.name)}
                                     </p>
                                     <span className="text-xs font-bold text-brand-green">{pct.toFixed(0)}%</span>
                                 </div>

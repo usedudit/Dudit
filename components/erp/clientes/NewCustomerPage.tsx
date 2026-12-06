@@ -23,7 +23,8 @@ import {
     FormSection,
     ThreeDotsLoader,
     SidebarCard,
-    Tooltip
+    Tooltip,
+    IEInput
 } from "@/components/reusable"
 import { CepInput } from "@/components/reusable/Inputs/CepInput"
 import { CpfCnpjInput } from "@/components/reusable/Inputs/CpfCnpjInput"
@@ -698,24 +699,14 @@ const NewCustomerPage: FC<NewCustomerPageProps> = ({ onBack, partnerId, customer
                                                                         />
                                                                         {isSearchingCnpj && <span className="text-[11px] text-brand-primary animate-pulse font-medium">Consultando CNPJ...</span>}
                                                                     </div>
-                                                                    <Input
+                                                                    <IEInput
                                                                         label="Inscrição Estadual"
                                                                         placeholder="Número da IE"
                                                                         value={ie}
-                                                                        onChange={(e) => setIe(e.target.value)}
-                                                                        disabled={ieIsento}
-                                                                        suffix={
-                                                                            <Tooltip text="Inscrição Estadual isenta">
-                                                                                <Checkbox
-                                                                                    checked={ieIsento}
-                                                                                    onChange={(e) => {
-                                                                                        setIeIsento(e)
-                                                                                        if (e) setIe("")
-                                                                                    }}
-                                                                                    className="pointer-events-auto"
-                                                                                />
-                                                                            </Tooltip>
-                                                                        }
+                                                                        onChange={(val) => setIe(val)}
+                                                                        isExempt={ieIsento}
+                                                                        onExemptChange={setIeIsento}
+                                                                        name="inscricaoEstadual"
                                                                     />
                                                                 </div>
                                                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

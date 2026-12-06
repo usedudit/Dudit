@@ -27,7 +27,7 @@ export async function getAdminReturnRequestDetail(returnRequestId: string) {
         id, order_item_id, product_id, variant_id, product_name_snapshot, sku_snapshot, quantity, ordered_quantity,
         net_item_value_snapshot, reason, condition, unit_price_snapshot
       ),
-      return_evidence(id, file_url, file_type, file_name, created_at),
+      return_evidence(id, file_url, file_key, file_type, file_name, created_at),
       return_messages(id, sender_role, message, created_at)
     `)
     .eq("id", returnRequestId)
@@ -90,6 +90,20 @@ export async function getAdminReturnRequestDetail(returnRequestId: string) {
     actor_name: e.actor_name || "Sistema",
     changed_by: e.actor_user_id || e.user_id || null,
   }))
+
+  const evidenceRows = Array.isArray(request.return_evidence) ? request.return_evidence : []
+  if (evidenceRows.length > 0) {
+    const { generateSignedDownloadUrl } = await import("@/lib/r2/server")
+    await Promise.all(
+      evidenceRows.map(async (ev: any) => {
+        if (!ev.file_url && ev.file_key && typeof ev.file_key === "string" && !ev.file_key.includes("..")) {
+          try {
+            ev.file_url = await generateSignedDownloadUrl(ev.file_key)
+          } catch {}
+        }
+      })
+    )
+  }
 
   const normalized = normalizeAdminReturnRow({ ...request, auditLogs: returnEvents })
 

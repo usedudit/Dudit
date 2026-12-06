@@ -52,22 +52,22 @@ const getRequiredFieldsForType = (promoType?: string) => {
 }
 
 function getAutoPromotionName(
-    campName: string,
     type: string,
     discountType?: string,
     discountValue?: number,
     buyQuantity?: number,
     payQuantity?: number
 ) {
-    const base = campName || "Promoção";
-    if (type === "gift") return `${base} - Brinde`;
-    if (type === "buy_x_pay_y") return `${base} - Leve ${buyQuantity || 0} Pague ${payQuantity || 0}`;
-    if (type === "free_shipping") return `${base} - Frete Grátis`;
+    // The campaign name is already shown next to the campaign. Repeating it in
+    // the promotion name produces labels like "Leve 3 pague 2 - Leve 3 Pague 2".
+    if (type === "gift") return "Brinde";
+    if (type === "buy_x_pay_y") return `Leve ${buyQuantity || 0} Pague ${payQuantity || 0}`;
+    if (type === "free_shipping") return "Frete Grátis";
     if (type === "discount") {
         const valStr = discountType === "percentage" ? `${discountValue || 0}%` : `R$ ${discountValue || 0}`;
-        return `${base} - Desconto de ${valStr}`;
+        return `Desconto de ${valStr}`;
     }
-    return base;
+    return "Promoção";
 }
 
 interface PromotionFormPageProps {
@@ -384,7 +384,6 @@ export default function PromotionFormPage({
                 // 2. Save Rule details
                 if (editingRule) {
                     const generatedName = getAutoPromotionName(
-                        campName,
                         editingRule.promotion_type,
                         editingRule.discount_type,
                         editingRule.discount_value,
@@ -445,7 +444,6 @@ export default function PromotionFormPage({
                     // Create Rule details
                     if (editingRule) {
                         const generatedName = getAutoPromotionName(
-                            campName,
                             editingRule.promotion_type,
                             editingRule.discount_type,
                             editingRule.discount_value,

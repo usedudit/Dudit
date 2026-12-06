@@ -27,6 +27,7 @@ import type { RecurringShippingMode } from "@/lib/types/recurring"
 import { resolveCheckoutCartLines } from "@/lib/services/marketplace-cart-resolver"
 import type { CheckoutFulfillmentPayload } from "@/lib/types/marketplace-cart"
 import { resolveMarketplaceCapabilities } from "@/lib/marketplace-capabilities"
+import { getPromotionDisplayName } from "@/lib/utils/promotion-name"
 
 export type MarketplaceCartCheckoutPricing = {
   partnerId: string
@@ -382,7 +383,7 @@ export async function priceMarketplaceCartCheckout(
     const p = promotionsData.find((promo) => promo.id === id)
     return {
       id,
-      name: p?.name || "Promoção",
+      name: getPromotionDisplayName(p?.name) || "Promoção",
       type: p?.promotionType,
       discount_amount:
         p?.promotionType === "discount" || p?.promotionType === "buy_x_pay_y"

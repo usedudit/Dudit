@@ -353,10 +353,13 @@ export async function doesOrderRequireDeliveryOtp(
  */
 export async function getOrGenerateDeliveryOtp(
   orderId: string,
-  options?: { adminClient?: any }
+  options?: { adminClient?: any; orderData?: any }
 ): Promise<DeliveryOtpResult> {
   const admin = options?.adminClient || getAdminClient()
-  const requirement = await doesOrderRequireDeliveryOtp(orderId, { adminClient: admin })
+  const requirement = await doesOrderRequireDeliveryOtp(orderId, {
+    adminClient: admin,
+    orderData: options?.orderData,
+  })
 
   if (!requirement.requiresOtp) {
     return {
@@ -699,9 +702,10 @@ export async function getCustomerDeliveryOtp(params: {
   const admin = params.adminClient || getAdminClient()
 
   // 1. Verify ownership: user must be order.buyer_id or linked customer or store staff
+  // Fetch the fields also needed by doesOrderRequireDeliveryOtp so we don't query `orders` twice.
   const { data: order } = await admin
     .from("orders")
-    .select("id, buyer_id, customer_id, partner_id, situation, delivery_status")
+    .select("id, total_amount, buyer_id, customer_id, partner_id, situation, delivery_status, delivery_type, delivery_breakdown")
     .eq("id", params.orderId)
     .maybeSingle()
 
@@ -740,9 +744,9 @@ export async function getCustomerDeliveryOtp(params: {
     return { success: false, error: "Você não tem permissão para visualizar o código deste pedido." }
   }
 
-  // 2. Fetch or generate OTP
+  // 2. Fetch or generate OTP (reuse already-fetched order row)
   try {
-    const result = await getOrGenerateDeliveryOtp(params.orderId, { adminClient: admin })
+    const result = await getOrGenerateDeliveryOtp(params.orderId, { adminClient: admin, orderData: order })
     return { success: true, data: result }
   } catch (err: any) {
     return { success: false, error: err?.message || "Não foi possível carregar o código de entrega." }

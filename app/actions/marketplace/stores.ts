@@ -195,13 +195,13 @@ export const getCachedStoreReviews = async (storeId: string) => {
                 // que muitas vezes não possui endereço). Sem isso o item caía em /brasil/.
                 const { data: storeRow } = await supabase
                     .from("stores")
-                    .select("city, state, addresses!store_id!left(city, state)")
+                    .select("addresses!store_id!left(city, state)")
                     .eq("id", storeId)
                     .maybeSingle()
                 const storeAddr = Array.isArray((storeRow as any)?.addresses)
                     ? (storeRow as any).addresses[0]
                     : (storeRow as any)?.addresses
-                const storeCity = storeAddr?.city || (storeRow as any)?.city || null
+                const storeCity = storeAddr?.city || null
                 const storeState = storeAddr?.state || (storeRow as any)?.state || null
                 const storePartner = storeAddr || storeCity || storeState
                     ? { city: storeCity, state: storeState, addresses: storeAddr ? [storeAddr] : [] }

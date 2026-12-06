@@ -3,7 +3,8 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import {
     ChevronRightIcon, CreditCardIcon, XIcon, CheckCircleIcon, ClockIcon, AlertCircleIcon, MoneyIcon,
-    WhatsappIcon, TruckIcon, ReturnIcon, RepeatIcon, MotorbikeIcon, MultiplePaymentsIcon
+    WhatsappIcon, TruckIcon, ReturnIcon, RepeatIcon, MotorbikeIcon, MultiplePaymentsIcon,
+    RouteIcon
 } from '@/lib/icons';
 import { motion } from 'framer-motion';
 import { Button, Spinner, FormSection, ListItem, Tabs, TabsList, TabsTrigger, TabsContent, Input, FormDropdown, Checkbox, Badge, DefaultModal, QuantitySelector, ThreeDotsLoader, IconPlaceholder, Tooltip, InfoCard, AlertModal, FormTextarea } from '@/components/reusable';
@@ -15,7 +16,15 @@ import { createMarketplaceCancellationRequestAction, createMarketplaceReturnRequ
 import { cancelBuyerOrderAction, confirmOrderFulfillmentAction, getOrderHistoryForBuyerAction } from '@/app/actions/marketplace/orders';
 import { getPartnerReturnPolicyPublicAction } from '@/app/actions/marketplace/store-policies';
 import { getOrderAttachmentsAction, getOrderAttachmentUrlAction } from '@/app/actions/erp/orders';
-import { FileIcon, ShieldIcon } from '@/lib/icons';
+import { FileIcon, ShieldIcon, VideoIcon, TrashIcon } from '@/lib/icons';
+import { ALLOWED_VIDEO_MIME_TYPES, MIN_VIDEO_DURATION_SECONDS, MAX_VIDEO_DURATION_SECONDS } from '@/lib/r2/config';
+import {
+    bytesToBase64,
+    compressVideoIfNeeded,
+    readFirstBytes,
+    resolveVideoMimeType,
+    validateVideoFile,
+} from '@/lib/video/client';
 import { formatFileSize } from '@/components/erp/orders/OrderAttachmentsTab';
 import { HistoryTimeline } from '@/components/erp/shared/HistoryTimeline';
 import { getProductUrl, getStoreUrl, getServiceUrl, getPlanUrl } from '@/lib/utils/url-generator';
@@ -26,6 +35,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/ui/use-toast';
 import { formatCurrency, formatDate, formatFullDate, formatTime, formatQuantityWithUnit, formatUnitPriceWithUnit, isStoreDeleted, resolveTimelineActorName, humanizeTimelineChangeLine, isInternalStockTimelineLine, isInternalErpIntegrationTimelineEntry, isInternalErpIntegrationTimelineLine, isInternalMpStatusLine } from '@/lib/utils';
 import { formatPaymentMethodLabel } from '@/lib/utils/payment-method-label';
+import { getPromotionDisplayName } from '@/lib/utils/promotion-name';
 import { getActivePaymentBreakdownEntries } from '@/lib/orders/order-utils';
 import { ReportReturnModal } from '@/components/marketplace/ReportReturnModal';
 import { MarketplaceExchangeProductPicker, type MarketplaceSelectedExchangeItem } from '@/components/marketplace/MarketplaceExchangeProductPicker';
@@ -539,6 +549,8 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
     const [returnConditions, setReturnConditions] = useState<Record<string, "sealed" | "opened" | "damaged">>({});
     const [returnServiceItems, setReturnServiceItems] = useState<Record<string, boolean>>({});
     const [returnEvidence, setReturnEvidence] = useState<(string | File)[]>([]);
+    const [returnEvidenceVideos, setReturnEvidenceVideos] = useState<Array<{ file: File; duration: number; previewUrl: string }>>([]);
+    const [isValidatingEvidenceVideo, setIsValidatingEvidenceVideo] = useState(false);
     const [returnModalTab, setReturnModalTab] = useState<string>("items");
     const [isBottomSummaryOpen, setIsBottomSummaryOpen] = useState(false);
     const [isConfirming, setIsConfirming] = useState(false);
@@ -571,8 +583,15 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
     });
     const evidenceUploader = useR2Upload({
         endpoint: "/api/r2/returns-evidence",
-        allowedTypes: ["image/jpeg", "image/png", "image/webp", "application/pdf"],
+        allowedTypes: ["image/jpeg", "image/png", "image/webp", "application/pdf", ...ALLOWED_VIDEO_MIME_TYPES],
     });
+
+    useEffect(() => {
+        return () => {
+            returnEvidenceVideos.forEach((v) => URL.revokeObjectURL(v.previewUrl));
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const handleBack = useCallback(() => onBack(), [onBack]);
 
@@ -592,10 +611,19 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
                     description: res.error,
                     variant: "destructive",
                 });
+            } else if (res && "status" in res && res.status === "awaiting_counterparty") {
+                toast({
+                    title: "Recebimento confirmado!",
+                    description:
+                        res.modality === "carrier"
+                            ? "Sua confirmação foi registrada. O pedido será concluído assim que a transportadora confirmar a entrega."
+                            : "Sua confirmação foi registrada. O pedido será concluído assim que o entregador/loja também confirmar a entrega.",
+                });
+                router.refresh();
             } else {
                 toast({
-                    title: "Sucesso!",
-                    description: "Status de entrega/execução atualizado.",
+                    title: "Recebimento confirmado!",
+                    description: "Status de entrega atualizado para Entregue.",
                 });
                 router.refresh();
             }
@@ -951,11 +979,37 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
         : (showStoreCreditOption ? "Solicitar reembolso ou vale-compra" : "Solicitar reembolso");
     const returnHistoryCount = Array.isArray(order.return_requests) ? order.return_requests.length : 0;
 
+    const buyerConfirmedDelivery = Boolean(order.buyer_confirmed_delivery_at);
+    const counterpartyConfirmedDelivery = Boolean(order.driver_confirmed_delivery_at);
+    const isCarrierDelivery =
+        (order.delivery_breakdown as any)?.source === "superfrete" ||
+        (Array.isArray(order.order_shipments) && order.order_shipments.some((s: any) => s?.kind !== "return"));
+    const counterpartyLabel = isCarrierDelivery ? "transportadora" : "entregador/loja";
+
     const showConfirmReceiptButton = !isCancelled && hasProducts && ["sent", "shipped", "out_for_delivery"].includes(order.delivery_status || "");
 
     const renderFulfillmentButtons = () => {
-        if (showConfirmReceiptButton) {
+        if (!showConfirmReceiptButton) return null;
+
+        if (buyerConfirmedDelivery && !deliveryOtp?.requiresOtp) {
             return (
+                <InfoCard
+                    color="blue"
+                    title="Recebimento confirmado por você"
+                    message={`Sua confirmação foi registrada. O status mudará para Entregue assim que a confirmação da ${counterpartyLabel} for concluída.`}
+                />
+            );
+        }
+
+        return (
+            <div className="flex flex-col gap-2.5 w-full">
+                {counterpartyConfirmedDelivery && !buyerConfirmedDelivery && !deliveryOtp?.requiresOtp && (
+                    <InfoCard
+                        color="blue"
+                        title={`Entrega sinalizada pela ${counterpartyLabel}`}
+                        message="Confirme abaixo que você recebeu o pedido. Sem manifestação, o pedido será confirmado automaticamente em 48h."
+                    />
+                )}
                 <Button
                     variant="outline"
                     className="w-full h-12 font-bold border-brand-green text-brand-green hover:bg-brand-green/10"
@@ -964,9 +1018,8 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
                 >
                     {isConfirming ? <Spinner size={16} className="text-brand-green mr-2" /> : "Confirmar Recebimento"}
                 </Button>
-            );
-        }
-        return null;
+            </div>
+        );
     };
 
     const isStoreCreditMethodString = (raw?: string | null) => {
@@ -1359,7 +1412,7 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
         return fromApplied > 0.009 ? Math.round((fromApplied + Number.EPSILON) * 100) / 100 : 0;
     })();
     const appliedPromotionNames = Array.isArray(order.promotions_applied)
-        ? order.promotions_applied.map((p: any) => String(p?.name || "").trim()).filter(Boolean)
+        ? order.promotions_applied.map((p: any) => getPromotionDisplayName(p?.name)).filter(Boolean)
         : [];
     const paymentMethodDiscountVal = Math.max(0, Number(pricingSnapshot?.paymentMethodDiscount ?? order.payment_method_discount_amount ?? 0));
     const shippingVal = Math.max(0, Number(pricingSnapshot?.deliveryFee ?? order.delivery_fee ?? order.shipping_total ?? 0));
@@ -1633,7 +1686,7 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
     const handleEvidenceUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
         const files = event.target.files;
         if (!files) return;
-        const remaining = Math.max(0, 5 - returnEvidence.length);
+        const remaining = Math.max(0, 5 - (returnEvidence.length + returnEvidenceVideos.length));
         const newFiles = Array.from(files).slice(0, remaining);
         setReturnEvidence(prev => [...prev, ...newFiles]);
         event.target.value = "";
@@ -1641,6 +1694,56 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
 
     const handleRemoveEvidence = (index: number) => {
         setReturnEvidence(prev => prev.filter((_, i) => i !== index));
+    };
+
+    const handleEvidenceVideoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const files = event.target.files;
+        if (!files || files.length === 0) return;
+        const remaining = Math.max(0, 5 - (returnEvidence.length + returnEvidenceVideos.length));
+        if (remaining <= 0) {
+            toast({
+                title: "Limite atingido",
+                description: "Você pode anexar no máximo 5 arquivos de evidência.",
+                variant: "destructive",
+            });
+            event.target.value = "";
+            return;
+        }
+        const selectedFiles = Array.from(files).slice(0, remaining);
+        event.target.value = "";
+        setIsValidatingEvidenceVideo(true);
+        try {
+            const validated: Array<{ file: File; duration: number; previewUrl: string }> = [];
+            for (const file of selectedFiles) {
+                try {
+                    const { duration } = await validateVideoFile(file);
+                    validated.push({
+                        file,
+                        duration,
+                        previewUrl: URL.createObjectURL(file),
+                    });
+                } catch (err: any) {
+                    toast({
+                        title: "Vídeo inválido",
+                        description: err?.message || `O vídeo "${file.name}" deve ter entre ${MIN_VIDEO_DURATION_SECONDS} e ${MAX_VIDEO_DURATION_SECONDS} segundos.`,
+                        variant: "destructive",
+                    });
+                }
+            }
+            if (validated.length > 0) {
+                setReturnEvidenceVideos(prev => [...prev, ...validated]);
+            }
+        } finally {
+            setIsValidatingEvidenceVideo(false);
+        }
+    };
+
+    const handleRemoveEvidenceVideo = (index: number) => {
+        setReturnEvidenceVideos(prev => {
+            const target = prev[index];
+            if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+            return prev.filter((_, i) => i !== index);
+        });
     };
 
     const submitReturnRequest = async () => {
@@ -1775,6 +1878,25 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
                 }
             }
 
+            for (const videoItem of returnEvidenceVideos) {
+                const finalVideoFile = await compressVideoIfNeeded(videoItem.file, videoItem.duration);
+                const resolvedMime = resolveVideoMimeType(finalVideoFile);
+                const firstBytes = await readFirstBytes(finalVideoFile);
+                const uploaded = await evidenceUploader.uploadFile(finalVideoFile, {
+                    contentType: resolvedMime,
+                    duration: videoItem.duration,
+                    firstBytesBase64: bytesToBase64(firstBytes),
+                });
+                uploadedEvidence.push({
+                    file_url: uploaded.publicUrl,
+                    file_key: uploaded.key,
+                    file_name: finalVideoFile.name,
+                    file_type: uploaded.contentType || resolvedMime,
+                    file_size: finalVideoFile.size,
+                    metadata: { duration: Math.round(videoItem.duration) },
+                });
+            }
+
             const result = await createMarketplaceReturnRequestAction({
                 orderId: order.id,
                 resolution: returnResolution,
@@ -1803,6 +1925,9 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
             });
             if (!result.success) throw new Error(result.error);
             toast({ title: "Solicitação enviada", description: "A loja recebeu seu pedido de troca ou devolução." });
+            returnEvidenceVideos.forEach((v) => URL.revokeObjectURL(v.previewUrl));
+            setReturnEvidence([]);
+            setReturnEvidenceVideos([]);
             setSelectedExchangeItems([]);
             setIsReturnModalOpen(false);
             router.refresh();
@@ -2410,7 +2535,7 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
                                                             </span>
                                                         }
                                                     />
-                                                    <div className="pl-4 border-l-2 border-brand-border dark:border-dark-border space-y-1">
+                                                    <div className="lg:ml-6 lg:pl-6 lg:border-l-2 border-brand-border dark:border-dark-border space-y-1">
                                                         {marketplacePaymentLegs.map((leg) => (
                                                             <ListItem
                                                                 key={leg.key}
@@ -3228,18 +3353,90 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
                                     placeholder="Descreva detalhes adicionais sobre o motivo da troca/devolução (opcional)"
                                 />
                             </TabsContent>
-                            <TabsContent value="evidence" className="space-y-3 pt-4">
-                                <h4 className="text-sm font-medium text-brand-dark dark:text-dark-heading mb-1.5 truncate">Evidências</h4>
-                                <div className="max-w-full overflow-x-auto">
-                                    <ProductImagesSection
-                                        images={returnEvidence}
-                                        onImageUpload={handleEvidenceUpload}
-                                        onRemoveImage={handleRemoveEvidence}
-                                        onSetPrimaryImage={() => { }}
-                                        isEditing={true}
-                                    />
+                            <TabsContent value="evidence" className="space-y-4 pt-4">
+                                <div className="space-y-2">
+                                    <h4 className="text-sm font-medium text-brand-dark dark:text-dark-heading truncate">Imagens</h4>
+                                    <div className="max-w-full overflow-x-auto">
+                                        <ProductImagesSection
+                                            images={returnEvidence}
+                                            onImageUpload={handleEvidenceUpload}
+                                            onRemoveImage={handleRemoveEvidence}
+                                            onSetPrimaryImage={() => { }}
+                                            isEditing={true}
+                                        />
+                                    </div>
                                 </div>
-                                <p className="text-xs text-brand-inactive-text dark:text-dark-body font-medium">{returnEvidence.length}/5 arquivos</p>
+
+                                <div className="space-y-2.5 pt-2 border-t border-brand-border/60 dark:border-dark-border/60">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <div>
+                                            <h4 className="text-sm font-medium text-brand-dark dark:text-dark-heading">Vídeos</h4>
+                                            <p className="text-xs text-brand-inactive-text dark:text-dark-body">
+                                                MP4, WebM ou MOV • Mínimo {MIN_VIDEO_DURATION_SECONDS}s e máximo {MAX_VIDEO_DURATION_SECONDS}s (até 100MB)
+                                            </p>
+                                        </div>
+                                        {returnEvidence.length + returnEvidenceVideos.length < 5 && (
+                                            <label className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-brand-border dark:border-dark-border text-xs font-medium text-brand-dark dark:text-dark-heading hover:bg-brand-gray/60 dark:hover:bg-dark-border/40 transition-colors ${isValidatingEvidenceVideo ? "opacity-50 pointer-events-none" : "cursor-pointer"}`}>
+                                                {isValidatingEvidenceVideo ? (
+                                                    <Spinner className="w-3.5 h-3.5" />
+                                                ) : (
+                                                    <VideoIcon size={14} />
+                                                )}
+                                                <span>{isValidatingEvidenceVideo ? "Validando..." : "Adicionar vídeo"}</span>
+                                                <input
+                                                    type="file"
+                                                    accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+                                                    multiple
+                                                    onChange={handleEvidenceVideoUpload}
+                                                    disabled={isValidatingEvidenceVideo}
+                                                    className="hidden"
+                                                />
+                                            </label>
+                                        )}
+                                    </div>
+
+                                    {returnEvidenceVideos.length > 0 && (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            {returnEvidenceVideos.map((vid, idx) => (
+                                                <div
+                                                    key={`${vid.file.name}-${idx}`}
+                                                    className="relative rounded-xl overflow-hidden border border-brand-border dark:border-dark-border bg-brand-gray/30 dark:bg-dark-border/20"
+                                                >
+                                                    <video
+                                                        src={vid.previewUrl}
+                                                        controls
+                                                        playsInline
+                                                        preload="metadata"
+                                                        className="w-full h-36 object-cover bg-black"
+                                                    />
+                                                    <div className="flex items-center justify-between gap-2 px-3 py-2">
+                                                        <div className="min-w-0">
+                                                            <p className="text-xs font-medium text-brand-dark dark:text-dark-heading truncate">
+                                                                {vid.file.name}
+                                                            </p>
+                                                            <p className="text-[11px] text-brand-inactive-text dark:text-dark-body">
+                                                                {Math.round(vid.duration)}s • {formatFileSize(vid.file.size)}
+                                                            </p>
+                                                        </div>
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghostred"
+                                                            size="icon"
+                                                            onClick={() => handleRemoveEvidenceVideo(idx)}
+                                                            title="Remover vídeo"
+                                                        >
+                                                            <TrashIcon className="w-4 h-4" />
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+
+                                <p className="text-xs text-brand-inactive-text dark:text-dark-body font-medium">
+                                    {returnEvidence.length + returnEvidenceVideos.length}/5 arquivos
+                                </p>
                             </TabsContent>
                         </Tabs>
                     ) : (
@@ -3454,12 +3651,15 @@ export const MyOrderDetailPage = ({ order, onBack }: MyOrderDetailPageProps) => 
                         </div>
                     ) : (
                         <div className="flex flex-col gap-3 p-4">
-                            <p className="text-sm text-brand-dark dark:text-dark-body">
-                                Confirma que você já recebeu todos os produtos deste pedido em perfeitas condições?
-                            </p>
-                            <p className="text-xs text-brand-inactive-text dark:text-dark-body">
-                                Ao confirmar, o status do pedido será atualizado para <strong>Entregue</strong>.
-                            </p>
+                            <IconPlaceholder
+                                icon={RouteIcon}
+                                title="Confirma que você já recebeu todos os produtos deste pedido em perfeitas condições?"
+                                subtitle={
+                                    counterpartyConfirmedDelivery || order.delivery_type === "pickup"
+                                        ? "Ao confirmar, o status do pedido será atualizado para Entregue."
+                                        : `Sua confirmação será registrada. O pedido será concluído como Entregue assim que a ${counterpartyLabel} também confirmar a entrega.`
+                                }
+                            />
                         </div>
                     )}
                 </DefaultModal>

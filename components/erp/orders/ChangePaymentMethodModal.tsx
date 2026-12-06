@@ -5,7 +5,16 @@ import { DefaultModal, Button, FormDropdown, FormTextarea, InfoCard } from "@/co
 import { usePaymentMethods } from "@/hooks/use-payment-methods";
 import { changeOrderPaymentMethodAction } from "@/app/actions/erp/orders";
 import { formatPaymentMethodLabel } from "@/lib/utils/payment-method-label";
+import { stripStoreCreditFromMethodLabel } from "@/lib/payments/payment-method";
+import { formatCurrency } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
+
+export interface ChangePaymentMethodLegOption {
+  method: string;
+  amount: number;
+  paymentMethodId?: string | null;
+  installmentNumber?: number;
+}
 
 interface ChangePaymentMethodModalProps {
   isOpen: boolean;
@@ -13,6 +22,7 @@ interface ChangePaymentMethodModalProps {
   orderId: string;
   partnerId: string;
   currentPaymentMethod: string;
+  unpaidLegs?: ChangePaymentMethodLegOption[];
   onSuccess: (newMethod: string) => void;
 }
 
@@ -22,19 +32,32 @@ export default function ChangePaymentMethodModal({
   orderId,
   partnerId,
   currentPaymentMethod,
+  unpaidLegs = [],
   onSuccess,
 }: ChangePaymentMethodModalProps) {
   const { toast } = useToast();
   const { methods: activeMethods, isLoading: isLoadingMethods } = usePaymentMethods(partnerId);
 
+  const [selectedTargetIndex, setSelectedTargetIndex] = useState<number>(0);
   const [selectedMethodName, setSelectedMethodName] = useState<string>("");
   const [reason, setReason] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>("");
 
+  const hasMultipleUnpaidLegs = unpaidLegs.length > 1;
+  const selectedTargetLeg = useMemo(() => {
+    if (unpaidLegs.length === 0) return null;
+    if (unpaidLegs.length === 1) return unpaidLegs[0];
+    return unpaidLegs[selectedTargetIndex] || unpaidLegs[0];
+  }, [unpaidLegs, selectedTargetIndex]);
+
   const formattedCurrentMethod = useMemo(() => {
-    return formatPaymentMethodLabel(currentPaymentMethod || "Não informado", null);
-  }, [currentPaymentMethod]);
+    if (selectedTargetLeg) {
+      return formatPaymentMethodLabel(selectedTargetLeg.method || "Não informado", null);
+    }
+    const stripped = stripStoreCreditFromMethodLabel(currentPaymentMethod);
+    return formatPaymentMethodLabel(stripped || currentPaymentMethod || "Não informado", null);
+  }, [selectedTargetLeg, currentPaymentMethod]);
 
   const methodOptions = useMemo(() => {
     if (!activeMethods || activeMethods.length === 0) {
@@ -57,10 +80,15 @@ export default function ChangePaymentMethodModal({
 
   useEffect(() => {
     if (isOpen) {
+      setSelectedTargetIndex(0);
       setReason("");
       setErrorMessage("");
       setIsSubmitting(false);
+    }
+  }, [isOpen]);
 
+  useEffect(() => {
+    if (isOpen) {
       // Pré-selecionar o primeiro método diferente do atual
       const firstDifferent = methodOptions.find(
         (opt: any) => opt.value.trim().toLowerCase() !== formattedCurrentMethod.trim().toLowerCase()
@@ -100,6 +128,12 @@ export default function ChangePaymentMethodModal({
         newPaymentMethod: selectedMethodName,
         newPaymentMethodId: selectedId,
         reason: trimmedReason,
+        ...(selectedTargetLeg
+          ? {
+              targetMethod: selectedTargetLeg.method,
+              targetPaymentMethodId: selectedTargetLeg.paymentMethodId || null,
+            }
+          : {}),
       });
 
       if (!res.success) {
@@ -148,6 +182,28 @@ export default function ChangePaymentMethodModal({
           title="Método escolhido pelo cliente no checkout"
           message={`O cliente escolheu "${formattedCurrentMethod}". Apenas Proprietário, Administrador ou Gerente podem alterar este método mediante solicitação do cliente. A alteração e o motivo serão registrados no histórico do pedido para o cliente e para a loja.`}
         />
+
+        {hasMultipleUnpaidLegs && (
+          <div>
+            <label className="block text-sm font-semibold text-brand-dark dark:text-dark-heading mb-1.5">
+              Qual método deseja alterar? *
+            </label>
+            <FormDropdown
+              value={String(selectedTargetIndex)}
+              setValue={(val) => setSelectedTargetIndex(Number(val) || 0)}
+              options={unpaidLegs.map((leg, idx) => {
+                const label = formatPaymentMethodLabel(leg.method, null);
+                const inst = Number(leg.installmentNumber || 1);
+                return {
+                  value: String(idx),
+                  label: `${label}${inst > 1 ? ` (${inst}x)` : ""} — ${formatCurrency(leg.amount)}`,
+                };
+              })}
+              placeholder="Selecione o método a alterar"
+              disabled={isSubmitting}
+            />
+          </div>
+        )}
 
         <div>
           <label className="block text-sm font-semibold text-brand-dark dark:text-dark-heading mb-1.5">

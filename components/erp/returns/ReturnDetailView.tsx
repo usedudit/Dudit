@@ -434,17 +434,50 @@ export function ReturnDetailView({
                   </FormSection>
 
                   {request.return_evidence && request.return_evidence.length > 0 && (
-                    <FormSection title="Documentos de Evidência" hasSeparator>
+                    <FormSection title="Documentos e Vídeos de Evidência" hasSeparator>
                       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        {request.return_evidence.map((ev: any, idx: number) => (
-                          <div key={ev.id || idx} className="relative aspect-square rounded-xl overflow-hidden border border-brand-border dark:border-dark-border">
-                            <img
-                              src={ev.file_url}
-                              alt={`Documento ${idx + 1}`}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                        ))}
+                        {request.return_evidence.map((ev: any, idx: number) => {
+                          const isVideo = String(ev.file_type || "").startsWith("video/") || /\.(mp4|webm|mov)$/i.test(String(ev.file_name || ""))
+                          const isPdf = String(ev.file_type || "").includes("pdf") || String(ev.file_name || "").toLowerCase().endsWith(".pdf")
+                          const url = ev.signed_url || ev.file_url
+                          if (isVideo) {
+                            return (
+                              <div key={ev.id || idx} className="relative aspect-square rounded-xl overflow-hidden border border-brand-border dark:border-dark-border bg-black">
+                                <video
+                                  src={url}
+                                  controls
+                                  playsInline
+                                  preload="metadata"
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                            )
+                          }
+                          if (isPdf) {
+                            return (
+                              <a
+                                key={ev.id || idx}
+                                href={url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="relative aspect-square rounded-xl overflow-hidden border border-brand-border dark:border-dark-border bg-brand-gray/30 flex items-center justify-center p-3 text-center"
+                              >
+                                <span className="text-xs font-semibold text-brand-dark dark:text-dark-heading truncate">
+                                  {ev.file_name || `Documento ${idx + 1}`}
+                                </span>
+                              </a>
+                            )
+                          }
+                          return (
+                            <div key={ev.id || idx} className="relative aspect-square rounded-xl overflow-hidden border border-brand-border dark:border-dark-border">
+                              <img
+                                src={url}
+                                alt={`Documento ${idx + 1}`}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          )
+                        })}
                       </div>
                     </FormSection>
                   )}

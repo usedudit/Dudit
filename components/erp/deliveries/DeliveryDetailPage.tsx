@@ -111,16 +111,18 @@ export default function DeliveryDetailPage({
     const [deliveryOtpCheck, setDeliveryOtpCheck] = useState<{
         loading: boolean
         requiresOtp: boolean
+        requiresMutualConfirmation?: boolean
         otpOrderCount: number
         orderNumber?: string | null
         customerName?: string | null
-    }>({ loading: false, requiresOtp: false, otpOrderCount: 0 })
+    }>({ loading: false, requiresOtp: false, requiresMutualConfirmation: false, otpOrderCount: 0 })
     const [orderOtpCheck, setOrderOtpCheck] = useState<{
         loading: boolean
         requiresOtp: boolean
+        requiresMutualConfirmation?: boolean
         orderNumber?: string | null
         customerName?: string | null
-    }>({ loading: false, requiresOtp: false })
+    }>({ loading: false, requiresOtp: false, requiresMutualConfirmation: false })
     const normalizedRole = String(userRole || "").toLowerCase()
     const isOwnerOrAdmin = normalizedRole === "owner" || normalizedRole === "admin"
     const isDelivery = normalizedRole === "delivery"
@@ -158,6 +160,7 @@ export default function DeliveryDetailPage({
                 setDeliveryOtpCheck({
                     loading: false,
                     requiresOtp: Boolean(res.success && res.requiresOtp),
+                    requiresMutualConfirmation: Boolean(res.success && res.requiresMutualConfirmation),
                     otpOrderCount: res.otpOrderCount ?? 0,
                     orderNumber: res.orderNumber ?? null,
                     customerName: res.customerName ?? null,
@@ -184,6 +187,7 @@ export default function DeliveryDetailPage({
                 setOrderOtpCheck({
                     loading: false,
                     requiresOtp: Boolean(res.success && res.requiresOtp && !res.isConfirmed),
+                    requiresMutualConfirmation: Boolean(res.success && res.requiresMutualConfirmation),
                     orderNumber: targetOrder?.order_number || null,
                     customerName: targetOrder?.customer_name || null,
                 })
@@ -200,6 +204,8 @@ export default function DeliveryDetailPage({
         const effectiveBypass = isOwnerOrAdmin && bypassOtp
         const trimmedOtp = deliveryOtp.trim() || undefined
         const requiresOtpNow = deliveryOtpCheck.requiresOtp
+        const requiresMutualNow = Boolean(deliveryOtpCheck.requiresMutualConfirmation)
+        const allowBypassNow = requiresOtpNow || requiresMutualNow
         const trimmedBypassReason = bypassReason.trim() || undefined
         setIsStatusModalOpen(false)
         setDelivery((current: any) => current ? { ...current, status: selectedNewStatus } : current)
@@ -210,11 +216,17 @@ export default function DeliveryDetailPage({
                 partnerId,
                 status: selectedNewStatus as any,
                 deliveryOtp: !effectiveBypass ? trimmedOtp : undefined,
-                bypassOtp: requiresOtpNow ? effectiveBypass : false,
-                bypassReason: requiresOtpNow && effectiveBypass ? trimmedBypassReason : undefined,
+                bypassOtp: allowBypassNow ? effectiveBypass : false,
+                bypassReason: allowBypassNow && effectiveBypass ? trimmedBypassReason : undefined,
             })
             if (res.success) {
-                toast.success("Status da entrega atualizado com sucesso!")
+                if ((res as any).awaitingBuyerConfirmation) {
+                    setDelivery((current: any) => current ? { ...current, status: "sent" } : current)
+                    onStatusUpdated?.(delivery.id, "sent")
+                    toast.success("Entrega sinalizada pela loja! Aguardando confirmação do cliente (auto-confirmação em 48h).")
+                } else {
+                    toast.success("Status da entrega atualizado com sucesso!")
+                }
                 setDeliveryOtp("")
                 setBypassOtp(false)
                 setBypassReason("")
@@ -395,7 +407,13 @@ export default function DeliveryDetailPage({
                 bypassReason: effectiveBypass ? resolvedBypassReason : undefined,
             })
             if (res.success) {
-                toast.success("Status do pedido atualizado com sucesso!")
+                if ((res as any).awaitingBuyerConfirmation) {
+                    setDelivery(prevDelivery)
+                    setSelectedLink(prevSelectedLink)
+                    toast.success("Entrega sinalizada! Aguardando confirmação do cliente (auto-confirmação em 48h).")
+                } else {
+                    toast.success("Status do pedido atualizado com sucesso!")
+                }
                 setDeliveryOtp("")
                 setBypassOtp(false)
                 setBypassReason("")
@@ -912,6 +930,39 @@ export default function DeliveryDetailPage({
                             checkboxId="erp-bypass-otp-detail"
                         />
                     )}
+
+                    {selectedNewStatus === "delivered" && !deliveryOtpCheck.requiresOtp && deliveryOtpCheck.requiresMutualConfirmation && (
+                        <div className="flex flex-col gap-3 p-3 bg-brand-primary/5 dark:bg-brand-primary/10 rounded-lg border border-brand-primary/20">
+                            <p className="text-xs font-semibold text-brand-primary">
+                                Confirmação dupla (Loja + Cliente)
+                            </p>
+                            <p className="text-xs text-brand-inactive-text dark:text-dark-body">
+                                Ao salvar, a entrega será sinalizada e aguardará a confirmação do cliente (auto-confirmação automática em 48h).
+                            </p>
+                            {isOwnerOrAdmin && (
+                                <>
+                                    {bypassOtp && (
+                                        <input
+                                            type="text"
+                                            placeholder="Motivo da conclusão forçada (Admin)"
+                                            value={bypassReason}
+                                            onChange={(e) => setBypassReason(e.target.value)}
+                                            className="w-full rounded-lg border border-brand-border dark:border-dark-border bg-white dark:bg-dark-surface px-3 py-2 text-xs text-brand-dark dark:text-dark-heading"
+                                        />
+                                    )}
+                                    <label className="flex items-center gap-2 text-xs font-medium text-brand-dark dark:text-dark-heading cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={bypassOtp}
+                                            onChange={(e) => setBypassOtp(e.target.checked)}
+                                            className="rounded border-gray-300 text-brand-primary focus:ring-brand-primary h-4 w-4"
+                                        />
+                                        Forçar conclusão agora sem aguardar cliente (Admin)
+                                    </label>
+                                </>
+                            )}
+                        </div>
+                    )}
                 </div>
             </DefaultModal>
 
@@ -996,6 +1047,39 @@ export default function DeliveryDetailPage({
                                 otpOrderCount={1}
                                 checkboxId="erp-bypass-otp-single"
                             />
+                        )}
+
+                        {orderNewStatus === "delivered" && !orderOtpCheck.requiresOtp && orderOtpCheck.requiresMutualConfirmation && (
+                            <div className="flex flex-col gap-3 p-3 bg-brand-primary/5 dark:bg-brand-primary/10 rounded-lg border border-brand-primary/20">
+                                <p className="text-xs font-semibold text-brand-primary">
+                                    Confirmação dupla (Loja + Cliente)
+                                </p>
+                                <p className="text-xs text-brand-inactive-text dark:text-dark-body">
+                                    Ao salvar, a entrega será sinalizada e aguardará a confirmação do cliente (auto-confirmação automática em 48h).
+                                </p>
+                                {isOwnerOrAdmin && (
+                                    <>
+                                        {bypassOtp && (
+                                            <input
+                                                type="text"
+                                                placeholder="Motivo da conclusão forçada (Admin)"
+                                                value={bypassReason}
+                                                onChange={(e) => setBypassReason(e.target.value)}
+                                                className="w-full rounded-lg border border-brand-border dark:border-dark-border bg-white dark:bg-dark-surface px-3 py-2 text-xs text-brand-dark dark:text-dark-heading"
+                                            />
+                                        )}
+                                        <label className="flex items-center gap-2 text-xs font-medium text-brand-dark dark:text-dark-heading cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={bypassOtp}
+                                                onChange={(e) => setBypassOtp(e.target.checked)}
+                                                className="rounded border-gray-300 text-brand-primary focus:ring-brand-primary h-4 w-4"
+                                            />
+                                            Forçar conclusão agora sem aguardar cliente (Admin)
+                                        </label>
+                                    </>
+                                )}
+                            </div>
                         )}
                     </div>
                 </DefaultModal>

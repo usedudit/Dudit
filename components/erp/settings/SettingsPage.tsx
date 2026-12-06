@@ -16,6 +16,7 @@ import {
   CadastrosIcon,
   ShoppingCartIcon,
   MotorbikeIcon,
+  StoreManagementIcon,
 } from "@/lib/icons"
 
 import { BusinessDataSubPage } from "./BusinessDataSubPage"
@@ -259,12 +260,12 @@ export function SettingsTabs({ partner, paymentMethods, role }: SettingsTabsProp
                         <FadeIn className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                           {canAccessBusinessData && (
                             <ListItem
-                              icon={Store}
+                              icon={StoreManagementIcon}
                               title="Dados do Negócio"
                               description="Gerencie informações da empresa, endereço e contatos comerciais."
                               onClick={() => navigateToSubpage("business-data")}
                               showChevron
-                              className="px-4 py-3 gap-4"
+                              className="px-4 py-3"
                             />
                           )}
                           {showVitrine && (
@@ -274,7 +275,7 @@ export function SettingsTabs({ partner, paymentMethods, role }: SettingsTabsProp
                               description={isDesapego ? "Personalize banner, logo, status da vitrine e endereço." : "Personalize o banner, logo e o status de exibição da sua vitrine online."}
                               onClick={() => navigateToSubpage("vitrine")}
                               showChevron
-                              className="px-4 py-3 gap-4"
+                              className="px-4 py-3"
                             />
                           )}
                           {isDesapego && canAccessResources && (
@@ -284,7 +285,7 @@ export function SettingsTabs({ partner, paymentMethods, role }: SettingsTabsProp
                               description="Ative ou desative anúncios de produtos e serviços."
                               onClick={() => navigateToSubpage("resources")}
                               showChevron
-                              className="px-4 py-3 gap-4"
+                              className="px-4 py-3"
                             />
                           )}
                           {canAccessTeam && (
@@ -299,7 +300,7 @@ export function SettingsTabs({ partner, paymentMethods, role }: SettingsTabsProp
                               description="Convide membros, defina funções e gerencie permissões de acesso."
                               onClick={() => teamPlanBlocked ? openPlanUpgrade("crescer") : navigateToSubpage("team")}
                               showChevron
-                              className="px-4 py-3 gap-4"
+                              className="px-4 py-3"
                             />
                           )}
                           {canAccessSubscription && (
@@ -309,7 +310,7 @@ export function SettingsTabs({ partner, paymentMethods, role }: SettingsTabsProp
                               description="Visualize seu plano atual, faturas e métodos de pagamento."
                               onClick={() => navigateToSubpage("subscription")}
                               showChevron
-                              className="px-4 py-3 gap-4"
+                              className="px-4 py-3"
                             />
                           )}
                         </FadeIn>
@@ -327,7 +328,7 @@ export function SettingsTabs({ partner, paymentMethods, role }: SettingsTabsProp
                                 description="Margem de lucro, descontos, estoque, PDV e modelos de recibos."
                                 onClick={() => navigateToSubpage("sales-settings")}
                                 showChevron
-                                className="px-4 py-3 gap-4"
+                                className="px-4 py-3"
                               />
                             )}
                             {canAccessPayments && (
@@ -342,7 +343,7 @@ export function SettingsTabs({ partner, paymentMethods, role }: SettingsTabsProp
                                 description="Configure os métodos de pagamento aceitos e as taxas de operadoras."
                                 onClick={() => navigateToSubpage("payment-methods")}
                                 showChevron
-                                className="px-4 py-3 gap-4"
+                                className="px-4 py-3"
                               />
                             )}
                             {canAccessDelivery && (
@@ -357,7 +358,7 @@ export function SettingsTabs({ partner, paymentMethods, role }: SettingsTabsProp
                                 description="Configure taxas de entrega, raios de atendimento e horários."
                                 onClick={() => navigateToSubpage("delivery")}
                                 showChevron
-                                className="px-4 py-3 gap-4"
+                                className="px-4 py-3"
                               />
                             )}
                             {canAccessCommissions && (
@@ -372,7 +373,7 @@ export function SettingsTabs({ partner, paymentMethods, role }: SettingsTabsProp
                                 description="Defina regras de comissão para vendedores e entregadores."
                                 onClick={() => navigateToSubpage("comissao")}
                                 showChevron
-                                className="px-4 py-3 gap-4"
+                                className="px-4 py-3"
                               />
                             )}
                             {canAccessReturns && (
@@ -382,7 +383,7 @@ export function SettingsTabs({ partner, paymentMethods, role }: SettingsTabsProp
                                 description="Defina as políticas de troca e devoluções do seu negócio."
                                 onClick={() => navigateToSubpage("trocas")}
                                 showChevron
-                                className="px-4 py-3 gap-4"
+                                className="px-4 py-3"
                               />
                             )}
                           </FadeIn>
@@ -401,7 +402,7 @@ export function SettingsTabs({ partner, paymentMethods, role }: SettingsTabsProp
                                 description="Ative ou desative modulos do sistema para limpar o menu."
                                 onClick={() => navigateToSubpage("resources")}
                                 showChevron
-                                className="px-4 py-3 gap-4"
+                                className="px-4 py-3"
                               />
                             )}
                             {canAccessIntegrations && (
@@ -416,7 +417,7 @@ export function SettingsTabs({ partner, paymentMethods, role }: SettingsTabsProp
                                 description="Conecte-se com plataformas externas e APIs de terceiros."
                                 onClick={() => navigateToSubpage("integrations")}
                                 showChevron
-                                className="px-4 py-3 gap-4"
+                                className="px-4 py-3"
                               />
                             )}
                           </FadeIn>

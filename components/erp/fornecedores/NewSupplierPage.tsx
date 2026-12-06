@@ -24,6 +24,7 @@ import {
     FormSection,
     ThreeDotsLoader,
     SidebarCard,
+    IEInput
 } from "@/components/reusable"
 import { CepInput } from "@/components/reusable/Inputs/CepInput"
 import { CpfCnpjInput } from "@/components/reusable/Inputs/CpfCnpjInput"
@@ -603,20 +604,15 @@ const NewSupplierPage: FC<NewSupplierPageProps> = ({ onBack, partnerId, supplier
                                                                         />
                                                                         {isSearchingCnpj && <span className="text-[11px] text-brand-primary animate-pulse font-medium">Consultando CNPJ...</span>}
                                                                     </div>
-                                                                    <Input label="Inscrição Estadual" placeholder="Isento ou número da IE" value={ie} onChange={(e) => setIe(e.target.value)} disabled={ieIsento} />
-                                                                </div>
-                                                                <div className="flex items-center gap-3">
-                                                                    <Checkbox
-                                                                        id="supplierIeIsento"
-                                                                        checked={ieIsento}
-                                                                        onChange={(e) => {
-                                                                            setIeIsento(e)
-                                                                            if (e) setIe("")
-                                                                        }}
+                                                                    <IEInput
+                                                                        label="Inscrição Estadual"
+                                                                        placeholder="Número da IE"
+                                                                        value={ie}
+                                                                        onChange={(val) => setIe(val)}
+                                                                        isExempt={ieIsento}
+                                                                        onExemptChange={setIeIsento}
+                                                                        name="inscricaoEstadual"
                                                                     />
-                                                                    <label htmlFor="supplierIeIsento" className="text-sm font-medium text-brand-dark dark:text-dark-heading cursor-pointer select-none">
-                                                                        Inscrição Estadual isenta (IE Isento)
-                                                                    </label>
                                                                 </div>
                                                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                                                     <Input label="Nome Fantasia" placeholder="Nome comercial" value={fantasia} onChange={(e) => setFantasia(e.target.value)} maxLength={150} />

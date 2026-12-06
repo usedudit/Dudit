@@ -26,9 +26,13 @@ describe("humanizeTimelineChangeLine", () => {
     expect(humanizeTimelineChangeLine("status de entrega: Pronto para retirada")).toBe("Pedido pronto para retirada.")
     expect(humanizeTimelineChangeLine("alterou status de entrega: Não enviado -> Retirado")).toBe("Pedido retirado pelo cliente.")
     expect(humanizeTimelineChangeLine("alterou status de entrega: Saiu para entrega -> Falha na entrega")).toBe("Tentativa de entrega não realizada.")
-    expect(humanizeTimelineChangeLine("alterou status de entrega: Pendente -> Em preparação")).toBe("Pedido em separação.")
+    expect(humanizeTimelineChangeLine("alterou status de entrega: Pendente -> Em preparação")).toBe("Pedido em preparação.")
     expect(humanizeTimelineChangeLine("alterou status de entrega: Pendente -> Cancelado")).toBe("Entrega do pedido cancelada.")
     expect(humanizeTimelineChangeLine("alterou status de entrega: cancelado -> Não enviado")).toBe("Pedido aguardando envio.")
+  })
+
+  it("standardizes carrier shipment status lines cleanly", () => {
+    expect(humanizeTimelineChangeLine('Status de envio (transportadora) alterado para "Postado".')).toBe("Status da transportadora: Postado.")
   })
 
   it("standardizes payment status lines cleanly", () => {

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import { ChevronRightIcon, XIcon, MoneyIcon, TagIcon, FileIcon, PackageIcon, StarIcon } from "@/lib/icons"
 import { formatCurrency } from "@/lib/utils"
+import { getPromotionDisplayName } from "@/lib/utils/promotion-name"
 import { getDeliveryStatusForCarrier } from "@/lib/orders/carrier-status"
 import { getPrimaryProductDisplayImage } from "@/lib/utils/product-display-images"
 import { Button, AlertModal, DefaultModal, MoneyInput, PercentageInput, InfoCard, Input, IconPlaceholder, ListItem, RadioButton, Badge, FormTextarea } from "@/components/reusable"
@@ -518,7 +519,7 @@ export default function POSPage({ partnerId, activeStoreId, initialData, initial
     const appliedPromotionNames = useMemo(() => {
         if ((pricingResult.appliedPromotionIds || []).length === 0) return []
         return pricingResult.appliedPromotionIds
-            .map((id) => pdvPromotions.find((p) => p.id === id)?.name || "")
+            .map((id) => getPromotionDisplayName(pdvPromotions.find((p) => p.id === id)?.name))
             .filter(Boolean)
     }, [pricingResult.appliedPromotionIds, pdvPromotions])
 

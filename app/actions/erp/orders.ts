@@ -24,6 +24,11 @@ import {
   getPaymentStatusLabel,
 } from "@/lib/orders/status";
 import { resolveEffectiveDeliveryStatus } from "@/lib/delivery/status-resolver";
+import { isCarrierOrder } from "@/lib/orders/carrier-status";
+import {
+  SUPERFRETE_LABEL_STATUS,
+  SUPERFRETE_LABEL_STATUS_TO_DELIVERY_STATUS,
+} from "@/lib/services/shipping/superfrete";
 import { getOrderHistoryEntries } from "@/lib/services/order-history.service";
 import { logAuditEvent } from "@/lib/services/timeline.service";
 import { syncCancelledOrderAppointmentsAndTransactions } from "@/lib/services/sync-cancellation";
@@ -43,6 +48,7 @@ import {
   type SplitInputRow,
 } from "@/lib/payments/split-breakdown";
 import { computeOrderPreparationEstimate } from "@/lib/utils/order-preparation";
+import { getPromotionDisplayName } from "@/lib/utils/promotion-name";
 import {
   createCommissionExpenseForEntity,
   reverseCommissionForEntity,
@@ -2866,7 +2872,7 @@ export async function createERPOrderAction(data: ERPOrderPayload) {
             const p = filteredPromotions.find((promo) => promo.id === id);
             return {
               id,
-              name: p?.name || "Promoção",
+              name: getPromotionDisplayName(p?.name) || "Promoção",
               type: p?.promotionType,
               discount_amount:
                 p?.promotionType === "discount" || p?.promotionType === "buy_x_pay_y"
@@ -3260,7 +3266,7 @@ export async function createERPOrderAction(data: ERPOrderPayload) {
             entityId: order.id,
             actionType: "created",
             changeLines: [
-              `Brinde da campanha "${promo.name}" temporariamente indisponível (sem estoque).`,
+              `Brinde da campanha "${getPromotionDisplayName(promo.name)}" temporariamente indisponível (sem estoque).`,
             ],
             source: "erp",
           }),
@@ -5355,7 +5361,7 @@ export async function updateERPOrderAction(
       entityId: orderId,
       actionType: "updated",
       changeLines: [
-        `Brinde da campanha "${promo.name}" temporariamente indisponível (sem estoque).`,
+        `Brinde da campanha "${getPromotionDisplayName(promo.name)}" temporariamente indisponível (sem estoque).`,
       ],
       source: adminBypass ? "admin" : "erp",
     });
@@ -5978,7 +5984,7 @@ export async function updateOrdersStatusInBatchAction(payload: {
   const { data: currentOrders } = await supabase
     .from("orders")
     .select(
-      "id, order_number, situation, delivery_status, notes, total_amount, paid_amount, payment_method, payment_provider, payment_breakdown, checkout_fulfillment, payment_expires_at, payment_method_discount_amount, payment_method_extra_amount, finance_account_id, buyer_id, customer_name, customer_id, previous_situation_before_cancel, stock_restored_on_cancel, inventory_deducted, created_by, store_id, order_source, exchange_return_request_id, updated_at, order_items(product_id, variant_id, quantity)",
+      "id, order_number, situation, delivery_status, delivery_type, delivery_breakdown, delivery_departure_at, delivery_arrived_at, delivery_completed_at, notes, total_amount, paid_amount, payment_method, payment_provider, payment_breakdown, checkout_fulfillment, payment_expires_at, payment_method_discount_amount, payment_method_extra_amount, finance_account_id, buyer_id, customer_name, customer_id, previous_situation_before_cancel, stock_restored_on_cancel, inventory_deducted, created_by, store_id, order_source, exchange_return_request_id, updated_at, order_items(product_id, variant_id, quantity), order_shipments(id, kind, status, paid_at, created_at)",
     )
     .in("id", payload.orderIds)
     .eq("partner_id", payload.partnerId);
@@ -6637,6 +6643,12 @@ export async function updateOrdersStatusInBatchAction(payload: {
   const overrideOrderIds = new Set<string>();
   const successfullyUpdatedOrderIds = new Set<string>();
   const paymentConcurrencyConflicts: string[] = [];
+  // Carrier orders updated through the bulk delivery status flow. Keyed by
+  // order id so the history block can log the carrier label that was applied.
+  const carrierDeliveryHistoryByOrderId = new Map<string, { newLabel: string }>();
+  // Effective delivery status for the bulk "delivery_status" action. Null when
+  // the action targets carrier statuses instead of the canonical set.
+  let effectiveDeliveryStatus: string | null = null;
 
   if (payload.actionType === "payment_status") {
     const requestedStatus = paymentStatusMap[payload.statusValue || ""];
@@ -6982,34 +6994,188 @@ export async function updateOrdersStatusInBatchAction(payload: {
       "delivery_failed",
       "cancelled",
     ]);
+    const allowedCarrierStatuses = new Set([
+      "pending",
+      "released",
+      "posted",
+      "in_transit",
+      "delivered",
+      "cancelled",
+      "failed",
+    ]);
 
-    if (
-      !payload.statusValue ||
-      !allowedDeliveryStatuses.has(payload.statusValue)
-    ) {
+    // The bulk UI may prefix the status with the scope it applies to
+    // ("carrier:" / "delivery:"). Plain values remain supported for the
+    // single-order callers. A plain carrier-only status (ex.: "posted") is
+    // also treated as carrier scope.
+    const rawStatusValue = String(payload.statusValue || "").trim();
+    const hasExplicitCarrierScope = rawStatusValue.startsWith("carrier:");
+    const normalizedStatusValue = hasExplicitCarrierScope
+      ? rawStatusValue.slice("carrier:".length)
+      : rawStatusValue;
+    const isCarrierStatusScope =
+      hasExplicitCarrierScope ||
+      (!allowedDeliveryStatuses.has(normalizedStatusValue) &&
+        allowedCarrierStatuses.has(normalizedStatusValue));
+
+    if (isCarrierStatusScope) {
+      if (!allowedCarrierStatuses.has(normalizedStatusValue)) {
+        return { error: "Status de envio da transportadora inválido para atualização em massa." };
+      }
+    } else if (!allowedDeliveryStatuses.has(normalizedStatusValue)) {
       return { error: "Status de envio invalido para atualizacao em massa." };
     }
 
+    effectiveDeliveryStatus = isCarrierStatusScope
+      ? null
+      : normalizedStatusValue;
+    const carrierStatusValue = isCarrierStatusScope
+      ? normalizedStatusValue
+      : null;
+
     let deliveryProcessedCount = 0;
 
+    // ─── Carrier orders ───────────────────────────────────────────────────
+    // Carrier orders must be updated through order_shipments and mapped back
+    // to orders.delivery_status; writing an arbitrary delivery status on them
+    // leaves the carrier label out of sync.
+    if (isCarrierStatusScope && carrierStatusValue) {
+      const carrierOrders = (currentOrders || []).filter(
+        (order: any) => order.situation !== "cancelled" && isCarrierOrder(order),
+      );
+      const nonCarrierCount = (currentOrders || []).filter(
+        (order: any) => order.situation !== "cancelled" && !isCarrierOrder(order),
+      ).length;
+
+      if (carrierOrders.length === 0) {
+        return {
+          error: "Nenhum pedido selecionado possui envio por transportadora.",
+        };
+      }
+
+      const carrierNowIso = new Date().toISOString();
+      for (const order of carrierOrders) {
+        const shipments = (Array.isArray(order.order_shipments)
+          ? order.order_shipments
+          : []
+        )
+          .filter((shipment: any) => shipment && shipment.kind !== "return")
+          .sort(
+            (a: any, b: any) =>
+              new Date(b.created_at || 0).getTime() -
+              new Date(a.created_at || 0).getTime(),
+          );
+        const shipment = shipments[0] || null;
+        const mappedDeliveryStatus =
+          SUPERFRETE_LABEL_STATUS_TO_DELIVERY_STATUS[carrierStatusValue];
+        const shipmentStatusChanged = shipment
+          ? String(shipment.status || "") !== carrierStatusValue
+          : false;
+        const orderStatusChanged = mappedDeliveryStatus
+          ? String(order.delivery_status || "") !== mappedDeliveryStatus
+          : false;
+
+        if (shipment?.id) {
+          const shipmentPatch: Record<string, unknown> = {
+            status: carrierStatusValue,
+          };
+          if (carrierStatusValue === "released" && !shipment.paid_at) {
+            shipmentPatch.paid_at = carrierNowIso;
+          }
+          if (carrierStatusValue === "delivered") {
+            shipmentPatch.delivered_at = carrierNowIso;
+          }
+          if (carrierStatusValue === "cancelled") {
+            shipmentPatch.cancelled_at = carrierNowIso;
+          }
+
+          const { error: shipmentError } = await supabase
+            .from("order_shipments")
+            .update(shipmentPatch)
+            .eq("id", shipment.id)
+            .eq("partner_id", payload.partnerId);
+          if (shipmentError) return { error: shipmentError.message };
+        }
+
+        if (mappedDeliveryStatus) {
+          const orderPatch: Record<string, unknown> = {
+            delivery_status: mappedDeliveryStatus,
+          };
+          if (carrierStatusValue === "posted" && !order.delivery_departure_at) {
+            orderPatch.delivery_departure_at = carrierNowIso;
+          }
+          if (carrierStatusValue === "delivered") {
+            if (!order.delivery_arrived_at) {
+              orderPatch.delivery_arrived_at = carrierNowIso;
+            }
+            if (!order.delivery_completed_at) {
+              orderPatch.delivery_completed_at = carrierNowIso;
+            }
+          }
+
+          const { error: orderError } = await supabase
+            .from("orders")
+            .update(orderPatch)
+            .eq("id", order.id)
+            .eq("partner_id", payload.partnerId);
+          if (orderError) return { error: orderError.message };
+        }
+
+        successfullyUpdatedOrderIds.add(String(order.id));
+        if (shipmentStatusChanged || orderStatusChanged) {
+          carrierDeliveryHistoryByOrderId.set(String(order.id), {
+            newLabel:
+              SUPERFRETE_LABEL_STATUS[carrierStatusValue] || carrierStatusValue,
+          });
+        }
+        deliveryProcessedCount += 1;
+      }
+
+      if (nonCarrierCount > 0) {
+        overallWarnings.push(
+          `${nonCarrierCount} pedido(s) de entrega própria foram ignorados porque o status escolhido é da transportadora.`,
+        );
+      }
+    }
+
+    // ─── Own-delivery orders ──────────────────────────────────────────────
     // P4: separa os pedidos elegíveis em dois grupos para evitar N UPDATEs sequenciais:
     // - finalizeOrders: precisam finalizar o estoque antes do update (efeito colateral, loop individual)
     // - simpleOrders: apenas mudança de status idêntica -> um único UPDATE em massa via .in()
     const eligibleDeliveryOrders: any[] = [];
+    let skippedCarrierCount = 0;
     for (const order of currentOrders || []) {
       if (order.situation === "cancelled") {
         continue;
       }
+      if (isCarrierStatusScope) {
+        // Carrier scope is applied above only. Own-delivery orders are skipped
+        // and reported through `nonCarrierCount`.
+        continue;
+      }
+      if (isCarrierOrder(order)) {
+        skippedCarrierCount += 1;
+        continue;
+      }
       eligibleDeliveryOrders.push(order);
     }
+    if (!isCarrierStatusScope && skippedCarrierCount > 0) {
+      overallWarnings.push(
+        `${skippedCarrierCount} pedido(s) com transportadora foram ignorados. Use um status "Transportadora: ..." para atualizá-los.`,
+      );
+    }
 
-    if (payload.statusValue === "delivered") {
+    const awaitingBuyerOrderIds = new Set<string>();
+
+    if (effectiveDeliveryStatus === "delivered") {
       const { doesOrderRequireDeliveryOtp, verifyAndConsumeDeliveryOtp, bypassDeliveryOtp } = await import("@/lib/services/delivery-otp.service");
       const otpRequiredOrders: any[] = [];
+      const otpRequiredIdSet = new Set<string>();
       for (const order of eligibleDeliveryOrders) {
         const req = await doesOrderRequireDeliveryOtp(order.id, { orderData: order });
         if (req.requiresOtp) {
           otpRequiredOrders.push(order);
+          otpRequiredIdSet.add(String(order.id));
         }
       }
 
@@ -7051,21 +7217,52 @@ export async function updateOrdersStatusInBatchAction(payload: {
           }
         }
       }
+
+      // Mutual confirmation for non-OTP orders (store internal & carrier)
+      const nonOtpOrders = eligibleDeliveryOrders.filter((order) => !otpRequiredIdSet.has(String(order.id)));
+      if (nonOtpOrders.length > 0) {
+        const { recordCounterpartyDeliveryConfirmation } = await import("@/lib/services/delivery-confirmation.service");
+        for (const order of nonOtpOrders) {
+          const mutualRes = await recordCounterpartyDeliveryConfirmation({
+            orderId: order.id,
+            partnerId: payload.partnerId,
+            actorUserId: user.id,
+            actorSource: "erp",
+            bypassMutual: Boolean(payload.bypassOtp),
+            bypassReason: payload.bypassReason || payload.changeReason,
+            isOwnerOrAdmin: isAdmin,
+            orderData: order,
+            adminClient: supabase,
+          });
+          if (!mutualRes.success) {
+            return { error: mutualRes.error || "Não foi possível confirmar a entrega." };
+          }
+          if (mutualRes.status === "awaiting_buyer") {
+            awaitingBuyerOrderIds.add(String(order.id));
+          }
+        }
+      }
     }
 
+    const ordersReadyForStatusUpdate = eligibleDeliveryOrders.filter(
+      (order) => !awaitingBuyerOrderIds.has(String(order.id)),
+    );
+
     const finalizeDeliveryOrders = capabilities.hasStockMovements
-      ? eligibleDeliveryOrders.filter(
+      ? ordersReadyForStatusUpdate.filter(
         (order) =>
           !order.inventory_deducted &&
-          shouldDeductInventory(payload.statusValue),
+          !!effectiveDeliveryStatus &&
+          shouldDeductInventory(effectiveDeliveryStatus),
       )
       : [];
-    const simpleDeliveryOrders = eligibleDeliveryOrders.filter(
+    const simpleDeliveryOrders = ordersReadyForStatusUpdate.filter(
       (order) =>
         !(
           !order.inventory_deducted &&
           capabilities.hasStockMovements &&
-          shouldDeductInventory(payload.statusValue)
+          !!effectiveDeliveryStatus &&
+          shouldDeductInventory(effectiveDeliveryStatus)
         ),
     );
 
@@ -7108,7 +7305,7 @@ export async function updateOrdersStatusInBatchAction(payload: {
       const { error } = await supabase
         .from("orders")
         .update({
-          delivery_status: payload.statusValue,
+          delivery_status: effectiveDeliveryStatus as string,
           inventory_deducted: true,
         })
         .eq("id", order.id)
@@ -7154,7 +7351,7 @@ export async function updateOrdersStatusInBatchAction(payload: {
       import("@/lib/services/integrations/erp-sync")
         .then(async ({ exportOrderToConnectedErps, updateOrderStatusOnConnectedErps, syncItemsStockToConnectedErps }) => {
           const exportRes = await exportOrderToConnectedErps(order.id);
-          const erpSit = payload.statusValue === "delivered" ? "entregue" : "enviado";
+          const erpSit = effectiveDeliveryStatus === "delivered" ? "entregue" : "enviado";
           const statusRes = !exportRes.exportedProviders.length
             ? await updateOrderStatusOnConnectedErps({ orderId: order.id, situacao: erpSit })
             : { stockHandledProviders: [] as string[] };
@@ -7175,7 +7372,7 @@ export async function updateOrdersStatusInBatchAction(payload: {
     if (simpleDeliveryOrders.length > 0) {
       const { error } = await supabase
         .from("orders")
-        .update({ delivery_status: payload.statusValue })
+        .update({ delivery_status: effectiveDeliveryStatus as string })
         .in(
           "id",
           simpleDeliveryOrders.map((order) => order.id),
@@ -7188,8 +7385,8 @@ export async function updateOrdersStatusInBatchAction(payload: {
       );
       deliveryProcessedCount += simpleDeliveryOrders.length;
 
-      if (payload.statusValue === "delivered" || payload.statusValue === "sent") {
-        const erpSit = payload.statusValue === "delivered" ? "entregue" : "enviado";
+      if (effectiveDeliveryStatus === "delivered" || effectiveDeliveryStatus === "sent") {
+        const erpSit = effectiveDeliveryStatus === "delivered" ? "entregue" : "enviado";
         import("@/lib/services/integrations/erp-sync")
           .then(async ({ updateOrderStatusOnConnectedErps }) => {
             for (const order of simpleDeliveryOrders) {
@@ -7200,20 +7397,37 @@ export async function updateOrdersStatusInBatchAction(payload: {
       }
     }
 
-    if (deliveryProcessedCount === 0) {
+    if (deliveryProcessedCount === 0 && awaitingBuyerOrderIds.size === 0) {
+      if (!isCarrierStatusScope && skippedCarrierCount > 0) {
+        return {
+          error:
+            'Os pedidos selecionados usam transportadora. Selecione um status "Transportadora: ..." para atualizá-los.',
+        };
+      }
       return { error: "Nenhum pedido elegível para alteração de entrega." };
     }
 
-    if (payload.statusValue) {
+    if (awaitingBuyerOrderIds.size > 0) {
+      overallWarnings.push(
+        awaitingBuyerOrderIds.size === 1
+          ? "Entrega sinalizada! Aguardando confirmação de recebimento pelo cliente (auto-confirmação em 48h)."
+          : `${awaitingBuyerOrderIds.size} pedido(s) sinalizado(s) como entregue(s) pela loja e aguardando confirmação do cliente (auto-confirmação em 48h).`,
+      );
+    }
+
+    if (effectiveDeliveryStatus && deliveryProcessedCount > 0) {
       const allOrderIds = (currentOrders || [])
+        .filter((o: any) => !isCarrierOrder(o) && successfullyUpdatedOrderIds.has(String(o.id)))
         .map((o: any) => o.id)
         .filter(Boolean);
-      await syncOrderDeliveryStatusToDeliveries(
-        supabase,
-        payload.partnerId,
-        allOrderIds,
-        payload.statusValue,
-      );
+      if (allOrderIds.length > 0) {
+        await syncOrderDeliveryStatusToDeliveries(
+          supabase,
+          payload.partnerId,
+          allOrderIds,
+          effectiveDeliveryStatus,
+        );
+      }
     }
   }
 
@@ -7306,17 +7520,27 @@ export async function updateOrdersStatusInBatchAction(payload: {
           }
         }
 
-        if (
-          payload.actionType === "delivery_status" &&
-          payload.statusValue &&
-          order.delivery_status !== payload.statusValue
-        ) {
+        if (payload.actionType === "delivery_status") {
           if (order.situation === "cancelled") return Promise.resolve();
-          let line = `alterou status de entrega: ${getDeliveryStatusLabel(order.delivery_status)} -> ${getDeliveryStatusLabel(payload.statusValue)}`;
-          if (payload.changeReason?.trim()) {
-            line += ` (Motivo da alteração: ${payload.changeReason.trim()})`;
+          const carrierHistory = carrierDeliveryHistoryByOrderId.get(
+            String(order.id),
+          );
+          if (carrierHistory) {
+            let line = `Status de envio (transportadora) alterado para "${carrierHistory.newLabel}".`;
+            if (payload.changeReason?.trim()) {
+              line += ` (Motivo da alteração: ${payload.changeReason.trim()})`;
+            }
+            lines.push(line);
+          } else if (
+            effectiveDeliveryStatus &&
+            order.delivery_status !== effectiveDeliveryStatus
+          ) {
+            let line = `alterou status de entrega: ${getDeliveryStatusLabel(order.delivery_status)} -> ${getDeliveryStatusLabel(effectiveDeliveryStatus)}`;
+            if (payload.changeReason?.trim()) {
+              line += ` (Motivo da alteração: ${payload.changeReason.trim()})`;
+            }
+            lines.push(line);
           }
-          lines.push(line);
         }
 
         if (lines.length === 0) return Promise.resolve();
@@ -7353,12 +7577,25 @@ export async function updateOrdersStatusInBatchAction(payload: {
                   : {}),
               };
             })()
-            : payload.actionType === "delivery_status" && payload.statusValue
-              ? {
-                oldStatus: getDeliveryStatusLabel(order.delivery_status),
-                newStatus: getDeliveryStatusLabel(payload.statusValue),
-                statusScope: "delivery",
-              }
+            : payload.actionType === "delivery_status"
+              ? (() => {
+                const carrierHistory = carrierDeliveryHistoryByOrderId.get(
+                  String(order.id),
+                );
+                if (carrierHistory) {
+                  return {
+                    oldStatus: getDeliveryStatusLabel(order.delivery_status),
+                    newStatus: carrierHistory.newLabel,
+                    statusScope: "carrier",
+                  };
+                }
+                if (!effectiveDeliveryStatus) return null;
+                return {
+                  oldStatus: getDeliveryStatusLabel(order.delivery_status),
+                  newStatus: getDeliveryStatusLabel(effectiveDeliveryStatus),
+                  statusScope: "delivery",
+                };
+              })()
               : null;
 
         const auditMetadata = {
@@ -7509,94 +7746,103 @@ export async function updateOrdersStatusInBatchAction(payload: {
     }
 
     if (payload.actionType === "delivery_status" && payload.statusValue) {
-      const deliveryStatus = payload.statusValue;
-      const orderCount = processedOrders.length;
-      const isBatch = orderCount > 1;
-
-      const notifType = (
-        deliveryStatus === "delivered"
-          ? "order_delivered"
-          : deliveryStatus === "sent"
-            ? "order_shipped"
-            : "order_created"
-      ) as import("@/lib/notifications/types").NotificationType;
-      const customerNotif = (buildNotificationContent as any)(
-        notifType,
-        "customer",
-        {
-          isBatch,
-          batchCount: orderCount,
-          orderNumber: firstOrder.order_number,
-          storeName,
-        },
+      // Carrier orders are notified by the carrier/webhook flow. Only the
+      // own-delivery orders of this batch emit the ERP delivery notification.
+      const deliveryOrders = processedOrders.filter(
+        (order: any) => !carrierDeliveryHistoryByOrderId.has(String(order.id)),
       );
-      const partnerNotif = (buildNotificationContent as any)(
-        notifType,
-        "seller",
-        {
-          isBatch,
-          batchCount: orderCount,
-          orderNumber: firstOrder.order_number,
-          storeName,
-          customerName: firstOrder.customer_name || "cliente",
-        },
-      )(
-        // System notification consolidated via Central Resolver (In-App + External Channel)
-        async () => {
-          const { createNotification, getPartnerTeamUserIds } =
-            await import("@/lib/services/notification.service");
-          if (firstOrder.buyer_id) {
-            await createNotification({
-              userId: firstOrder.buyer_id as string,
-              type: notifType,
-              title: customerNotif.title,
-              message: customerNotif.message,
-              entityType: "order",
-              entityId: firstOrder.id,
-              data: {
-                audience: "customer",
-                partner_id: payload.partnerId,
-                store_id: storeId,
-                store_name: storeName,
-                storeName,
-                isBatch,
-                batchCount: orderCount,
-                order_number: firstOrder.order_number,
-                customer_id: firstOrder.customer_id || undefined,
-              },
-              idempotencyKey: `bulk_delivery:customer:${payload.partnerId}:${processedOrderIds}`,
-              origin: "manual",
-            });
-          }
-          const { getNotificationRecipientRoles } = await import("@/lib/notifications/audience");
-          const teamUserIds = await getPartnerTeamUserIds(
-            payload.partnerId,
-            getNotificationRecipientRoles(notifType),
-          );
-          for (const userId of teamUserIds) {
-            await createNotification({
-              userId,
-              type: notifType,
-              title: partnerNotif.title,
-              message: partnerNotif.message,
-              entityType: "order",
-              entityId: firstOrder.id,
-              data: {
-                audience: "seller",
-                partner_id: payload.partnerId,
-                store_id: storeId,
-                store_name: storeName,
-                count: orderCount,
-                isBatch,
-                batchCount: orderCount,
-                order_number: firstOrder.order_number,
-              },
-              idempotencyKey: `bulk_delivery:seller:${payload.partnerId}:${userId}:${processedOrderIds}`,
-              origin: "manual",
-            });
-          }
-        },
-      )();
+      const deliveryStatus = effectiveDeliveryStatus;
+      const firstDeliveryOrder = deliveryOrders[0];
+
+      if (deliveryStatus && firstDeliveryOrder) {
+        const orderCount = deliveryOrders.length;
+        const isBatch = orderCount > 1;
+
+        const notifType = (
+          deliveryStatus === "delivered"
+            ? "order_delivered"
+            : deliveryStatus === "sent"
+              ? "order_shipped"
+              : "order_created"
+        ) as import("@/lib/notifications/types").NotificationType;
+        const customerNotif = (buildNotificationContent as any)(
+          notifType,
+          "customer",
+          {
+            isBatch,
+            batchCount: orderCount,
+            orderNumber: firstDeliveryOrder.order_number,
+            storeName,
+          },
+        );
+        const partnerNotif = (buildNotificationContent as any)(
+          notifType,
+          "seller",
+          {
+            isBatch,
+            batchCount: orderCount,
+            orderNumber: firstDeliveryOrder.order_number,
+            storeName,
+            customerName: firstDeliveryOrder.customer_name || "cliente",
+          },
+        )(
+          // System notification consolidated via Central Resolver (In-App + External Channel)
+          async () => {
+            const { createNotification, getPartnerTeamUserIds } =
+              await import("@/lib/services/notification.service");
+            if (firstDeliveryOrder.buyer_id) {
+              await createNotification({
+                userId: firstDeliveryOrder.buyer_id as string,
+                type: notifType,
+                title: customerNotif.title,
+                message: customerNotif.message,
+                entityType: "order",
+                entityId: firstDeliveryOrder.id,
+                data: {
+                  audience: "customer",
+                  partner_id: payload.partnerId,
+                  store_id: storeId,
+                  store_name: storeName,
+                  storeName,
+                  isBatch,
+                  batchCount: orderCount,
+                  order_number: firstDeliveryOrder.order_number,
+                  customer_id: firstDeliveryOrder.customer_id || undefined,
+                },
+                idempotencyKey: `bulk_delivery:customer:${payload.partnerId}:${deliveryOrders.map((order: any) => String(order.id)).sort().join(",")}`,
+                origin: "manual",
+              });
+            }
+            const { getNotificationRecipientRoles } = await import("@/lib/notifications/audience");
+            const teamUserIds = await getPartnerTeamUserIds(
+              payload.partnerId,
+              getNotificationRecipientRoles(notifType),
+            );
+            for (const userId of teamUserIds) {
+              await createNotification({
+                userId,
+                type: notifType,
+                title: partnerNotif.title,
+                message: partnerNotif.message,
+                entityType: "order",
+                entityId: firstDeliveryOrder.id,
+                data: {
+                  audience: "seller",
+                  partner_id: payload.partnerId,
+                  store_id: storeId,
+                  store_name: storeName,
+                  count: orderCount,
+                  isBatch,
+                  batchCount: orderCount,
+                  order_number: firstDeliveryOrder.order_number,
+                },
+                idempotencyKey: `bulk_delivery:seller:${payload.partnerId}:${userId}:${deliveryOrders.map((order: any) => String(order.id)).sort().join(",")}`,
+                origin: "manual",
+              });
+            }
+          },
+        )();
+      }
     }
   };
 
@@ -8859,13 +9105,23 @@ export interface ChangeOrderPaymentMethodInput {
   newPaymentMethod: string;
   newPaymentMethodId?: string | null;
   reason: string;
+  targetMethod?: string | null;
+  targetPaymentMethodId?: string | null;
 }
 
 export async function changeOrderPaymentMethodAction(input: ChangeOrderPaymentMethodInput) {
   const user = await requireUser();
   if (!user) return { error: "Não autenticado" };
 
-  const { orderId, partnerId, newPaymentMethod, newPaymentMethodId, reason } = input;
+  const {
+    orderId,
+    partnerId,
+    newPaymentMethod,
+    newPaymentMethodId,
+    reason,
+    targetMethod,
+    targetPaymentMethodId,
+  } = input;
   if (!orderId || !partnerId) {
     return { error: "Parâmetros obrigatórios ausentes." };
   }
@@ -8914,29 +9170,65 @@ export async function changeOrderPaymentMethodAction(input: ChangeOrderPaymentMe
 
   const oldMethod = order.payment_method || "Não informado";
   const formattedNewMethod = formatPaymentMethodLabel(trimmedNewMethod, null);
+  const formattedTargetMethod = targetMethod
+    ? formatPaymentMethodLabel(targetMethod, null)
+    : null;
 
-  if (oldMethod.trim().toLowerCase() === formattedNewMethod.trim().toLowerCase()) {
+  if (
+    !formattedTargetMethod &&
+    oldMethod.trim().toLowerCase() === formattedNewMethod.trim().toLowerCase()
+  ) {
+    return { error: "O novo método de pagamento deve ser diferente do método atual." };
+  }
+  if (
+    formattedTargetMethod &&
+    formattedTargetMethod.trim().toLowerCase() === formattedNewMethod.trim().toLowerCase()
+  ) {
     return { error: "O novo método de pagamento deve ser diferente do método atual." };
   }
 
   // 5. Atualizar payment_breakdown (preservando pernas já recebidas e crédito do cliente)
+  const isStoreCreditLegCheck = (leg: any) => {
+    const legMethodNorm = String(leg?.method || "").trim().toLowerCase();
+    return (
+      legMethodNorm === "store_credit" ||
+      legMethodNorm === "store-credit" ||
+      legMethodNorm.includes("crédito do cliente") ||
+      legMethodNorm.includes("credito do cliente") ||
+      legMethodNorm.includes("crédito em loja") ||
+      legMethodNorm.includes("credito em loja") ||
+      legMethodNorm.includes("vale-compra") ||
+      legMethodNorm.includes("vale_compra")
+    );
+  };
+
   let updatedBreakdown = Array.isArray(order.payment_breakdown) ? [...order.payment_breakdown] : [];
   if (updatedBreakdown.length > 0) {
+    let replacedTarget = false;
+    const hasExplicitTarget = Boolean(formattedTargetMethod || targetPaymentMethodId);
+
     updatedBreakdown = updatedBreakdown.map((leg: any) => {
-      const legMethodNorm = String(leg?.method || "").trim().toLowerCase();
-      const isStoreCreditLeg =
-        legMethodNorm === "store_credit" ||
-        legMethodNorm === "store-credit" ||
-        legMethodNorm.includes("crédito do cliente") ||
-        legMethodNorm.includes("credito do cliente") ||
-        legMethodNorm.includes("crédito em loja") ||
-        legMethodNorm.includes("credito em loja") ||
-        legMethodNorm.includes("vale-compra") ||
-        legMethodNorm.includes("vale_compra");
-      if (isStoreCreditLeg && Number(leg.effectiveAmount ?? leg.amount ?? 0) > 0.009) {
+      if (isStoreCreditLegCheck(leg) && Number(leg.effectiveAmount ?? leg.amount ?? 0) > 0.009) {
         return leg;
       }
       if (Number(leg.amountReceived || 0) <= 0.009) {
+        if (hasExplicitTarget) {
+          if (replacedTarget) return leg;
+          const matchesId = Boolean(
+            targetPaymentMethodId &&
+              leg.paymentMethodId &&
+              String(leg.paymentMethodId) === String(targetPaymentMethodId),
+          );
+          const legFormatted = formatPaymentMethodLabel(leg.method, null).trim().toLowerCase();
+          const matchesName = Boolean(
+            formattedTargetMethod &&
+              legFormatted === formattedTargetMethod.trim().toLowerCase(),
+          );
+          if (!matchesId && !matchesName) {
+            return leg;
+          }
+          replacedTarget = true;
+        }
         return {
           ...leg,
           method: formattedNewMethod,
@@ -8961,12 +9253,31 @@ export async function changeOrderPaymentMethodAction(input: ChangeOrderPaymentMe
     ];
   }
 
+  // Reconstruir payment_method preservando Vale-compra / múltiplos meios quando presentes
+  const storeCreditLeg = updatedBreakdown.find(
+    (leg: any) =>
+      isStoreCreditLegCheck(leg) &&
+      Number(leg.effectiveAmount ?? leg.amount ?? 0) > 0.009,
+  );
+  const nonStoreCreditLabels = updatedBreakdown
+    .filter((leg: any) => !isStoreCreditLegCheck(leg) && leg?.method)
+    .map((leg: any) => formatPaymentMethodLabel(leg.method, null))
+    .filter(Boolean);
+  const distinctNonStoreCredit = Array.from(new Set(nonStoreCreditLabels));
+  const combinedNonStoreCredit =
+    distinctNonStoreCredit.length > 0
+      ? distinctNonStoreCredit.join(" + ")
+      : formattedNewMethod;
+  const persistedPaymentMethod = storeCreditLeg
+    ? `Vale-compra (R$ ${Number(storeCreditLeg.effectiveAmount ?? storeCreditLeg.amount ?? 0).toFixed(2).replace(".", ",")}) + ${combinedNonStoreCredit}`
+    : combinedNonStoreCredit;
+
   // 6. Atualizar tabela orders (payment_method_id vive nas pernas de payment_breakdown, não em orders)
   const nowIso = new Date().toISOString();
   const { error: updateError } = await supabase
     .from("orders")
     .update({
-      payment_method: formattedNewMethod,
+      payment_method: persistedPaymentMethod,
       payment_breakdown: updatedBreakdown,
       updated_at: nowIso,
     })

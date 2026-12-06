@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
   Cria os cron jobs da Dudit no cron-job.org via REST API.
@@ -204,6 +204,11 @@ $jobs = @(
      Path  = "/api/cron/recurring-subscriptions"
      Method = 0; Minutes = $hourly; Hours = @(-1); SecretName = "CRON_SECRET"
      Note  = "Cobra execucoes vencidas + congela janelas de mudanca de preco." }
+
+  @{ Title = "Dudit - Auto-confirmar entregas (48h)"
+     Path  = "/api/cron/auto-confirm-deliveries"
+     Method = 0; Minutes = $hourly; Hours = @(-1); SecretName = "CRON_SECRET"
+     Note  = "Confirma automaticamente entregas sinalizadas ha 48h sem manifestacao do cliente (pula pedidos com devolucao ativa)." }
 
   @{ Title = "Dudit - Conciliar assinaturas (MP)"
      Path  = "/api/cron/reconcile-subscriptions"

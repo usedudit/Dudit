@@ -78,16 +78,17 @@ const evidenceSchema = z.object({
     file_key: z.string().max(500).nullable().optional(),
     file_name: z.string().max(255).nullable().optional(),
     file_type: z.string().max(120).nullable().optional(),
-    file_size: z.number().int().nonnegative().max(10 * 1024 * 1024).nullable().optional(),
+    file_size: z.number().int().nonnegative().max(100 * 1024 * 1024).nullable().optional(),
     thumbnail_url: z.string().url().nullable().optional(),
     metadata: z.record(z.string(), z.unknown()).optional(),
 })
 
 async function verifyReturnEvidencePayload(evidence: z.infer<typeof evidenceSchema>[], ownerUserId: string) {
     if (evidence.length === 0) return []
-    const [{ verifyUploadedObject }, { validateUploadRequest }] = await Promise.all([
+    const [{ verifyUploadedObject }, { validateUploadRequest }, { MIN_VIDEO_DURATION_SECONDS, MAX_VIDEO_DURATION_SECONDS }] = await Promise.all([
         import("@/lib/r2/server"),
         import("@/lib/security/file-validator"),
+        import("@/lib/r2/config"),
     ])
     const expectedKeyPattern = new RegExp(`^users/${ownerUserId}/returns/[^/]+$`)
     const verifiedEvidence = await Promise.all(evidence.map(async (item) => {
@@ -103,6 +104,20 @@ async function verifyReturnEvidencePayload(evidence: z.infer<typeof evidenceSche
         }
         const validation = validateUploadRequest(fileName, fileType, fileSize)
         if (!validation.success) throw new Error(validation.error || "Arquivo de evidência inválido.")
+
+        let videoDuration: number | undefined
+        if (validation.data.kind === "video") {
+            const rawDuration = Number(item.metadata?.duration)
+            if (
+                !Number.isFinite(rawDuration) ||
+                rawDuration < MIN_VIDEO_DURATION_SECONDS ||
+                rawDuration > MAX_VIDEO_DURATION_SECONDS
+            ) {
+                throw new Error(`Vídeo deve ter entre ${MIN_VIDEO_DURATION_SECONDS} e ${MAX_VIDEO_DURATION_SECONDS} segundos.`)
+            }
+            videoDuration = Math.round(rawDuration)
+        }
+
         const verified = await verifyUploadedObject(key, fileSize, fileType)
         return {
             // Private evidence is addressed only by key; the key is authorized
@@ -112,7 +127,10 @@ async function verifyReturnEvidencePayload(evidence: z.infer<typeof evidenceSche
             file_name: fileName,
             file_type: fileType,
             file_size: verified.contentLength,
-            metadata: { fileHash: verified.sha256 },
+            metadata: {
+                fileHash: verified.sha256,
+                ...(videoDuration !== undefined ? { duration: videoDuration } : {}),
+            },
         }
     }))
     return verifiedEvidence
@@ -754,7 +772,9 @@ export async function getReturnRequestDetailsAction(
                 }
             }))
             const validEvidence = evidenceUploads.filter(Boolean) as NonNullable<(typeof evidenceUploads)[number]>[]
-            normalized.evidenceImages = validEvidence.map((evidence) => evidence.file_url)
+            normalized.evidenceImages = validEvidence
+                .filter((evidence) => String(evidence.file_type || "").startsWith("image/"))
+                .map((evidence) => evidence.file_url)
             ;(normalized as any).evidenceUploads = validEvidence
         }
         if (buyerDetails) {
@@ -3252,7 +3272,7 @@ export async function getReturnEvidencePresignedUploadUrlAction(
             contentLength: fileSize,
             userId: user.id,
             prefix: R2_PREFIXES.orderAttachments,
-            kind: "document",
+            kind: validation.data.kind,
         })
 
         return {
@@ -3273,7 +3293,8 @@ export async function saveReturnEvidenceAction(
     fileName: string,
     fileType: string,
     fileSize: number,
-    fileHash?: string
+    fileHash?: string,
+    videoDuration?: number
 ): Promise<{ success: true; data: any } | { success: false; error: string }> {
     try {
         await requireRateLimit(RateLimitCategory.ERP_GENERAL)
@@ -3316,9 +3337,23 @@ export async function saveReturnEvidenceAction(
             return { success: false, error: "Chave de arquivo inválida para este usuário." }
         }
         const { validateUploadRequest } = await import("@/lib/security/file-validator")
+        const { MIN_VIDEO_DURATION_SECONDS, MAX_VIDEO_DURATION_SECONDS } = await import("@/lib/r2/config")
         const uploadValidation = validateUploadRequest(fileName, fileType, fileSize)
         if (!uploadValidation.success) {
             return { success: false, error: uploadValidation.error || "Arquivo inválido." }
+        }
+        if (uploadValidation.data.kind === "video") {
+            if (
+                videoDuration === undefined ||
+                !Number.isFinite(videoDuration) ||
+                videoDuration < MIN_VIDEO_DURATION_SECONDS ||
+                videoDuration > MAX_VIDEO_DURATION_SECONDS
+            ) {
+                return {
+                    success: false,
+                    error: `Vídeo deve ter entre ${MIN_VIDEO_DURATION_SECONDS} e ${MAX_VIDEO_DURATION_SECONDS} segundos.`,
+                }
+            }
         }
 
         const { verifyUploadedObject } = await import("@/lib/r2/server")

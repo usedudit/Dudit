@@ -508,7 +508,7 @@ export default function AdminReturnDetailView({ detail, onBack, initialMode = "v
 
   const evidenceUploader = useR2Upload({
     endpoint: "/api/r2/returns-evidence",
-    allowedTypes: ["image/jpeg", "image/png", "image/webp", "application/pdf"],
+    allowedTypes: ["image/jpeg", "image/png", "image/webp", "application/pdf", "video/mp4", "video/webm", "video/quicktime"],
   });
 
   const handleImageUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1255,26 +1255,51 @@ export default function AdminReturnDetailView({ detail, onBack, initialMode = "v
                                   )}
                                 </div>
                               ))}
-                              {evidence.map((ev: any, idx: number) => (
-                                <a
-                                  key={ev.id || `server-${idx}`}
-                                  href={getR2ImageUrl(ev.file_url)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="group rounded-xl border border-brand-border dark:border-dark-border overflow-hidden bg-brand-gray dark:bg-dark-border/20 flex flex-col hover:border-brand-dark/30 transition-colors"
-                                >
-                                  <div className="aspect-square flex items-center justify-center overflow-hidden">
-                                    {ev.file_type?.startsWith("image") ? (
-                                      <img src={getR2ImageUrl(ev.file_url)} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-                                    ) : (
-                                      <ImageIcon className="w-8 h-8 text-brand-inactive-text" />
-                                    )}
-                                  </div>
-                                  <div className="p-2 text-xs truncate font-medium text-brand-dark dark:text-dark-heading">
-                                    {ev.file_name || "Evidência"}
-                                  </div>
-                                </a>
-                              ))}
+                              {evidence.map((ev: any, idx: number) => {
+                                const isVideo = ev.file_type?.startsWith("video/") || /\.(mp4|webm|mov)$/i.test(String(ev.file_name || ""));
+                                const resolvedUrl = ev.file_url?.startsWith("http") ? ev.file_url : getR2ImageUrl(ev.file_url);
+                                if (isVideo) {
+                                  return (
+                                    <div
+                                      key={ev.id || `server-${idx}`}
+                                      className="rounded-xl border border-brand-border dark:border-dark-border overflow-hidden bg-brand-gray dark:bg-dark-border/20 flex flex-col"
+                                    >
+                                      <div className="aspect-square flex items-center justify-center overflow-hidden bg-black">
+                                        <video
+                                          src={resolvedUrl}
+                                          controls
+                                          playsInline
+                                          preload="metadata"
+                                          className="w-full h-full object-cover"
+                                        />
+                                      </div>
+                                      <div className="p-2 text-xs truncate font-medium text-brand-dark dark:text-dark-heading">
+                                        {ev.file_name || "Vídeo de evidência"}
+                                      </div>
+                                    </div>
+                                  );
+                                }
+                                return (
+                                  <a
+                                    key={ev.id || `server-${idx}`}
+                                    href={resolvedUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="group rounded-xl border border-brand-border dark:border-dark-border overflow-hidden bg-brand-gray dark:bg-dark-border/20 flex flex-col hover:border-brand-dark/30 transition-colors"
+                                  >
+                                    <div className="aspect-square flex items-center justify-center overflow-hidden">
+                                      {ev.file_type?.startsWith("image") ? (
+                                        <img src={resolvedUrl} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                                      ) : (
+                                        <ImageIcon className="w-8 h-8 text-brand-inactive-text" />
+                                      )}
+                                    </div>
+                                    <div className="p-2 text-xs truncate font-medium text-brand-dark dark:text-dark-heading">
+                                      {ev.file_name || "Evidência"}
+                                    </div>
+                                  </a>
+                                );
+                              })}
                             </div>
                           )}
                         </FormSection>

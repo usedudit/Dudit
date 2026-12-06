@@ -23,6 +23,7 @@ import { getCachedErpPage } from "@/lib/data/erp-page-cache"
 import { TAGS } from "@/lib/utils/revalidation-tags"
 import { createNotification } from "@/lib/services/notification.service"
 import { checkPermission } from "@/lib/permissions/access"
+import { isCarrierBoundForLocalDelivery } from "@/lib/orders/carrier-status"
 
 export type ERPDeliveryListCursor = { createdAt: string; id: string }
 
@@ -1112,9 +1113,7 @@ async function estimateOrderDistanceKm(params: {
 // Pedidos vinculados a transportadora (SuperFrete) não entram no fluxo de
 // entregas próprias: já têm etiqueta/rotas pelo transportador.
 function isCarrierBoundOrder(order: any): boolean {
-  if (order?.delivery_breakdown?.source === "superfrete") return true
-  const shipments = Array.isArray(order?.order_shipments) ? order.order_shipments : []
-  return shipments.some((s: any) => s && s.kind !== "return")
+  return isCarrierBoundForLocalDelivery(order)
 }
 
 export async function getSmartDeliverySuggestionsAction(input: {
@@ -1160,7 +1159,7 @@ export async function getSmartDeliverySuggestionsAction(input: {
       distance_km,
       delivery_type,
       delivery_breakdown,
-      order_shipments(id, kind),
+      order_shipments(id, kind, status),
       order_items(
         id,
         product_name,
@@ -1437,7 +1436,7 @@ export async function fetchDeliveryOrderBucketAction(partnerId: string, excludeD
       created_at,
       order_source,
       delivery_type,
-      order_shipments(id, kind),
+      order_shipments(id, kind, status),
       order_items(
         id,
         product_name,
@@ -1645,7 +1644,7 @@ export async function fetchDeliveryOrdersByIdsAction(
       order_source,
       delivery_type,
       notes,
-      order_shipments(id, kind),
+      order_shipments(id, kind, status),
       order_items(
         id,
         product_name,
@@ -1949,7 +1948,7 @@ export async function getERPDeliveryPlanAccessAction(partnerId: string) {
 
     const { data: selectedOrders, error: orderError } = await supabase
       .from("orders")
-      .select("id, partner_id, delivery_fee, total_amount, delivery_address, buyer_id, delivery_breakdown, order_shipments(id, kind)")
+      .select("id, partner_id, delivery_fee, total_amount, delivery_address, buyer_id, delivery_breakdown, order_shipments(id, kind, status)")
       .in("id", orderIds)
       .eq("partner_id", payload.partnerId)
       .order("created_at", { ascending: false })
@@ -2327,7 +2326,7 @@ export async function getERPDeliveryPlanAccessAction(partnerId: string) {
               position,
               status,
               delivered_at,
-              orders(id, order_number, customer_name, total_amount, delivery_fee, delivery_address, buyer_id, order_source, delivery_status, situation, delivery_breakdown, order_shipments(id, kind))
+              orders(id, order_number, customer_name, total_amount, delivery_fee, delivery_address, buyer_id, order_source, delivery_status, situation, delivery_breakdown, order_shipments(id, kind, status))
             )
           `)
             .eq("partner_id", partnerId)
@@ -2510,7 +2509,7 @@ export async function getERPDeliveryPlanAccessAction(partnerId: string) {
         position,
         status,
         delivered_at,
-        orders(id, order_number, customer_name, total_amount, delivery_fee, delivery_address, buyer_id, order_source, delivery_status, situation, delivery_breakdown, order_shipments(id, kind))
+        orders(id, order_number, customer_name, total_amount, delivery_fee, delivery_address, buyer_id, order_source, delivery_status, situation, delivery_breakdown, order_shipments(id, kind, status))
       )
     `)
       .eq("partner_id", partnerId)
@@ -3237,6 +3236,99 @@ export async function getERPDeliveryPlanAccessAction(partnerId: string) {
           }
         }
       }
+
+      // Mutual delivery confirmation for non-OTP orders
+      const otpOrderIdSet = new Set(otpRequiredOrderIds)
+      const nonOtpLinks = links.filter((link: any) => link?.order_id && !otpOrderIdSet.has(String(link.order_id)))
+      if (nonOtpLinks.length > 0) {
+        const isOwnerOrAdmin = actor.roleId === "owner" || actor.roleId === "admin" || (actor as any).isOwnerOrAdmin
+        const { recordCounterpartyDeliveryConfirmation } = await import("@/lib/services/delivery-confirmation.service")
+        const mutualResults = await Promise.all(
+          nonOtpLinks.map(async (link: any) => {
+            const oId = String(link.order_id)
+            const orderData = Array.isArray(link.orders) ? link.orders[0] : link.orders
+            const res = await recordCounterpartyDeliveryConfirmation({
+              orderId: oId,
+              partnerId: params.partnerId,
+              actorUserId: actor.userId,
+              actorSource: "erp",
+              bypassMutual: Boolean(params.bypassOtp),
+              bypassReason: params.bypassReason || params.changeReason,
+              isOwnerOrAdmin,
+              orderData: orderData || undefined,
+              deliveryId: params.deliveryId,
+              deliveryData: currentDelivery,
+              hasDeliveryGroupAssignment: Boolean(groupAssignment),
+              deliveryGroupAssignmentDriverId: groupAssignment?.driver_id ?? null,
+              deliverySettingsThreshold: threshold,
+              adminClient: admin,
+            })
+            return { orderId: oId, res }
+          })
+        )
+
+        const failedMutual = mutualResults.find((m) => !m.res.success)
+        if (failedMutual) {
+          return {
+            success: false as const,
+            error: failedMutual.res.error || "Não foi possível confirmar a entrega.",
+          }
+        }
+
+        const awaitingBuyerIds = mutualResults
+          .filter((m) => m.res.status === "awaiting_buyer")
+          .map((m) => m.orderId)
+
+        if (awaitingBuyerIds.length > 0) {
+          const deliveredNowIds = orderIds.filter((id: string) => !awaitingBuyerIds.includes(String(id)))
+          const nowIsoPartial = new Date().toISOString()
+
+          const partialOps: PromiseLike<any>[] = [
+            admin
+              .from("deliveries")
+              .update({
+                status: "sent",
+                departure_time: currentDelivery.departure_time || currentDelivery.started_at || nowIsoPartial,
+                started_at: currentDelivery.started_at || nowIsoPartial,
+              })
+              .eq("id", params.deliveryId)
+              .eq("partner_id", params.partnerId),
+            admin
+              .from("delivery_orders")
+              .update({ status: "sent" })
+              .eq("delivery_id", params.deliveryId)
+              .in("order_id", awaitingBuyerIds),
+          ]
+
+          if (deliveredNowIds.length > 0) {
+            partialOps.push(
+              admin
+                .from("delivery_orders")
+                .update({ status: "delivered", delivered_at: nowIsoPartial })
+                .eq("delivery_id", params.deliveryId)
+                .in("order_id", deliveredNowIds),
+              admin
+                .from("orders")
+                .update({
+                  delivery_status: "delivered",
+                  delivery_arrived_at: nowIsoPartial,
+                  delivery_completed_at: nowIsoPartial,
+                })
+                .in("id", deliveredNowIds)
+                .eq("partner_id", params.partnerId),
+            )
+          }
+
+          await Promise.all(partialOps)
+          revalidateDeliveryDashboard(params.partnerId, params.deliveryId)
+          return {
+            success: true as const,
+            awaitingBuyerConfirmation: true as const,
+            awaitingBuyerCount: awaitingBuyerIds.length,
+            deliveredCount: deliveredNowIds.length,
+          }
+        }
+      }
     }
 
     const nowIso = new Date().toISOString()
@@ -3857,6 +3949,49 @@ export async function updateERPSingleOrderDeliveryStatusAction(params: {
             success: false as const,
             error: verifyRes.error || "Código de confirmação de entrega incorreto.",
           }
+        }
+      }
+    } else {
+      // Mutual delivery confirmation for non-OTP orders
+      const isOwnerOrAdmin = actor.roleId === "owner" || actor.roleId === "admin" || (actor as any).isOwnerOrAdmin
+      const { recordCounterpartyDeliveryConfirmation } = await import("@/lib/services/delivery-confirmation.service")
+      const mutualRes = await recordCounterpartyDeliveryConfirmation({
+        orderId: params.orderId,
+        partnerId: params.partnerId,
+        actorUserId: actor.userId,
+        actorSource: "erp",
+        bypassMutual: Boolean(params.bypassOtp),
+        bypassReason: params.bypassReason || params.changeReason,
+        isOwnerOrAdmin,
+        orderData: targetOrderData || undefined,
+        deliveryId: params.deliveryId,
+        deliveryData: currentDelivery,
+        hasDeliveryGroupAssignment: Boolean(groupAssignment),
+        deliveryGroupAssignmentDriverId: groupAssignment?.driver_id ?? null,
+        deliverySettingsThreshold: threshold,
+        adminClient: admin,
+      })
+
+      if (!mutualRes.success) {
+        return {
+          success: false as const,
+          error: mutualRes.error || "Não foi possível confirmar a entrega.",
+        }
+      }
+
+      if (mutualRes.status === "awaiting_buyer") {
+        await admin
+          .from("delivery_orders")
+          .update({ status: "sent" })
+          .eq("delivery_id", params.deliveryId)
+          .eq("order_id", params.orderId)
+
+        revalidateDeliveryDashboard(params.partnerId, params.deliveryId)
+        return {
+          success: true as const,
+          awaitingBuyerConfirmation: true as const,
+          autoConfirmAt: mutualRes.autoConfirmAt,
+          deliveryStatus: currentDelivery.status,
         }
       }
     }

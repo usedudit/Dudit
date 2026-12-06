@@ -39,12 +39,12 @@ import { usePaymentMethods } from '@/hooks/use-payment-methods';
 import { useStore } from '@/lib/store-context';
 import { usePermissions } from '@/lib/permission-context';
 import ChangePaymentMethodModal from './ChangePaymentMethodModal';
+import { isStoreCreditMethod, stripStoreCreditFromMethodLabel } from '@/lib/payments/payment-method';
 import { hasMinimumPlan } from '@/lib/subscription/plan-tier';
 import { usePlanUpgrade } from '@/components/erp/subscription/PlanUpgradeModal';
 import { useModalLayer } from '@/lib/modal-stack';
 import { getPOSCustomerDetailsAction } from '@/app/actions/erp/pdv';
 import { calculatePaymentAmounts } from '@/lib/payments/calculation';
-import { isStoreCreditMethod } from '@/lib/payments/payment-method';
 
 const PAYMENT_METHODS_UPDATED_EVENT = "payment-methods-updated";
 
@@ -432,13 +432,43 @@ const PaymentModal = ({
     const effectiveRole = String(role || contextRole || "").toLowerCase();
     const canChangePaymentMethod = ["owner", "admin", "manager"].includes(effectiveRole);
     const [showChangeMethodModal, setShowChangeMethodModal] = useState(false);
-    const [currentLockedMethod, setCurrentLockedMethod] = useState<string>(originalPaymentMethod || "");
+    const unpaidRealExistingLegs = useMemo(() => {
+        if (!Array.isArray(existingPaymentBreakdown) || existingPaymentBreakdown.length === 0) return [];
+        return existingPaymentBreakdown
+            .filter((entry: any) => {
+                if (!entry?.method) return false;
+                if (isStoreCreditMethod(entry.method)) return false;
+                const legAmount = Number(entry.effectiveAmount ?? entry.amount ?? 0);
+                const legReceived = Number(entry.amountReceived || 0);
+                return legAmount - legReceived > 0.009 || legReceived <= 0.009;
+            })
+            .map((entry: any) => ({
+                method: String(entry.method),
+                amount: Math.max(0, Number(entry.effectiveAmount ?? entry.amount ?? 0) - Number(entry.amountReceived || 0)),
+                paymentMethodId: entry.paymentMethodId || null,
+                installmentNumber: Number(entry.installmentNumber || 1),
+            }));
+    }, [existingPaymentBreakdown]);
+
+    const resolvedOriginalPayableMethod = useMemo(() => {
+        if (unpaidRealExistingLegs.length === 1) {
+            return unpaidRealExistingLegs[0].method;
+        }
+        if (unpaidRealExistingLegs.length > 1) {
+            return unpaidRealExistingLegs
+                .map((leg) => formatPaymentMethodToFullLabel(leg.method))
+                .join(" + ");
+        }
+        return stripStoreCreditFromMethodLabel(originalPaymentMethod) || originalPaymentMethod || "";
+    }, [unpaidRealExistingLegs, originalPaymentMethod]);
+
+    const [currentLockedMethod, setCurrentLockedMethod] = useState<string>(resolvedOriginalPayableMethod);
 
     useEffect(() => {
-        if (originalPaymentMethod) {
-            setCurrentLockedMethod(originalPaymentMethod);
+        if (resolvedOriginalPayableMethod) {
+            setCurrentLockedMethod(resolvedOriginalPayableMethod);
         }
-    }, [originalPaymentMethod]);
+    }, [resolvedOriginalPayableMethod]);
 
     const handleMethodChanged = (newMethodName: string) => {
         setCurrentLockedMethod(newMethodName);
@@ -1243,9 +1273,9 @@ const PaymentModal = ({
         const isMarketplace = isLockedMarketplace && !!originalPaymentMethod;
         if (!isMarketplace) return;
 
-        if (existingPaymentBreakdown && existingPaymentBreakdown.length > 1) {
-            // Split payment restore
-            const initialSplitLegs = existingPaymentBreakdown.map((entry: any, index: number) => ({
+        if (unpaidRealExistingLegs.length > 1) {
+            // Split payment restore (excluding store_credit)
+            const initialSplitLegs = unpaidRealExistingLegs.map((entry, index) => ({
                 id: index + 1,
                 method: entry.method,
                 paymentMethodId: entry.paymentMethodId || null,
@@ -1258,7 +1288,7 @@ const PaymentModal = ({
         }
 
         // Single method restore/lock
-        const targetMethodLabel = currentLockedMethod || originalPaymentMethod || 'Dinheiro';
+        const targetMethodLabel = currentLockedMethod || resolvedOriginalPayableMethod || 'Dinheiro';
 
         const normalizedOriginal = normalizePaymentMethodLabel(targetMethodLabel);
         const methodType = (() => {
@@ -1271,7 +1301,7 @@ const PaymentModal = ({
         })();
 
         const matchingMethods = activeMethods.filter((m: PartnerPaymentMethod) => normalizeMethodType(m.type) === methodType);
-        const restoredMethodId = existingPaymentBreakdown?.[0]?.paymentMethodId || null;
+        const restoredMethodId = unpaidRealExistingLegs[0]?.paymentMethodId || existingPaymentBreakdown?.[0]?.paymentMethodId || null;
 
         if (restoredMethodId) {
             setSelectedMethodId(restoredMethodId);
@@ -4935,7 +4965,8 @@ const PaymentModal = ({
                     onClose={() => setShowChangeMethodModal(false)}
                     orderId={orderId || ""}
                     partnerId={partnerId}
-                    currentPaymentMethod={currentLockedMethod || originalPaymentMethod || ""}
+                    currentPaymentMethod={currentLockedMethod || resolvedOriginalPayableMethod || ""}
+                    unpaidLegs={unpaidRealExistingLegs}
                     onSuccess={handleMethodChanged}
                 />
             )}

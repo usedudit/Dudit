@@ -31,7 +31,9 @@ import {
     ThreeDotsLoader,
 } from "@/components/reusable"
 import { FadeIn } from "@/components/animations/FadeIn"
-import { GenericAttachmentsTab } from "../shared/GenericAttachmentsTab"
+import { GenericAttachmentsTab, type StagedVideoFile } from "../shared/GenericAttachmentsTab"
+import { ALLOWED_VIDEO_MIME_TYPES } from "@/lib/r2/config"
+import { bytesToBase64, compressVideoIfNeeded, readFirstBytes, resolveVideoMimeType } from "@/lib/video/client"
 import { ChevronLeftIcon, SaveIcon, SearchIcon, TrashIcon, AlertCircleIcon, XIcon, PrinterIcon, TruckIcon, StoreIcon, ReturnIcon, ThreeDotsIcon, ShoppingCartIcon } from "@/lib/icons"
 import { formatCurrency, formatDate, formatDateTime, formatUnit } from "@/lib/utils"
 import { fetchReturnOrderBucketAction, getReturnRequestDetailsAction, retryMercadoPagoRefundAction, saveReturnEvidenceAction, updateReturnReverseLogisticsAction } from "@/app/actions/erp/returns"
@@ -356,6 +358,7 @@ export default function CreateReturnPage({
     const [isMpWarningModalOpen, setIsMpWarningModalOpen] = useState(false)
     const [mpWarningChecked, setMpWarningChecked] = useState(false)
     const [evidenceImages, setEvidenceImages] = useState<(string | File)[]>([])
+    const [evidenceVideos, setEvidenceVideos] = useState<StagedVideoFile[]>([])
     const [evidenceUploads, setEvidenceUploads] = useState<any[]>([])
     const [observations, setObservations] = useState("")
     const [returnEvents, setReturnEvents] = useState<ReturnEvent[]>([])
@@ -431,14 +434,14 @@ export default function CreateReturnPage({
     }, [mode, returnRequest, hasOnlyServices, returnStatus, returnShipping])
 
     const hasStagedEvidence = useMemo(
-        () => evidenceImages.some((img) => img instanceof File) || evidenceUploads.some((u: any) => u?.file instanceof File),
-        [evidenceImages, evidenceUploads],
+        () => evidenceImages.some((img) => img instanceof File) || evidenceVideos.length > 0 || evidenceUploads.some((u: any) => u?.file instanceof File),
+        [evidenceImages, evidenceVideos, evidenceUploads],
     )
 
     const isDirty = useMemo(() => {
         if (isViewOnly || isSaving || isUploading) return false
         if (mode === "create") {
-            return selectedOrder !== null || observations !== "" || evidenceImages.length > 0 || evidenceUploads.length > 0 || replacementItems.length > 0
+            return selectedOrder !== null || observations !== "" || evidenceImages.length > 0 || evidenceVideos.length > 0 || evidenceUploads.length > 0 || replacementItems.length > 0
         }
         if (mode === "edit" && returnRequest) {
             const statusChanged = returnStatus !== returnRequest.status
@@ -459,7 +462,7 @@ export default function CreateReturnPage({
             return statusChanged || resolutionTypeChanged || observationsChanged || reverseLogisticsChanged || itemsChanged || hasStagedEvidence
         }
         return false
-    }, [mode, isSaving, isUploading, selectedOrder, observations, evidenceImages, evidenceUploads, replacementItems.length, returnRequest, returnStatus, resolutionType, returnItems, hasStagedEvidence, reverseLogisticsMethod, reverseLogisticsStatus, reverseLogisticsTrackingCode, reverseLogisticsNotes, isPickupOrder])
+    }, [mode, isSaving, isUploading, selectedOrder, observations, evidenceImages, evidenceVideos, evidenceUploads, replacementItems.length, returnRequest, returnStatus, resolutionType, returnItems, hasStagedEvidence, reverseLogisticsMethod, reverseLogisticsStatus, reverseLogisticsTrackingCode, reverseLogisticsNotes, isPickupOrder])
 
     const { showConfirmDialog, confirmNavigation, cancelNavigation, handleNavigation } = useUnsavedChanges(isDirty)
     const handleBack = useCallback(() => handleNavigation(onBack), [handleNavigation, onBack])
@@ -871,7 +874,7 @@ export default function CreateReturnPage({
 
     const evidenceUploader = useR2Upload({
         endpoint: "/api/r2/returns-evidence",
-        allowedTypes: ["image/jpeg", "image/png", "image/webp", "application/pdf"],
+        allowedTypes: ["image/jpeg", "image/png", "image/webp", "application/pdf", ...ALLOWED_VIDEO_MIME_TYPES],
     })
 
     const customerAddress = useMemo(() => {
@@ -1328,7 +1331,7 @@ export default function CreateReturnPage({
             const finalEvidenceImages: string[] = []
             const uploadedFiles: { file: File; upload: any }[] = []
 
-            // Imagens e documentos pendentes são enviados juntos ao salvar.
+            // Imagens, vídeos e documentos pendentes são enviados juntos ao salvar.
             const stagedImageFiles = evidenceImages.filter((img): img is File => img instanceof File)
             const stagedDocFiles = evidenceUploads
                 .filter((u: any) => u?.file instanceof File)
@@ -1354,7 +1357,38 @@ export default function CreateReturnPage({
                         }
                     } catch (uploadErr) {
                         console.error("Error uploading evidence file:", file.name, uploadErr)
-                        notifyError(`Falha ao enviar "${file.name}". Verifique se o formato é permitido (imagens e PDF).`)
+                        notifyError(`Falha ao enviar "${file.name}". Verifique se o formato é permitido (imagens, vídeos de 10s a 60s e PDF).`)
+                    }
+                }
+            }
+
+            if (evidenceVideos.length > 0) {
+                for (const videoItem of evidenceVideos) {
+                    try {
+                        const finalVideoFile = await compressVideoIfNeeded(videoItem.file, videoItem.duration)
+                        const resolvedMime = resolveVideoMimeType(finalVideoFile)
+                        const firstBytes = await readFirstBytes(finalVideoFile)
+                        const uploaded = await evidenceUploader.uploadFile(finalVideoFile, {
+                            contentType: resolvedMime,
+                            duration: videoItem.duration,
+                            firstBytesBase64: bytesToBase64(firstBytes),
+                        })
+                        const uploadObj = {
+                            file_url: uploaded.publicUrl,
+                            file_key: uploaded.key,
+                            file_name: finalVideoFile.name,
+                            file_type: uploaded.contentType || resolvedMime,
+                            file_size: finalVideoFile.size,
+                            metadata: {
+                                originalName: finalVideoFile.name,
+                                duration: Math.round(videoItem.duration),
+                            },
+                        }
+                        finalEvidenceUploads.push(uploadObj)
+                        uploadedFiles.push({ file: videoItem.file, upload: uploadObj })
+                    } catch (uploadErr: any) {
+                        console.error("Error uploading video evidence:", videoItem.file.name, uploadErr)
+                        notifyError(uploadErr?.message || `Falha ao enviar o vídeo "${videoItem.file.name}".`)
                     }
                 }
             }
@@ -1374,6 +1408,8 @@ export default function CreateReturnPage({
                             upload.file_name,
                             upload.file_type,
                             upload.file_size,
+                            undefined,
+                            typeof upload.metadata?.duration === "number" ? upload.metadata.duration : undefined,
                         )
                         if (saved.success) {
                             persistedFiles.add(file)
@@ -1391,6 +1427,12 @@ export default function CreateReturnPage({
                     setEvidenceImages((prev) =>
                         prev.filter((img) => !(img instanceof File && persistedFiles.has(img))),
                     )
+                    setEvidenceVideos((prev) => {
+                        prev.forEach((v) => {
+                            if (persistedFiles.has(v.file) && v.previewUrl) URL.revokeObjectURL(v.previewUrl)
+                        })
+                        return prev.filter((v) => !persistedFiles.has(v.file))
+                    })
                     setEvidenceUploads((prev) =>
                         prev.filter((row: any) => !(row?.file instanceof File && persistedFiles.has(row.file))),
                     )
@@ -2928,9 +2970,10 @@ export default function CreateReturnPage({
                                                 partnerId={partnerId}
                                                 entityType="return"
                                                 title="Documentos de Evidência"
-                                                subtitle="Gerencie imagens e documentos anexados como evidência desta devolução."
+                                                subtitle="Gerencie imagens, vídeos (10s a 60s) e documentos anexados como evidência desta devolução."
                                                 isNew={mode === "create"}
                                                 isEditing={!isViewOnly && (!isMarketplaceRequest || adminContext)}
+                                                allowVideos={true}
                                                 stagedFiles={evidenceUploads.filter(u => u.file instanceof File).map(u => u.file as File)}
                                                 onStagedFilesChange={(files) => {
                                                     const newUploads = files.map(f => ({ file: f, file_url: "", file_name: f.name, file_type: f.type, file_size: f.size }))
@@ -2938,6 +2981,8 @@ export default function CreateReturnPage({
                                                 }}
                                                 stagedImages={evidenceImages}
                                                 onStagedImagesChange={setEvidenceImages}
+                                                stagedVideos={evidenceVideos}
+                                                onStagedVideosChange={setEvidenceVideos}
                                             />
                                         </FadeIn>
                                     </TabsContent>

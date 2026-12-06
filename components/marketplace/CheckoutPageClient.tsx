@@ -25,6 +25,7 @@ import { useCSRFToken, fetchCSRFTokenSingleton } from "@/hooks/use-csrf-token"
 import { previewMarketplacePaymentAction } from "@/app/actions/marketplace/payment-preview"
 import { invalidateCartCache } from "@/hooks/use-cart"
 import { computeOrderPreparationEstimate } from "@/lib/utils/order-preparation"
+import { getPromotionDisplayName } from "@/lib/utils/promotion-name"
 import { quoteDeliveryFeeAction } from "@/app/actions/shared/delivery"
 import { hasDeliveryRatesConfigured } from "@/lib/delivery/fee"
 import { notifyAddressUpdated, useAddressSync, DUDIT_ACTIVE_ADDRESS_STORAGE_KEY } from "@/lib/utils/address-sync"
@@ -2627,7 +2628,7 @@ export function CheckoutPageClient() {
                             {(checkoutAmounts?.appliedPromotions?.length ?? 0) > 0 && (
                                 <Tooltip
                                     text={checkoutAmounts!.appliedPromotions
-                                        .map((p) => p.name)
+                                        .map((p) => getPromotionDisplayName(p.name))
                                         .filter(Boolean)
                                         .join(" · ")}
                                 >
@@ -4668,7 +4669,7 @@ export function CheckoutPageClient() {
                                                     {(checkoutAmounts?.appliedPromotions?.length ?? 0) > 0 && (
                                                         <Tooltip
                                                             text={checkoutAmounts!.appliedPromotions
-                                                                .map((p) => p.name)
+                                                                .map((p) => getPromotionDisplayName(p.name))
                                                                 .filter(Boolean)
                                                                 .join(" · ")}
                                                         >
