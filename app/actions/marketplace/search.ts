@@ -1343,12 +1343,20 @@ async function searchMarketplacePostgresFTS(
             p_partner_ids: partnerIds?.length ? partnerIds : null,
             p_store_ids: storeIds?.length ? storeIds : null,
         }
+        const productOnlyParams: Record<string, any> = {
+            p_query: query,
+            p_limit: limitCount,
+            p_cursor_rank: cursorRank ?? null,
+            p_cursor_id: lastId ?? null,
+            p_partner_ids: partnerIds?.length ? partnerIds : null,
+            p_store_ids: storeIds?.length ? storeIds : null,
+        }
 
         const hasExtraTerms = Boolean(extraStoreTerms?.length)
         const productOnlyRpc = type === "produtos"
         let rpcName = productOnlyRpc ? "search_marketplace_products_fts_with_partner" : "search_marketplace_fts"
         const rpcParams = productOnlyRpc
-            ? baseParams
+            ? productOnlyParams
             : hasExtraTerms
                 ? { ...baseParams, p_extra_store_terms: extraStoreTerms }
                 : baseParams
@@ -1360,7 +1368,7 @@ async function searchMarketplacePostgresFTS(
         if (productOnlyRpc && error?.code === "PGRST202") {
             rpcName = "search_marketplace_products_fts"
             usedRpcFallback = true
-            const fallbackRes = await supabase.rpc(rpcName, baseParams)
+            const fallbackRes = await supabase.rpc(rpcName, productOnlyParams)
             hits = fallbackRes.data
             error = fallbackRes.error
         }
