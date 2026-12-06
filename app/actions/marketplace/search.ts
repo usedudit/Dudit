@@ -77,6 +77,7 @@ async function decorateExploreItems(
             const partnerIds = new Set<string>()
             for (const item of decorated) {
                 if (!item || item.itemType !== "produto") continue
+                if (item._campaignPromotionsResolved) continue
                 const raw = Array.isArray(item.partners) ? item.partners[0] : item.partners
                 if (raw?.id) partnerIds.add(String(raw.id))
             }
@@ -93,6 +94,10 @@ async function decorateExploreItems(
                 }
             }
         } catch { /* promoções de campanha são best-effort */ }
+    }
+
+    for (const item of decorated) {
+        if (item?._campaignPromotionsResolved) delete item._campaignPromotionsResolved
     }
 
     return decorated
@@ -1053,7 +1058,7 @@ async function _searchMarketplaceInternal(
 
 
 // Lógica de FTS (Full-Text Search) - PostgreSQL ts_rank_cd via RPC
-type MarketplaceSearchHit = { item_type: string; id: string; rank: number; created_at: string }
+type MarketplaceSearchHit = { item_type: string; id: string; partner_id?: string; rank: number; created_at: string }
 
 async function hydrateMarketplaceSearchHits(
     hits: MarketplaceSearchHit[],
@@ -1341,7 +1346,7 @@ async function searchMarketplacePostgresFTS(
 
         const hasExtraTerms = Boolean(extraStoreTerms?.length)
         const productOnlyRpc = type === "produtos"
-        const rpcName = productOnlyRpc ? "search_marketplace_products_fts" : "search_marketplace_fts"
+        let rpcName = productOnlyRpc ? "search_marketplace_products_fts_with_partner" : "search_marketplace_fts"
         const rpcParams = productOnlyRpc
             ? baseParams
             : hasExtraTerms
@@ -1350,6 +1355,15 @@ async function searchMarketplacePostgresFTS(
         const rpcStartedAt = performance.now()
         let usedRpcFallback = false
         let { data: hits, error } = await supabase.rpc(rpcName, rpcParams)
+
+        // Fallback while the PostgREST schema cache catches up after the new RPC migration.
+        if (productOnlyRpc && error?.code === "PGRST202") {
+            rpcName = "search_marketplace_products_fts"
+            usedRpcFallback = true
+            const fallbackRes = await supabase.rpc(rpcName, baseParams)
+            hits = fallbackRes.data
+            error = fallbackRes.error
+        }
 
         // Fallback seguro caso o app seja deployado antes da migration 20261126_search_scale_and_quality_upgrade.sql
         if (!productOnlyRpc && error && hasExtraTerms && (error.code === "PGRST202" || /p_extra_store_terms/i.test(error.message || ""))) {
@@ -1372,7 +1386,29 @@ async function searchMarketplacePostgresFTS(
             hitCount: rankedHits.length,
             usedRpcFallback,
         })
-        const results = await hydrateMarketplaceSearchHits(rankedHits, supabase)
+        const shouldResolvePromotions = productOnlyRpc && limits.cursor == null && !lastId && cursorRank == null
+        const promoPartnerIds = shouldResolvePromotions
+            ? Array.from(new Set(rankedHits.map(hit => hit.partner_id).filter((id): id is string => Boolean(id))))
+            : []
+        const promotionsPromise = promoPartnerIds.length > 0
+            ? import("@/app/actions/shared/promotions")
+                .then(({ listActivePromotionsForPartnersAction }) => listActivePromotionsForPartnersAction(promoPartnerIds))
+                .catch(() => null)
+            : Promise.resolve(null)
+        const [results, promoMap] = await Promise.all([
+            hydrateMarketplaceSearchHits(rankedHits, supabase),
+            promotionsPromise,
+        ])
+        if (promoMap) {
+            const partnerByProductId = new Map(rankedHits.map(hit => [hit.id, hit.partner_id]))
+            for (const item of results) {
+                if (!item || item.itemType !== "produto") continue
+                const partnerId = partnerByProductId.get(String(item.id))
+                const promos = partnerId ? promoMap.get(partnerId) : undefined
+                if (promos?.length) item._promotions = promos
+                item._campaignPromotionsResolved = true
+            }
+        }
         const diversified = applySellerDiversity(results)
         const finalIds = diversified.map(r => `${r.itemType}:${r.id}`)
         return { results: diversified, filteredIds: finalIds }

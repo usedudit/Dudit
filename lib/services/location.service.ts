@@ -30,9 +30,11 @@ function isFiniteNumber(value: unknown): value is number {
 
 function normalizePoint(point: Partial<LocationPoint> | null | undefined): LocationPoint | null {
     if (!point) return null
-    if (!isFiniteNumber(point.lat) || !isFiniteNumber(point.lng)) return null
-    if (point.lat < -90 || point.lat > 90 || point.lng < -180 || point.lng > 180) return null
-    return { lat: point.lat, lng: point.lng }
+    const lat = typeof point.lat === "string" && point.lat.trim() !== "" ? Number(point.lat) : point.lat
+    const lng = typeof point.lng === "string" && point.lng.trim() !== "" ? Number(point.lng) : point.lng
+    if (!isFiniteNumber(lat) || !isFiniteNumber(lng)) return null
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null
+    return { lat, lng }
 }
 
 function toRadians(value: number): number {
@@ -89,7 +91,7 @@ export function formatDistanceLabel(distanceKm: number | null | undefined): stri
 }
 
 export function estimateDeliveryTime(distanceKm: number | null | undefined): number | null {
-    if (!isFiniteNumber(distanceKm) || distanceKm <= 0) return null
+    if (!isFiniteNumber(distanceKm) || distanceKm < 0) return null
     const avgUrbanSpeedKmH = 22
     const baseMinutes = 8
     const travelMinutes = (distanceKm / avgUrbanSpeedKmH) * 60
@@ -100,7 +102,7 @@ export function estimateDeliveryTime(distanceKm: number | null | undefined): num
  * Estima a faixa de tempo de entrega no formato padrão de delivery (ex: "20-30 min", "25-35 min", "35-50 min")
  */
 export function estimateDeliveryTimeRange(distanceKm: number | null | undefined): string | null {
-    if (!isFiniteNumber(distanceKm) || distanceKm <= 0) return null
+    if (!isFiniteNumber(distanceKm) || distanceKm < 0) return null
 
     // Base de preparo/expedição: ~15 min
     // Velocidade média urbana com trânsito e semáforos: ~22 km/h (~2.7 min por km)
@@ -129,7 +131,7 @@ export function estimateDeliveryTimeRange(distanceKm: number | null | undefined)
  * Estima o tempo médio pontual de entrega (ex: "25 min", "30 min", "45 min")
  */
 export function estimateAverageDeliveryTime(distanceKm: number | null | undefined): string | null {
-    if (!isFiniteNumber(distanceKm) || distanceKm <= 0) return null
+    if (!isFiniteNumber(distanceKm) || distanceKm < 0) return null
 
     if (distanceKm < 1.5) {
         return "25 min"

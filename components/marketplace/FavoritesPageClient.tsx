@@ -47,6 +47,13 @@ export function FavoritesPageClient({
     const { favoriteKeys, isLoaded: isFavoritesLoaded } = useFavorites()
     const userId = user?.id
 
+    const userCoords = useMemo(() => {
+        if (userProfile?.latitude == null || userProfile?.longitude == null) return null
+        const lat = Number(userProfile.latitude)
+        const lng = Number(userProfile.longitude)
+        return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null
+    }, [userProfile?.latitude, userProfile?.longitude])
+
     const [activeTab, setActiveTab] = useState<TabType>("todos")
     const [sortBy, setSortBy] = useState<SortType>("recentes")
     const [searchInput, setSearchInput] = useState("")
@@ -265,6 +272,7 @@ export function FavoritesPageClient({
                                     <ItemCard
                                         key={`${item.itemType}-${item.id}`}
                                         product={item}
+                                        userCoords={userCoords}
                                         locationContext={userProfile?.city && userProfile?.state ? { scope: "city", city: userProfile.city, state: userProfile.state } : null}
                                         className="w-full"
                                     />

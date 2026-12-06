@@ -624,17 +624,23 @@ export const ItemCard: React.FC<ItemCardProps> = memo(({ product, userCoords, sh
             : null)
 
     // Resolve distance & delivery estimates
-    const storeLat = resolvedPartner?.latitude ?? (product as any).latitude ?? (product as any).partners?.latitude ?? null
-    const storeLng = resolvedPartner?.longitude ?? (product as any).longitude ?? (product as any).partners?.longitude ?? null
+    const rawStoreLat = resolvedPartner?.latitude ?? (product as any).latitude ?? (product as any).partners?.latitude ?? resolvedPartner?.addresses?.[0]?.latitude ?? (product as any).addresses?.[0]?.latitude ?? null
+    const rawStoreLng = resolvedPartner?.longitude ?? (product as any).longitude ?? (product as any).partners?.longitude ?? resolvedPartner?.addresses?.[0]?.longitude ?? (product as any).addresses?.[0]?.longitude ?? null
+    const storeLat = rawStoreLat != null && Number.isFinite(Number(rawStoreLat)) ? Number(rawStoreLat) : null
+    const storeLng = rawStoreLng != null && Number.isFinite(Number(rawStoreLng)) ? Number(rawStoreLng) : null
 
     let distanceKm: number | null = null
     if (!isBroadScope) {
-        if (resolvedPartner?.distance_km != null && typeof resolvedPartner.distance_km === "number") {
-            distanceKm = resolvedPartner.distance_km
-        } else if ((product as any).distance_km != null && typeof (product as any).distance_km === "number") {
-            distanceKm = (product as any).distance_km
-        } else if (userCoords?.lat && userCoords?.lng && storeLat != null && storeLng != null) {
-            distanceKm = Number(calculateDistance(userCoords, { lat: storeLat, lng: storeLng }).toFixed(1))
+        if (resolvedPartner?.distance_km != null && Number.isFinite(Number(resolvedPartner.distance_km))) {
+            distanceKm = Number(resolvedPartner.distance_km)
+        } else if ((product as any).distance_km != null && Number.isFinite(Number((product as any).distance_km))) {
+            distanceKm = Number((product as any).distance_km)
+        } else if (userCoords?.lat != null && userCoords?.lng != null && storeLat != null && storeLng != null) {
+            const uLat = Number(userCoords.lat)
+            const uLng = Number(userCoords.lng)
+            if (Number.isFinite(uLat) && Number.isFinite(uLng)) {
+                distanceKm = Number(calculateDistance({ lat: uLat, lng: uLng }, { lat: storeLat, lng: storeLng }).toFixed(1))
+            }
         }
     }
 
@@ -694,11 +700,13 @@ export const ItemCard: React.FC<ItemCardProps> = memo(({ product, userCoords, sh
 
     const isFreeDelivery = rawFee ? (rawFee.toLowerCase().includes("grátis") || rawFee.toLowerCase().includes("gratis")) : false
     const baseFeeValue = Number(deliverySettings?.base_fee ?? deliverySettings?.baseFee ?? 0)
+    const extraKmPriceValue = Number(deliverySettings?.extra_km_price ?? deliverySettings?.extraKmPrice ?? 0)
+    const hasVariableDistanceFee = Number.isFinite(extraKmPriceValue) && extraKmPriceValue > 0
     const deliveryFeeLabel = outOfRadius
         ? null
         : (isFreeDelivery
             ? (isDeliveryEnabled ? "Entrega grátis" : "Retirada grátis")
-            : (itemType === "produto" && !deliveryTime && isDeliveryEnabled && baseFeeValue > 0
+            : (itemType === "produto" && distanceKm == null && isDeliveryEnabled && baseFeeValue > 0 && hasVariableDistanceFee
                 ? `Entrega a partir de ${formatCurrency(baseFeeValue)}`
                 : rawFee))
 
